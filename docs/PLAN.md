@@ -1,17 +1,17 @@
 # Plan du lot 1 : squelette, IAM, organisation, catalogue, tarification, simulation Auto
 
-Statut : **en attente de validation** avant tout code. Hypothèses prudentes : voir `questions-ouvertes.md`. Décisions de stack : voir `adr/0001-stack-technique.md`.
+Statut : **validé le 29/11/2026** avec deux changements : Spring Boot 4.1 (ADR 0001, révision 1) et la décision du §2. Hypothèses prudentes : voir `questions-ouvertes.md`. Décisions de stack : voir `adr/0001-stack-technique.md`.
 
 ## 1. Objectif
 Un utilisateur peut se connecter, créer un opérateur et un réseau dans le back office, puis lancer une simulation Auto RC (véhicule de catégorie 1, 12 mois) depuis l'app mobile et voir les offres NSIA et AXA avec le détail par garantie.
 
 ## 2. Contrainte d'environnement (vérifiée le 29/11/2026)
-Dans la session actuelle : Java 21 et Maven 3.9 sont installés, Node 22 aussi, mais **Maven Central et npm sont injoignables** et **le démon Docker ne tourne pas**. Conséquence : le code Java et React peut être écrit ici, mais **pas compilé, ni testé, ni lancé** tant que le réseau n'autorise pas les téléchargements de paquets. Voir la décision à prendre en fin de document.
+Dans la session actuelle : Java 21 et Maven 3.9 sont installés, Node 22 aussi, mais **Maven Central et npm sont injoignables** et **le démon Docker ne tourne pas**. Conséquence : le code Java et React peut être écrit ici, mais **pas compilé, ni testé, ni lancé** tant que le réseau n'autorise pas les téléchargements de paquets. **Décision (29/11/2026)** : on écrit le code et on vérifie ici tout ce qui ne dépend pas d'un téléchargement (SQL sur le PostgreSQL 16 local, Java sans dépendance compilé avec `javac`, contrat OpenAPI, YAML). Les critères qui demandent Maven, Docker ou la CI sont marqués « non vérifié » dans le README jusqu'au premier build sur une machine connectée ou en CI.
 
 ## 3. Structure du dépôt
 ```
-wallu24/
-├── backend/                 # Maven, Spring Boot 3, Java 21
+walloo24/
+├── backend/                 # Maven, Spring Boot 4.1, Java 21
 │   └── src/main/java/sn/walloo/
 │       ├── common/          # erreurs Problem Details, audit, horloge, JSONC
 │       ├── iam/             # comptes, login, JWT, profils/rôles/permissions
@@ -83,7 +83,7 @@ Une branche et un commit par tâche, README mis à jour à chaque fois.
 | Risque | Parade |
 |---|---|
 | Barèmes et formules incomplets pour certaines garanties | Garanties « non disponibles » plutôt que devinées (`questions-ouvertes.md` T2, T7) |
-| Environnement sans réseau pour les dépendances | Décision ci-dessous |
+| Environnement sans réseau pour les dépendances | Décision du §2 ; premier build complet en CI |
 | Écart de stack (React) par rapport au document d'origine | ADR 0001, à valider |
 | Données JSON invalides | Test d'intégrité au seed ; liste dans `docs/README.md` |
 

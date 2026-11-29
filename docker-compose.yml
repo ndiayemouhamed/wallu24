@@ -1,0 +1,41 @@
+# Environnement local : PostgreSQL + backend.
+# Le back office web (T11) sera ajouté ici quand il existera.
+# Prérequis : copier .env.example en .env et renseigner les mots de passe.
+name: walloo24
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: walloo
+      POSTGRES_USER: ${WALLOO_DB_OWNER_USER:-walloo_owner}
+      POSTGRES_PASSWORD: ${WALLOO_DB_OWNER_PASSWORD:?à définir dans .env}
+      WALLOO_DB_APP_USER: ${WALLOO_DB_APP_USER:-walloo_app}
+      WALLOO_DB_APP_PASSWORD: ${WALLOO_DB_APP_PASSWORD:?à définir dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d walloo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      WALLOO_DB_URL: jdbc:postgresql://postgres:5432/walloo
+      WALLOO_DB_APP_USER: ${WALLOO_DB_APP_USER:-walloo_app}
+      WALLOO_DB_APP_PASSWORD: ${WALLOO_DB_APP_PASSWORD:?à définir dans .env}
+      SPRING_FLYWAY_USER: ${WALLOO_DB_OWNER_USER:-walloo_owner}
+      SPRING_FLYWAY_PASSWORD: ${WALLOO_DB_OWNER_PASSWORD:?à définir dans .env}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  pgdata:
