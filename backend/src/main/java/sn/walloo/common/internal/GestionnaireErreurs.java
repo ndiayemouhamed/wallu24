@@ -79,10 +79,16 @@ class GestionnaireErreurs extends ResponseEntityExceptionHandler {
         return new ResponseEntity<>(probleme, headers, probleme.getStatus());
     }
 
-    /** Complète les Problem Details produits par Spring (405, 415, paramètres manquants…) avec un code. */
+    /**
+     * Complète les Problem Details produits par Spring (405, 415, paramètres manquants…) avec un code.
+     *
+     * <p>Point d'accroche : {@code createResponseEntity}, et non {@code handleExceptionInternal}, car
+     * Spring y appelle ce dernier avec un corps {@code null} et ne construit le {@code ProblemDetail}
+     * qu'ensuite.
+     */
     @Override
-    protected ResponseEntity<Object> handleExceptionInternal(
-            Exception ex, @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+    protected ResponseEntity<Object> createResponseEntity(
+            @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
         if (body instanceof ProblemDetail probleme
                 && (probleme.getProperties() == null || !probleme.getProperties().containsKey(PROPRIETE_CODE))) {
             var code = CodeErreur.pourStatut(statusCode.value());
@@ -93,7 +99,7 @@ class GestionnaireErreurs extends ResponseEntityExceptionHandler {
                 probleme.setInstance(URI.create(chemin(request)));
             }
         }
-        return super.handleExceptionInternal(ex, body, headers, statusCode, request);
+        return super.createResponseEntity(body, headers, statusCode, request);
     }
 
     static ProblemDetail probleme(CodeErreur code, String detail, String chemin) {

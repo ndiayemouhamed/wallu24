@@ -6,7 +6,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
@@ -62,11 +64,36 @@ public class ChargeurJsonc {
         if (json.isBlank()) {
             throw new JsoncInvalideException(source, "aucun contenu JSON", null);
         }
+        // Parseur explicite : avec Jackson 3, l'exception levée par readTree(String) peut perdre
+        // sa position ; celle du parseur reste fiable pour donner la ligne d'origine.
+        JsonParser parseur = null;
         try {
-            return mapper.readTree(json);
+            parseur = mapper.createParser(json);
+            JsonNode noeud = mapper.readTree(parseur);
+            if (parseur.nextToken() != null) {
+                throw new JsoncInvalideException(source,
+                        "contenu inattendu après le document JSON" + position(null, parseur), null);
+            }
+            return noeud;
         } catch (JacksonException e) {
-            throw new JsoncInvalideException(source, e.getMessage(), e);
+            throw new JsoncInvalideException(source, e.getOriginalMessage() + position(e, parseur), e);
+        } finally {
+            if (parseur != null) {
+                parseur.close();
+            }
         }
+    }
+
+    /** « (line: L, column: C) », depuis l'exception si elle porte une position, sinon depuis le parseur. */
+    private static String position(@Nullable JacksonException e, @Nullable JsonParser parseur) {
+        var lieu = e == null ? null : e.getLocation();
+        if ((lieu == null || lieu.getLineNr() < 1) && parseur != null) {
+            lieu = parseur.currentLocation();
+        }
+        if (lieu == null || lieu.getLineNr() < 1) {
+            return "";
+        }
+        return " (line: " + lieu.getLineNr() + ", column: " + lieu.getColumnNr() + ")";
     }
 
     private static String contenuDe(Path fichier) {

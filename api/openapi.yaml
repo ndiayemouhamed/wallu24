@@ -499,7 +499,7 @@ components:
             detail: Seule la durée de 12 mois est proposée pour le moment.
             code: DUREE_NON_SUPPORTEE
             erreurs:
-              - { champ: dureeMois, message: valeur reçue 6, valeur acceptée 12 }
+              - { champ: dureeMois, message: "valeur reçue 6, valeur acceptée 12" }
     TropDeRequetes:
       description: Limite de débit atteinte (`TROP_DE_REQUETES`).
       headers:
@@ -521,7 +521,7 @@ components:
       required: [type, title, status, code]
       properties:
         type: { type: string, format: uri, description: "URN non résolvable, de la forme urn:walloo24:erreur:{code en kebab-case}" }
-        title: { type: string, description: Résumé lisible, identique pour un même code. }
+        title: { type: string, description: "Résumé lisible, identique pour un même code." }
         status: { type: integer, minimum: 400, maximum: 599 }
         detail: { type: string, description: Explication propre à cette occurrence. }
         instance: { type: string, format: uri-reference, description: Chemin de la requête. }
@@ -604,9 +604,9 @@ components:
       properties:
         accessToken: { type: string }
         typeJeton: { type: string, const: Bearer }
-        expireDans: { type: integer, description: Durée de validité de l'access token, en secondes (900). }
+        expireDans: { type: integer, description: "Durée de validité de l'access token, en secondes (900)." }
         refreshToken: { type: string }
-        refreshExpireDans: { type: integer, description: Durée de validité du refresh token, en secondes (604800). }
+        refreshExpireDans: { type: integer, description: "Durée de validité du refresh token, en secondes (604800)." }
     Moi:
       type: object
       required: [id, profils, permissions]
@@ -772,7 +772,7 @@ components:
       required: [id, type, libelle]
       properties:
         id: { type: integer }
-        type: { type: string, description: Type de branche (AUTO, SANTE, HABITAT, VOYAGE). }
+        type: { type: string, description: "Type de branche (AUTO, SANTE, HABITAT, VOYAGE)." }
         libelle: { type: string }
         description: { type: [string, 'null'] }
         slogan: { type: [string, 'null'] }
@@ -780,7 +780,7 @@ components:
       type: object
       required: [code, libelle, obligatoire]
       properties:
-        code: { type: string, description: Code générique (RC, VOL, INC, BDG, ASR...). }
+        code: { type: string, description: "Code générique (RC, VOL, INC, BDG, ASR...)." }
         libelle: { type: string }
         description: { type: [string, 'null'] }
         obligatoire: { type: boolean, description: Vrai pour la RC en Auto. }
@@ -810,7 +810,7 @@ components:
         puissanceFiscaleCv:
           type: integer
           description: Hors 1 à 50 CV, `422 PUISSANCE_HORS_BAREME` (T4).
-        remorque: { type: boolean, description: Véhicule tractant une remorque (colonne O/N des barèmes, S4). }
+        remorque: { type: boolean, description: "Véhicule tractant une remorque (colonne O/N des barèmes, S4)." }
         nombrePlaces: { type: integer, minimum: 1, maximum: 100 }
         valeurNeuve: { type: integer, minimum: 0, description: En FCFA. }
         valeurDeclaree: { type: integer, minimum: 0, description: En FCFA. }
@@ -827,7 +827,7 @@ components:
           items: { type: string }
           examples: [[RC, VOL, INC, BDG]]
         dureeMois: { type: integer, description: Seule la valeur 12 est acceptée (T1). }
-        dateDebut: { type: string, format: date, description: Au plus tôt le lendemain, fuseau Africa/Dakar (T9). }
+        dateDebut: { type: string, format: date, description: "Au plus tôt le lendemain, fuseau Africa/Dakar (T9)." }
         compagnies:
           type: array
           uniqueItems: true
@@ -856,7 +856,7 @@ components:
         lignes:
           type: array
           items: { $ref: '#/components/schemas/LigneGarantie' }
-        totalPrimeGaranties: { type: integer, minimum: 0, description: Somme des lignes ACCORDEE, en FCFA, hors taxes et frais (T5). }
+        totalPrimeGaranties: { type: integer, minimum: 0, description: "Somme des lignes ACCORDEE, en FCFA, hors taxes et frais (T5)." }
         complete: { type: boolean, description: Vrai si toutes les garanties demandées sont ACCORDEE. }
     SimulationAutoResultat:
       type: object
