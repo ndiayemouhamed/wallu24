@@ -58,12 +58,13 @@ class JournalAuditIT {
     void lesTriggersBloquentAussiLeProprietaire() {
         journal.enregistrer(EvenementAudit.succes("IAM.CONNEXION"));
         // La connexion de test est celle du propriétaire (superutilisateur du conteneur).
+        // Spring ne recopie pas le message PostgreSQL dans le sien : on vérifie la cause racine.
         assertThatThrownBy(() -> jdbc.sql("UPDATE common.audit_event SET resultat = 'ECHEC'").update())
-                .hasMessageContaining("ajout seul");
+                .rootCause().hasMessageContaining("ajout seul");
         assertThatThrownBy(() -> jdbc.sql("DELETE FROM common.audit_event").update())
-                .hasMessageContaining("ajout seul");
+                .rootCause().hasMessageContaining("ajout seul");
         assertThatThrownBy(() -> jdbc.sql("TRUNCATE common.audit_event").update())
-                .hasMessageContaining("ajout seul");
+                .rootCause().hasMessageContaining("ajout seul");
     }
 
     private String etatSqlEnTantQue(String role, String sql) throws SQLException {
