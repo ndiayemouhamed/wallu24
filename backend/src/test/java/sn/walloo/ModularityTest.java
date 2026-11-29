@@ -2,6 +2,8 @@ package sn.walloo;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
@@ -30,7 +32,9 @@ class ModularityTest {
         var classes = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("sn.walloo");
-        noClasses().that().resideInAPackage("sn.walloo.*")
+        var dansUnPackageDeBase = DescribedPredicate.describe("dans le package de base d'un module",
+                (JavaClass c) -> c.getPackageName().matches("sn\\.walloo\\.[^.]+"));
+        noClasses().that(dansUnPackageDeBase)
                 .and().doNotHaveSimpleName("package-info")
                 .should().bePublic()
                 .allowEmptyShould(true)

@@ -17,8 +17,9 @@ spring:
     schemas: public,common,iam,organisation,catalogue,pricing
     create-schemas: true
     locations: classpath:db/migration
+    # Crochets obligatoires : sans eux, Spring Boot retire le « _ » des clés de Map.
     placeholders:
-      app_role: ${WALLOO_DB_APP_USER:walloo_app}
+      "[app_role]": ${WALLOO_DB_APP_USER:walloo_app}
 
   jpa:
     open-in-view: false
