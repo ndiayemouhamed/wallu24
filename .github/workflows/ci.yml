@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (build, tests, modularité)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      # verify = tests unitaires (surefire) + tests *IT avec Testcontainers (failsafe).
+      # Docker est disponible sur les runners ubuntu-latest.
+      - run: mvn -B -ntp verify
+
+  contrat:
+    name: Contrat OpenAPI (lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - run: npx --yes @redocly/cli@2 lint api/openapi.yaml
+
+  compose:
+    name: docker compose (configuration et démarrage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cp .env.example .env
+      - run: docker compose config --quiet
+      - run: docker compose up --build --detach --wait --wait-timeout 300
+      - name: /actuator/health répond UP
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs backend
+          exit 1
+      - if: always()
+        run: docker compose down --volumes
