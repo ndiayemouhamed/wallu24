@@ -29,7 +29,8 @@ walloo24/
 Règle : un module n'importe que l'API publique d'un autre module (package `api`). Spring Modulith échoue le build sinon.
 
 ## 4. Modèle de données (un schéma PostgreSQL par module)
-- **iam** : `account` (id UUID, operateur_id, phone unique, login unique, pin_hash, password_hash, statut, tentatives, verrouillé_jusqu'à), `profile`, `role`, `permission`, `profile_role`, `role_permission`, `account_profile`, `refresh_token` (hash, appareil, expire, révoqué), `audit_event` (immuable : append-only, pas de UPDATE/DELETE accordés).
+- **iam** : `account` (id UUID, operateur_id, phone unique, login unique, pin_hash, password_hash, statut, tentatives, verrouillé_jusqu'à), `profile`, `role`, `permission`, `profile_role`, `role_permission`, `account_profile`, `refresh_token` (hash, appareil, expire, révoqué).
+- **common** : `audit_event` (journal partagé par tous les modules, en ajout seul : ni `UPDATE`, ni `DELETE`, ni `TRUNCATE`, par les droits et par des triggers).
 - **organisation** : `operateur` (code unique, nom, adresse, ville, pays, contact, téléphone, email, ninéa, registre, site, statut), `reseau` (operateur_id, code, nom, taux_remuneration, …), `noeud` (reseau_id, parent_id, nom, adresse, …).
 - **catalogue** : `branche`, `sous_branche`, `garantie`, `compagnie`, `compagnie_garantie` (granted).
 - **pricing** : `tarif_rc` (compagnie, énergie, puissance_cv, remorque, montant_fcfa, version, valide_du, valide_au), `regle_garantie` (compagnie, garantie, catégorie, méthode, paramètres JSON, version, valide_du, valide_au).

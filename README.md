@@ -48,6 +48,16 @@ mvn verify
 
 La migration V1 refuse de s'exécuter si le rôle applicatif n'existe pas.
 
+## Socle `common`
+
+| Besoin | Utiliser | Ne pas utiliser |
+|---|---|---|
+| Heure, date du jour, lendemain | `Horloge` (fuseau `Africa/Dakar`) | `Instant.now()`, `LocalDate.now()` |
+| Lire un fichier de `docs/` | `ChargeurJsonc` (`lire`, `lireSections`) | un parseur JSON direct : les fichiers ont des commentaires |
+| Tracer une action | `JournalAudit.enregistrer(EvenementAudit.succes("MODULE.ACTION")...)` | une table d'audit propre au module |
+
+Le journal d'audit est en ajout seul : aucune API de modification, droits retirés au rôle applicatif, triggers qui refusent `UPDATE`, `DELETE` et `TRUNCATE` à tout le monde.
+
 ## Erreurs
 
 Toute erreur est un Problem Details (RFC 9457) avec un `code` stable : voir [`api/codes-erreur.md`](api/codes-erreur.md). Dans le code, lever `ErreurMetier(CodeErreur.X, "détail")` ; le gestionnaire du module `common` fait le reste. Ajouter un code demande de modifier l'énumération, le contrat et le tableau : `CodeErreurContratTest` échoue sinon.
@@ -58,5 +68,6 @@ Toute erreur est un Problem Details (RFC 9457) avec un `code` stable : voir [`ap
 |---|---|---|---|
 | T1 Squelette | écrit | Migration V1 et script d'init rejoués sur PostgreSQL 16 : le rôle applicatif fait du DML sur une table créée après coup, ne peut pas créer de table, et l'absence du rôle bloque la migration. YAML et `pom.xml` bien formés ; `package-info` compilés | `mvn verify` (`ModularityTest`, `DemarrageIT`), `docker compose up`, CI verte |
 | T2 Contrat et erreurs | écrit | Contrat : références, paramètres de chemin, `operationId` uniques, 401 sur toute route protégée, schémas JSON Schema 2020-12 valides, 18 exemples (valides et invalides) jugés comme attendu. `CodeErreur` compilée ; cohérence des 20 codes entre Java, `openapi.yaml` et `codes-erreur.md` | Lint Redocly (CI), `CodeErreurContratTest`, `GestionnaireErreursTest` |
+| T3 Socle `common` | écrit | Migration V2 rejouée sur PostgreSQL 16 : le rôle applicatif insère et lit, `UPDATE`, `DELETE` et `TRUNCATE` lui sont refusés ; le propriétaire est bloqué par les triggers ; 4 contraintes vérifiées. `Jsonc`, `Horloge`, `EvenementAudit` compilés et exercés (32 contrôles), y compris sur les 13 fichiers de `docs/` : 11 lisibles, et le défaut connu (`"actif"` sans valeur) signalé aux lignes attendues | `JsoncTest`, `ChargeurJsoncTest`, `DonneesDeReferenceTest`, `HorlogeTest`, `EvenementAuditTest`, `JournalAuditIT` (Jackson 3 et Testcontainers requis) |
 
 L'environnement où ce code a été écrit n'avait accès ni à Maven Central, ni à npm, ni à Docker (voir `docs/PLAN.md` §2). Le premier `mvn verify` se fera en CI ou sur une machine connectée.

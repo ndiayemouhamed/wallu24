@@ -13,8 +13,8 @@ Copie des documents du Drive du projet (état au 29/11/2026). Ce sont les **sour
 ## Points connus dans les données
 
 - `catalogue/*.json` : les fichiers commencent par une ligne de commentaire `// #### ... ####`. Ce n'est pas du JSON strict (JSONC). Il faut retirer les lignes `//` avant de les lire.
-- `catalogue/donnees-simulation.json` regroupe **8 sections successives** (CA, Branche générique, Branche, Sous-branche générique, Garanties générique, Sous-branche, Garanties), chacune sous son titre `//`. Ce n'est pas un document JSON unique.
-- `catalogue/garanties_generic.json` contient une **erreur de syntaxe** (ligne 66 : `"actif"` sans valeur). La section équivalente dans `donnees-simulation.json` est à comparer.
+- `catalogue/donnees-simulation.json` regroupe **7 sections successives** (CA, Branche générique, Branche, Sous-branche générique, Garanties générique, Sous-branche, Garanties), chacune sous son titre `//`. Ce n'est pas un document JSON unique.
+- `catalogue/garanties_generic.json` contient une **erreur de syntaxe** : `"actif"` sans valeur ligne 65 (l'analyseur la signale ligne 66). La section équivalente de `donnees-simulation.json` a la même erreur ligne 237.
 - `rbac/profiles.json` : le profil `CLIENT` référence un rôle `ANALYSE_ClIENT` (faute de casse) qui n'existe pas ; le rôle `ANALYSE_CLIENT` n'est utilisé par aucun profil.
 - Rôles quasi doublons : `PILOTER_CONTRAT` / `PILOTER_CONTRATS`, `OP_CONTRAT` / `PILOTER_OP_CONTRATS`.
 
