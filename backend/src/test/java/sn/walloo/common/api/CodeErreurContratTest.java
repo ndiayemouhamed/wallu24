@@ -54,12 +54,13 @@ class CodeErreurContratTest {
 
     @Test
     void typeUriEnKebabCase() {
-        assertThat(CodeErreur.DUREE_NON_SUPPORTEE.typeUri()).isEqualTo("urn:walloo24:erreur:duree-non-supportee");
+        assertThat(CodeErreur.CATEGORIE_NON_SUPPORTEE.typeUri()).isEqualTo("urn:walloo24:erreur:categorie-non-supportee");
     }
 
     @Test
     void codeParDefautSelonLeStatut() {
         assertThat(CodeErreur.pourStatut(405)).isEqualTo(CodeErreur.METHODE_NON_SUPPORTEE);
+        assertThat(CodeErreur.pourStatut(413)).isEqualTo(CodeErreur.FICHIER_TROP_VOLUMINEUX);
         assertThat(CodeErreur.pourStatut(415)).isEqualTo(CodeErreur.TYPE_MEDIA_NON_SUPPORTE);
         assertThat(CodeErreur.pourStatut(406)).isEqualTo(CodeErreur.REQUETE_INVALIDE);
         assertThat(CodeErreur.pourStatut(503)).isEqualTo(CodeErreur.ERREUR_INTERNE);

@@ -31,8 +31,8 @@ class GestionnaireErreursTest {
     static class ControleurDeTest {
         @GetMapping("/metier")
         void metier() {
-            throw ErreurMetier.surChamp(CodeErreur.DUREE_NON_SUPPORTEE,
-                    "Seule la durée de 12 mois est proposée.", "dureeMois", "valeur reçue 6");
+            throw ErreurMetier.surChamp(CodeErreur.CATEGORIE_NON_SUPPORTEE,
+                    "Aucun barème n'existe pour cette catégorie.", "vehicule.categorie", "valeur reçue 4");
         }
 
         @GetMapping("/panne")
@@ -53,12 +53,12 @@ class GestionnaireErreursTest {
         mvc.perform(get("/metier"))
                 .andExpect(status().is(422))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.code").value("DUREE_NON_SUPPORTEE"))
-                .andExpect(jsonPath("$.type").value("urn:walloo24:erreur:duree-non-supportee"))
-                .andExpect(jsonPath("$.title").value("Durée non prise en charge"))
+                .andExpect(jsonPath("$.code").value("CATEGORIE_NON_SUPPORTEE"))
+                .andExpect(jsonPath("$.type").value("urn:walloo24:erreur:categorie-non-supportee"))
+                .andExpect(jsonPath("$.title").value("Catégorie non prise en charge"))
                 .andExpect(jsonPath("$.status").value(422))
                 .andExpect(jsonPath("$.instance").value("/metier"))
-                .andExpect(jsonPath("$.erreurs[0].champ").value("dureeMois"));
+                .andExpect(jsonPath("$.erreurs[0].champ").value("vehicule.categorie"));
     }
 
     @Test

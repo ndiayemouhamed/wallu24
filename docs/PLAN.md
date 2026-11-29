@@ -39,11 +39,13 @@ Les montants sont des entiers FCFA. Les barèmes et règles sont des **données 
 
 ## 5. Moteur de tarification (module `pricing`)
 Fonction pure : `(compagnie, véhicule, garanties choisies, durée, date) → offre avec détail`.
-1. Valider les entrées (catégorie 1, durée 12 mois, puissance 1 à 50 CV, date de début ≥ J+1).
+1. Valider les entrées (catégorie ayant un barème, durée de 1 à 12 mois, puissance ≥ 1 CV, date de début ≥ aujourd'hui, fuseau Africa/Dakar).
+   Au-delà de 50 CV, le barème 50 CV s'applique (T4).
 2. **RC** : recherche dans `tarif_rc` par (compagnie, énergie, puissance, remorque).
 3. **Autres garanties** : méthode générique de la règle, parmi `MONTANT_FIXE`, `POURCENT_VALEUR_DECLAREE`, `POURCENT_VALEUR_ASSUREE`, `POURCENT_VALEUR_NEUVE`, `PLAGES_PUISSANCE`, `NOMBRE_PLACES`, avec `MIN`/`MAX` en option. Seules les méthodes présentes dans le classeur de calcul sont implémentées.
-4. Arrondir chaque garantie à l'entier FCFA (`HALF_UP`), puis additionner.
+4. Appliquer la durée : prime annuelle × mois / 12 (T1). Arrondir chaque garantie à l'entier FCFA (`HALF_UP`), puis additionner.
 5. Garantie non accordée par la compagnie : ligne `NON_ACCORDEE`, montant absent.
+6. Ajouter les taxes et frais paramétrés pour la compagnie (aucun par défaut, T5) : `totalPrime` = `totalPrimeGaranties` + `totalFrais`.
 Les tests de caractérisation lisent directement `tarif_auto_rc_nsia.json` et `tarif_auto_rc_axa.json` (500 lignes chacun, 5 énergies × 50 puissances × remorque O/N) : le moteur doit restituer chaque montant du fichier sans écart.
 
 ## 6. API (OpenAPI d'abord)
@@ -67,7 +69,7 @@ Tous les droits sont vérifiés dans le module concerné, pas seulement à l'ent
 | T7 | Catalogue : seed depuis `docs/catalogue`, lecture | Branche absente si aucun produit actif |
 | T8 | Pricing : barèmes RC NSIA et AXA en base, moteur RC | 1 000 lignes restituées sans écart |
 | T9 | Pricing : garanties du classeur (Vol, Incendie, Bris de glace, Avance sur recours ; Défense et recours absente du catalogue, voir `questions-ouvertes.md` C4) | Tests par méthode |
-| T10 | Simulation : `POST /simulations/auto` | Réponse avec détail, erreurs `DUREE_NON_SUPPORTEE`, `PUISSANCE_HORS_BAREME`, … |
+| T10 | Simulation : `POST /simulations/auto` | Réponse avec détail, erreurs `CATEGORIE_NON_SUPPORTEE`, `DATE_DEBUT_INVALIDE`, `GARANTIE_RC_OBLIGATOIRE`, … |
 | T11 | Back office React : login, liste et création opérateurs et réseaux | Parcours de bout en bout |
 | T12 | Mobile Expo : écran de simulation Auto (3 étapes) et résultat | Parcours de bout en bout |
 | T13 | Données de démonstration, README de démarrage | Une nouvelle machine démarre en moins de 15 minutes |

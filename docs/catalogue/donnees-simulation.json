@@ -38,7 +38,7 @@
 		"id":1,
 		"code":100,
 		"typeBranche":"AUTO",
-		"libelle":"Cette garantie est obligatoire",
+		"libelle":"Auto",
 		"description":"Elle couvre les dommages accidentels causés à des tiers par le véhicule assuré selon les conditions prévues au contrat d'assurance",
 		"slogan":"Slogan AUTO",
 		"actif":true
@@ -234,7 +234,7 @@
 		"libelle":"Remplacement véhicule",
 		"brancheId":1,
 		"description":"Pour disposer d’un autre véhicule de remplacement suite à un accident. Cette garantie a pour objet de couvrir les frais de remplacement temporaire du véhicule l'assuré sur le territoire Sénégalais suite à un accident et selon les conditions au contrat d’assurance.",
-		"actif"
+		"actif":false
 	},
 	{
 		"id":9,

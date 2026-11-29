@@ -1,17 +1,17 @@
 package sn.walloo.common.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Caractérisation des fichiers de {@code docs/} tels que reçus.
- * Si un fichier source est corrigé, ce test échoue : mettre à jour le test et
- * questions-ouvertes.md (C1, C2) en même temps.
+ * Caractérisation des fichiers de {@code docs/}.
+ * Si un fichier source change, ce test échoue : mettre à jour le test et
+ * questions-ouvertes.md en même temps (C1 et C5 ont été corrigés dans les sources).
  */
 class DonneesDeReferenceTest {
 
@@ -21,7 +21,7 @@ class DonneesDeReferenceTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "catalogue/branches.json", "catalogue/branches_generic.json", "catalogue/compagnies_assurance.json",
-            "catalogue/garanties.json", "catalogue/sous-branches.json", "catalogue/sous-branches_generic.json",
+            "catalogue/garanties.json", "catalogue/garanties_generic.json", "catalogue/sous-branches.json", "catalogue/sous-branches_generic.json",
             "rbac/permissions.json", "rbac/roles.json", "rbac/profiles.json",
             "tarification/tarif_auto_rc_nsia.json", "tarification/tarif_auto_rc_axa.json"})
     void fichierLisible(String fichier) {
@@ -35,32 +35,36 @@ class DonneesDeReferenceTest {
     }
 
     @Test
-    void garantiesGenericEstInvalideLigne66() {
-        // Garantie RV : "actif" sans valeur ligne 65, signalé ligne 66 (questions-ouvertes C1).
-        assertThatThrownBy(() -> chargeur.lire(DOCS.resolve("catalogue/garanties_generic.json")))
-                .isInstanceOf(JsoncInvalideException.class)
-                .hasMessageContaining("line: 66");
+    void garantieRemplacementVehiculeInactive() {
+        // C1 : "actif" était sans valeur ; décision : RV inactive.
+        assertThat(garantie(chargeur.lire(DOCS.resolve("catalogue/garanties_generic.json")), "RV")
+                .get("actif").asBoolean()).isFalse();
     }
 
     @Test
-    void donneesSimulationContient7SectionsDontUneInvalide() {
-        var texte = lireTexte("catalogue/donnees-simulation.json");
-        assertThat(Jsonc.sections(texte)).extracting(Jsonc.Section::titre).containsExactly(
-                "CA", "Branche Generic / Type2Branche", "Branche", "Sous-Branche Généric",
-                "Garanties Généric", "Sous-Branche", "Garanties");
-
-        // Même défaut que garanties_generic.json (ligne 237, signalé ligne 238), C1.
-        assertThatThrownBy(() -> chargeur.lireSections("donnees-simulation.json", texte))
-                .isInstanceOf(JsoncInvalideException.class)
-                .hasMessageContaining("[Garanties Généric]")
-                .hasMessageContaining("line: 238");
+    void brancheGeneriqueAutoAPourLibelleAuto() {
+        // C5 : le libellé reprenait par erreur le texte de la RC.
+        var branches = chargeur.lire(DOCS.resolve("catalogue/branches_generic.json"));
+        assertThat(branches.get(0).get("typeBranche").asString()).isEqualTo("AUTO");
+        assertThat(branches.get(0).get("libelle").asString()).isEqualTo("Auto");
     }
 
-    private static String lireTexte(String fichier) {
-        try {
-            return java.nio.file.Files.readString(DOCS.resolve(fichier));
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
+    @Test
+    void donneesSimulationContient7SectionsValides() {
+        var sections = chargeur.lireSections(DOCS.resolve("catalogue/donnees-simulation.json"));
+        assertThat(sections.keySet()).containsExactly(
+                "CA", "Branche Generic / Type2Branche", "Branche", "Sous-Branche Généric",
+                "Garanties Généric", "Sous-Branche", "Garanties");
+        assertThat(garantie(sections.get("Garanties Généric"), "RV").get("actif").asBoolean()).isFalse();
+        assertThat(sections.get("Branche Generic / Type2Branche").get(0).get("libelle").asString()).isEqualTo("Auto");
+    }
+
+    private static JsonNode garantie(JsonNode garanties, String code) {
+        for (var g : garanties) {
+            if (code.equals(g.get("code").asString())) {
+                return g;
+            }
         }
+        throw new AssertionError("garantie " + code + " absente");
     }
 }

@@ -62,7 +62,7 @@
 		"libelle":"Remplacement véhicule",
 		"brancheId":1,
 		"description":"Pour disposer d’un autre véhicule de remplacement suite à un accident. Cette garantie a pour objet de couvrir les frais de remplacement temporaire du véhicule l'assuré sur le territoire Sénégalais suite à un accident et selon les conditions au contrat d’assurance.",
-		"actif"
+		"actif":false
 	},
 	{
 		"id":9,

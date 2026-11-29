@@ -2,7 +2,7 @@
 
 Toute erreur est renvoyée au format RFC 9457 (`application/problem+json`) avec, en plus des champs standard, un `code` stable et, si utile, une liste `erreurs` (`champ`, `message`). Les clients décident à partir du `code`, jamais du texte.
 
-- `type` vaut `urn:walloo24:erreur:<code en kebab-case>` (ex. `urn:walloo24:erreur:duree-non-supportee`).
+- `type` vaut `urn:walloo24:erreur:<code en kebab-case>` (ex. `urn:walloo24:erreur:categorie-non-supportee`).
 - `title` est fixe pour un code donné (colonne « Titre ») ; `detail` décrit l'occurrence.
 - Source de vérité côté serveur : l'énumération `sn.walloo.common.api.CodeErreur`. Le test `CodeErreurContratTest` vérifie qu'elle correspond exactement à ce tableau et au schéma `CodeErreur` de `openapi.yaml`.
 
@@ -18,11 +18,10 @@ Toute erreur est renvoyée au format RFC 9457 (`application/problem+json`) avec,
 | `METHODE_NON_SUPPORTEE` | 405 | Méthode non supportée | Méthode HTTP non prévue sur ce chemin |
 | `VALEUR_DEJA_UTILISEE` | 409 | Valeur déjà utilisée | Champ unique déjà pris (email, ninéa, registre, code…) ; champ dans `erreurs` |
 | `CONFLIT_VERSION` | 409 | Modification concurrente | `version` envoyée différente de la version enregistrée |
-| `TYPE_MEDIA_NON_SUPPORTE` | 415 | Type de contenu non supporté | `Content-Type` autre que `application/json` |
-| `CATEGORIE_NON_SUPPORTEE` | 422 | Catégorie non prise en charge | Catégorie de véhicule autre que 1 (T3) |
-| `DUREE_NON_SUPPORTEE` | 422 | Durée non prise en charge | Durée autre que 12 mois (T1) |
-| `PUISSANCE_HORS_BAREME` | 422 | Puissance hors barème | Puissance fiscale hors 1 à 50 CV (T4) |
-| `DATE_DEBUT_INVALIDE` | 422 | Date de début invalide | Date de début avant le lendemain, fuseau Africa/Dakar (T9) |
+| `FICHIER_TROP_VOLUMINEUX` | 413 | Fichier trop volumineux | Logo au-delà de 1 Mo (O7) |
+| `TYPE_MEDIA_NON_SUPPORTE` | 415 | Type de contenu non supporté | `Content-Type` autre que `application/json` ; pour un logo, autre que PNG, JPEG ou SVG (O7) |
+| `CATEGORIE_NON_SUPPORTEE` | 422 | Catégorie non prise en charge | Aucun barème pour cette catégorie de véhicule (T3) |
+| `DATE_DEBUT_INVALIDE` | 422 | Date de début invalide | Date de début antérieure à aujourd'hui, fuseau Africa/Dakar (T9) |
 | `GARANTIE_INCONNUE` | 422 | Garantie inconnue | Code de garantie absent du catalogue de la branche |
 | `GARANTIE_RC_OBLIGATOIRE` | 422 | Responsabilité civile obligatoire | La liste des garanties demandées ne contient pas `RC` (S5) |
 | `COMPAGNIE_INCONNUE` | 422 | Compagnie inconnue | Code de compagnie inconnu ou inactif dans le filtre `compagnies` |
