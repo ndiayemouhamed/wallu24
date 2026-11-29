@@ -1,0 +1,369 @@
+// #### CA ####
+[
+	{
+		"id":1,
+		"nom":"Axa Senegal",
+		"adresse":"15 cité keur gorgui",
+		"nom_contact":"Sidy",
+		"telephone":"+2214000000",
+		"mail":"sidy@gmail.com",
+		"registre_commerce":"SN DKR 2001 B 78",
+		"operateur":1
+	},
+	{
+		"id":2,
+		"nom":"NSIA Senegal",
+		"adresse":"22 cité keur gorgui",
+		"nom_contact":"Pierre",
+		"telephone":"+2215000000",
+		"mail":"pierre@gmail.com",
+		"registre_commerce":"SN DKR 2003 B 31",
+		"operateur":1
+	},
+	{
+		"id":3,
+		"nom":"Allianz Senegal",
+		"adresse":"34 cité keur gorgui",
+		"nom_contact":"Mouhamed",
+		"telephone":"+2216000000",
+		"mail":"mouhamed@gmail.com",
+		"registre_commerce":"SN DKR 1990 B 75",
+		"operateur":1
+	}
+]
+
+// #### Branche Generic / Type2Branche
+[
+	{
+		"id":1,
+		"code":100,
+		"typeBranche":"AUTO",
+		"libelle":"Cette garantie est obligatoire",
+		"description":"Elle couvre les dommages accidentels causés à des tiers par le véhicule assuré selon les conditions prévues au contrat d'assurance",
+		"slogan":"Slogan AUTO",
+		"actif":true
+	},
+	{
+		"id":2,
+		"code":200,
+		"typeBranche":"SANTE",
+		"libelle":"",
+		"description":"",
+		"slogan":"",
+		"actif":false
+	},
+	{
+		"id":3,
+		"code":300,
+		"typeBranche":"HABITAT",
+		"libelle":"",
+		"description":"",
+		"slogan":"",
+		"actif":false
+	},
+	{
+		"id":4,
+		"code":400,
+		"typeBranche":"VOYAGE",
+		"libelle":"",
+		"description":"",
+		"slogan":"",
+		"actif":false
+	}
+]
+
+// #### Branche ####
+[
+	{
+		"id":1,
+		"codeBranche":"AXA-AUTO",
+		"brancheId":1,
+		"CA":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":2,
+		"codeBranche":"AXA-HABITAT",
+		"brancheId":3,
+		"CA":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":3,
+		"codeBranche":"NSIA-AUTO",
+		"brancheId":1,
+		"CA":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":4,
+		"codeBranche":"NSIA-SANTE",
+		"brancheId":2,
+		"CA":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	}
+]
+
+// #### Sous-Branche Généric ####
+[
+	{
+		"id":1,
+		"code":110,
+		"categorie":"CAT1",
+		"brancheId":1,
+		"libelle":"Véhicules particuliers et de Tourisme",
+		"description":"Il s'agit de l'assurance de véhicules personnels ou de tourisme utilisés tant pour les besoins professionnels que privés",
+		"slogan":"Slogan CAT1",
+		"actif":true
+	},
+	{
+		"id":2,
+		"code":120,
+		"categorie":"CAT2",
+		"brancheId":1,
+		"libelle":"Véhicules de transport privé de marchandises et de produits",
+		"description":"Il s'agit de l'assurance de véhicules servant au transport de produits et marchandises appartenant à l'assuré",
+		"slogan":"Slogan CAT2",
+		"actif":true
+	},
+	{
+		"id":3,
+		"code":130,
+		"categorie":"CAT3",
+		"brancheId":1,
+		"libelle":"Véhicules de transport public de marchandises et de produits",
+		"description":"Il s'agit de l'assurance de véhicules servant au transport à titre onnéreux de produits et marchandises appartenant à des tiers",
+		"slogan":"Slogan CAT3",
+		"actif":true
+	},
+	{
+		"id":4,
+		"code":140,
+		"categorie":"CAT4",
+		"brancheId":1,
+		"libelle":"Véhicules de transport public de voyageurs",
+		"description":"Il s'agit de l'assurance de véhicules motorisés à 2, 3 roues, et les véhicules à 4 roues d'un poids inférieur ou égal à 150kg et dont le nombre de places n'excéde pas 2",
+		"slogan":"Slogan CAT4",
+		"actif":true
+	},
+	{
+		"id":5,
+		"code":150,
+		"categorie":"CAT5",
+		"brancheId":1,
+		"libelle":"Véhicules Moto 2, 3, 4 Roues",
+		"description":"Il s'agit de l'assurance de véhicules servant au transport de personnes à titre onnéreux",
+		"slogan":"Slogan CAT5",
+		"actif":true
+	}
+]
+
+// #### Garanties Généric ####
+[
+	{
+		"id":1,
+		"code":"RC",
+		"libelle":"Responsabilité civile",
+		"brancheId":1,
+		"description":"La garantie qui couvre les dommages accidentels causés à autrui. Cette garantie est obligatoire. Elle couvre les dommages accidentels causés à des tiers par le véhicule assuré selon les conditions prévues au contrat d'assurance",
+		"actif":true
+	},
+	{
+		"id":2,
+		"code":"VOL",
+		"libelle":"Vol",
+		"brancheId":1,
+		"description":"our la réparation des dommages subis suite au vol du véhicule. Cette garantie couvre les dommages subis par l'assuré et résultant du vol de son véhicule selon les conditions prévues au contrat d’assurance",
+		"actif":true
+	},
+	{
+		"id":3,
+		"code":"INC",
+		"libelle":"Incendie",
+		"brancheId":1,
+		"description":"Pour la réparation des dommages subis suite à l’incendie du véhicule. Cette garantie couvre les dommages subis par le véhicule assuré à la suite d'incendie ou explosion selon les conditions prévues au contrat d’assurance",
+		"actif":true
+	},
+	{
+		"id":4,
+		"code":"BDG",
+		"libelle":"Bris de glace",
+		"brancheId":1,
+		"description":"La garantie contre les casses accidentelles des vitres et glaces du véhicule. Cette garantie couvre les frais de remplacement des parebrises et glaces du véhicule assuré suite au bris accidentel selon les conditions prévues au contrat d’assurance",
+		"actif":true
+	},
+	{
+		"id":5,
+		"code":"ASR",
+		"libelle":"Avance sur recours",
+		"brancheId":1,
+		"description":"Pour le paiement anticipé des dommages accidentels causés par un tiers responsable. Cette garantie permet à l’assuré, selon les conditions prévues au contrat d’assurance, de recevoir le paiement, par son propre assureur, des indemnités dues par une tierce personne responsable suite à un accident. L’assureur se charge, ensuite, du remboursement de ses débours auprès de la partie responsable",
+		"actif":true
+	},
+	{
+		"id":6,
+		"code":"PJ",
+		"libelle":"Protection juridique",
+		"brancheId":1,
+		"description":"Pour couvrir les frais de justice suite à un accident impliquant votre véhicule. Cette garantie couvre, selon les conditions prévues au contrat d’assurance, les frais et honoraires judiciaires que pourrait encourir l'assuré suite à un accident survenu au Sénégal impliquant son véhicule.",
+		"actif":false
+	},
+	{
+		"id":7,
+		"code":"A",
+		"libelle":"Assistance",
+		"brancheId":1,
+		"description":"Pour une assistance rapide à la suite d’un accident du véhicule. Cette garantie a pour objet de fournir à l’assuré des prestations d’assistance (Dépannage, remorquage, etc.) sur le territoire Sénégalais suite à un accident et selon les conditions prévues au contrat d’assurance.",
+		"actif":false
+	},
+	{
+		"id":8,
+		"code":"RV",
+		"libelle":"Remplacement véhicule",
+		"brancheId":1,
+		"description":"Pour disposer d’un autre véhicule de remplacement suite à un accident. Cette garantie a pour objet de couvrir les frais de remplacement temporaire du véhicule l'assuré sur le territoire Sénégalais suite à un accident et selon les conditions au contrat d’assurance.",
+		"actif"
+	},
+	{
+		"id":9,
+		"code":"TC",
+		"libelle":"Tierce complète",
+		"brancheId":1,
+		"description":"Pour couvrir tous types de dommages accidentels de votre véhicule. La garantie Tierce collision est accordée généralement pour des véhicules neufs ou très peu âgés.",
+		"actif":false
+	},
+	{
+		"id":10,
+		"code":"TCo",
+		"libelle":"Tierce collusion",
+		"brancheId":1,
+		"description":"Pour couvrir tous les dommages accidentels de votre véhicule en cas de collision. Elle couvre, selon les conditions prévues au contrat d’assurance, les dommages accidentels subis par le véhicule assuré à la suite d'une collusion avec un tiers identifié, peu importe le responsable. Cette garantie n'est pas compatible avec la Tierce complète. On souscrit uniquement l'une ou l'autre des tierces.",
+		"actif":false
+	},
+	{
+		"id":11,
+		"code":"PT",
+		"libelle":"Personnes transportées",
+		"brancheId":1,
+		"description":"Pour couvrir les dommages corporels subis par les passagers du véhicule assuré, y compris le chauffeur, lors d’un accident par l’octroi d’indemnités.",
+		"actif":false
+	},
+	{
+		"id":12,
+		"code":"CB",
+		"libelle":"La Carte brune",
+		"brancheId":1,
+		"description":"Pour couvrir les dommages accidentels survenus dans un autre pays membre de la CDEAO",
+		"actif":false
+	}
+]
+
+// #### Sous-Branche ####
+[
+	{
+		"id":1,
+		"code":"AXA-CAT1",
+		"brancheId":1,
+		"categorie":"CAT1",
+		"compagnie":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":2,
+		"code":"AXA-CAT2",
+		"brancheId":1,
+		"categorie":"CAT2",
+		"compagnie":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":3,
+		"code":"NSIA-CAT1",
+		"brancheId":1,
+		"categorie":"CAT",
+		"compagnie":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":4,
+		"code":"NSIA-CAT2",
+		"brancheId":1,
+		"categorie":"CAT",
+		"compagnie":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	}
+]
+
+// #### Garanties ####
+[
+	{
+		"id":1,
+		"code":"AXA-RC",
+		"brancheId":1,
+		"garantie":"RC",
+		"compagnie":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":2,
+		"code":"AXA-VOL",
+		"brancheId":1,
+		"garantie":"VOL",
+		"compagnie":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":3,
+		"code":"NSIA-BDG",
+		"brancheId":1,
+		"garantie":"BDG",
+		"compagnie":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":4,
+		"code":"NSIA-VOL",
+		"brancheId":1,
+		"garantie":"VOL",
+		"compagnie":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	}
+]
+
+

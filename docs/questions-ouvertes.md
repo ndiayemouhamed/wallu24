@@ -1,0 +1,67 @@
+# Questions ouvertes et hypothèses retenues
+
+Règle : quand une règle est ambiguë ou « à définir » dans la spec, on retient l'**hypothèse la plus prudente** (celle qui n'invente rien, ne rend rien disponible par erreur et reste facile à changer), on la note ici, et on avance. Chaque ligne est à confirmer par le métier. Statut : `à confirmer` tant qu'il n'y a pas de réponse.
+
+## Authentification et comptes
+
+| # | Question | Hypothèse retenue | Source | Statut |
+|---|---|---|---|---|
+| A1 | La spec fait du couple téléphone + mot de passe la clé d'unicité, avec un mot de passe de 4 caractères. | **Unicité sur le téléphone seul.** Le secret est un PIN de 6 chiffres minimum, stocké haché (Argon2id), jamais comparé entre utilisateurs. | Spec, RGP1-0003 | à confirmer |
+| A2 | Verrouillage après erreurs ? | 3 échecs consécutifs : blocage 15 minutes, message neutre (sans dire si l'identifiant existe). | Spec, page de connexion | à confirmer |
+| A3 | Le code SMS de validation (inscription) existe-t-il dans ce lot ? | **Non.** Interface `SmsGateway` avec une implémentation de test qui journalise le code. Pas d'envoi réel. | Spec, RGP1-0005 | à confirmer |
+| A4 | Identifiants du back office : login et mot de passe (maquette) ou téléphone + PIN ? | Back office : login + mot de passe (12 caractères minimum). Mobile : téléphone + PIN. Deux types d'identifiants sur le même compte. | Maquettes BO / spec | à confirmer |
+| A5 | Durée de vie des jetons ? | Access token 15 minutes, refresh token 7 jours avec rotation et révocation. | Doc d'architecture (15 à 30 min) | à confirmer |
+
+## Rôles et droits
+
+| # | Question | Hypothèse retenue | Source | Statut |
+|---|---|---|---|---|
+| R1 | La spec prévoit des rôles créables par l'opérateur ; les JSON les marquent tous `locked: true`. | Les 42 rôles et 9 profils sont **chargés en lecture seule** depuis `docs/rbac/`. Pas d'écran de création de rôle dans ce lot. | rbac/roles.json | à confirmer |
+| R2 | Le profil `CLIENT` référence `ANALYSE_ClIENT`, qui n'existe pas (le rôle réel est `ANALYSE_CLIENT`, utilisé par aucun profil). | Le chargeur **rejette** les références inconnues et le test d'intégrité des données échoue. On corrige dans le seed (`ANALYSE_CLIENT`) et on le signale ici. | rbac/profiles.json | à confirmer |
+| R3 | Rôles quasi doublons (`PILOTER_CONTRAT` / `PILOTER_CONTRATS`, `OP_CONTRAT` / `PILOTER_OP_CONTRATS`). | Conservés tels quels, sans fusion. | rbac/roles.json | à confirmer |
+| R4 | Cloisonnement entre opérateurs. | Toute donnée métier porte un `operateur_id`. Tout accès est filtré par l'opérateur de l'utilisateur connecté, sauf profil `ADMIN_PLATEFORME`. | Spec (1 à N opérateurs) | à confirmer |
+
+## Organisation et identifiants
+
+| # | Question | Hypothèse retenue | Source | Statut |
+|---|---|---|---|---|
+| O1 | Format de l'identifiant opérateur (`SN-WALLOO-0001`) vs. numéros 1, 2, 3 dans les maquettes. | Code généré `codePays-NOM-4chiffres`, unique, non modifiable. L'`id` technique reste un UUID. | Validation-attributs | à confirmer |
+| O2 | Ninéa et registre du commerce sur chaque réseau alors que l'opérateur les porte déjà (question posée dans la feuille). | Champs **facultatifs** sur le réseau, obligatoires sur l'opérateur. | Validation-attributs | à confirmer |
+| O3 | Utilité et plage du « taux de rémunération sur les frais de transaction ». | Champ stocké (0 à 100 %, 2 décimales), **sans aucun calcul** dans ce lot. | Spec, feuille Réseau | à confirmer |
+| O4 | Nombre de gestionnaires par opérateur. | Illimité. | Validation-attributs | à confirmer |
+| O5 | Site web : obligatoire ou non ? | Facultatif (la feuille dit les deux). | Validation-attributs | à confirmer |
+
+## Catalogue
+
+| # | Question | Hypothèse retenue | Source | Statut |
+|---|---|---|---|---|
+| C1 | `garanties_generic.json` est invalide (ligne 66 : `"actif"` sans valeur). | Source du seed : la section « Garanties Généric » de `donnees-simulation.json`. Si elle diffère, on garde celle de `donnees-simulation.json` et on le note ici. | catalogue/ | à confirmer |
+| C2 | Les fichiers sont du JSONC (commentaires `//`). | Un chargeur dédié retire les lignes `//` ; on ne modifie pas les sources. | catalogue/ | résolu |
+| C3 | Une branche n'apparaît que si au moins un produit est actif et publié. | Appliqué dans l'API de lecture du catalogue. | Spec | à confirmer |
+
+## Tarification (Auto RC)
+
+| # | Question | Hypothèse retenue | Source | Statut |
+|---|---|---|---|---|
+| T1 | La durée « pondère » le montant annuel, sans formule. | **Seule la durée de 12 mois est acceptée.** Toute autre durée renvoie une erreur `DUREE_NON_SUPPORTEE`. Pas de prorata inventé. | Spec, calcul de la prime | à confirmer |
+| T2 | Garanties disponibles à la simulation. | Uniquement celles dont la formule est connue pour la compagnie et la catégorie : RC, Vol, Incendie, Bris de glace, Défense et recours, Avance sur recours. Les autres sont affichées « non disponible ». | Classeur de calcul de prime | à confirmer |
+| T3 | Catégorie de véhicule. | **Catégorie 1 (véhicule particulier) uniquement.** Les catégories 2 à 5 renvoient `CATEGORIE_NON_SUPPORTEE`. | Données de la simulation | à confirmer |
+| T4 | Les barèmes RC ne couvrent que 1 à 50 CV. | Au-delà de 50 CV ou en dessous de 1 CV : erreur `PUISSANCE_HORS_BAREME`, jamais d'extrapolation. | tarif_auto_rc_*.json | à confirmer |
+| T5 | Taxes, accessoires et frais : aucune ligne dans la décomposition de prime. | Le total est une **somme des primes de garanties**, nommée `totalPrimeGaranties`. Pas d'étiquette « TTC ». | Décomposition de la prime | à confirmer |
+| T6 | Arrondi. | Entiers en FCFA (`BigDecimal`, échelle 0), arrondi `HALF_UP` appliqué **après** chaque garantie, puis somme. | — | à confirmer |
+| T7 | Taux avec minimum (ex. Vol : 0,21 %, minimum 1 680) et feuille « proposition2 » (taux min et max différents). | Prime = `max(minimum, taux × base)` quand un minimum existe. Le sens de « taux max » (remorque ? borne ?) est à confirmer ; **non implémenté** tant que non précisé. | MethodeGenerique…xlsx | à confirmer |
+| T8 | Exemple de décomposition (RC 65 513, Vol 31 421, Incendie 55 361…) sans les paramètres du véhicule. | Non utilisé comme test tant que le véhicule, la compagnie et la valeur ne sont pas fournis. Les tests utilisent les barèmes JSON. | Décomposition de la prime | à confirmer |
+| T9 | Date de début de garantie. | Au minimum J+1 (règle de la spec), calculée dans le fuseau `Africa/Dakar`. | Spec | à confirmer |
+| T10 | Une compagnie peut ne pas accorder une garantie. | Règle `granted = false` par couple (compagnie, garantie), sans montant. | Décomposition de la prime | résolu |
+
+## Simulation
+
+| # | Question | Hypothèse retenue | Source | Statut |
+|---|---|---|---|---|
+| S1 | Simulation sans compte. | Autorisée, **non enregistrée**, limitée en débit (10 requêtes par minute et par IP). | Spec | à confirmer |
+| S2 | Simulation d'un client blacklisté par une compagnie. | Hors lot : pas de gestion des clients ni de blacklist. | Spec | reporté |
+| S3 | Conservation des simulations enregistrées (15 jours). | Hors lot : pas d'enregistrement dans ce lot. | Spec | reporté |
+
+## Hors périmètre de ce lot (rappel)
+
+Paiement, compte crédit, contrats, documents et GED, notifications réelles, force de vente, services et prestataires, marketing, reporting, import et export, données personnelles (pièces d'identité), hors-ligne mobile.

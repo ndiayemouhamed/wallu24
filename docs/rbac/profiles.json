@@ -1,0 +1,330 @@
+[
+	{
+		"libelle": "Administrateur",
+		"type":"ADMIN",
+		"roles": [
+			{
+				"code": "ADMINISTRATION_COMPTE_UTILISATEUR"
+			},
+			{
+				"code": "MANAGER_CONNEXION"
+			},
+			{
+				"code": "ADMINISTRATION_COMPTES_UTILISATEURS"
+			},
+			{
+				"code": "ADMINISTRATION_COMPTES_OPERATEUR"
+			}
+		]
+	},
+	{
+		"libelle": "Administrateur Operateur",
+		"type":"ADMIN_OPERATEUR",
+		"roles": [
+			{
+				"code": "ADMINISTRATION_COMPTE_UTILISATEUR"
+			},
+			{
+				"code": "MANAGER_CONNEXION"
+			},
+			{
+				"code": "ADMINISTRATION_COMPTES_OPERATEUR"
+			},
+			{
+				"code": "MANAGER_ORGANISATION"
+			},
+			{
+				"code": "MANAGER_RESEAU"
+			},
+			{
+				"code": "MANAGER_CATALOGUES"
+			},
+			{
+				"code": "PILOTER_CONTRATS"
+			},
+			{
+				"code": "PILOTER_OP_CONTRATS"
+			},
+			{
+				"code": "PILOTER_OPERATIONS_PROMO"
+			},
+			{
+				"code": "PILOTER_FACTURATIONS"
+			},
+			{
+				"code": "ANALYSE_REPORTING"
+			},
+			{
+				"code": "COMMUNICATION"
+			},
+			{
+				"code": "IMPORT_INFO"
+			},
+			{
+				"code": "EXPORT_INFO"
+			}
+		]
+	},
+	{
+		"libelle": "Gestionnaire Operateur",
+		"type":"GESTIONNAIRE_OPERATEUR",
+		"roles": [
+			{
+				"code": "ADMINISTRATION_COMPTE_UTILISATEUR"
+			},
+			{
+				"code": "MANAGER_CONNEXION"
+			},
+			{
+				"code": "ADMINISTRATION_COMPTES_OPERATEUR"
+			},
+			{
+				"code": "MANAGER_ORGANISATION"
+			},
+			{
+				"code": "MANAGER_RESEAU"
+			},
+			{
+				"code": "MANAGER_CATALOGUES"
+			},
+			{
+				"code": "PILOTER_CONTRATS"
+			},
+			{
+				"code": "PILOTER_OP_CONTRATS"
+			},
+			{
+				"code": "PILOTER_OPERATIONS_PROMO"
+			},
+			{
+				"code": "PILOTER_FACTURATIONS"
+			},
+			{
+				"code": "ANALYSE_REPORTING"
+			},
+			{
+				"code": "COMMUNICATION"
+			},
+			{
+				"code": "IMPORT_INFO"
+			},
+			{
+				"code": "EXPORT_INFO"
+			}
+		]
+	},
+	{
+		"libelle": "Administrateur Plateforme",
+		"type":"ADMIN_PLATEFORME",
+		"roles": [
+			{
+				"code": "ADMINISTRATION_COMPTE_UTILISATEUR"
+			},
+			{
+				"code": "MANAGER_CONNEXION"
+			},
+			{
+				"code": "ADMINISTRATION_COMPTES_OPERATEUR"
+			},
+			{
+				"code": "ADMINISTRATION_COMPTES_ADMIN_PL"
+			},
+			{
+				"code": "MANAGER_ORGANISATION"
+			},
+			{
+				"code": "MANAGER_RESEAU"
+			},
+			{
+				"code": "MANAGER_CATALOGUES"
+			},
+			{
+				"code": "PILOTER_CONTRATS"
+			},
+			{
+				"code": "PILOTER_OP_CONTRATS"
+			},
+			{
+				"code": "PILOTER_OPERATIONS_PROMO"
+			},
+			{
+				"code": "PILOTER_FACTURATIONS"
+			},
+			{
+				"code": "ANALYSE_REPORTING"
+			},
+			{
+				"code": "COMMUNICATION"
+			},
+			{
+				"code": "IMPORT_INFO"
+			},
+			{
+				"code": "EXPORT_INFO"
+			}
+		]
+	},
+	{
+		"libelle": "Client",
+		"type":"CLIENT",
+		"roles": [
+			{
+				"code": "MANAGER_CONNEXION"
+			},
+			{
+				"code": "ADMINISTRATION_COMPTE_UTILISATEUR"
+			},
+			{
+				"code": "GESTION_SIMULATION"
+			},
+			{
+				"code": "OBJETS_ASSURES"
+			},
+			{
+				"code": "OBJETS_A_ASSURER"
+			},
+			{
+				"code": "PILOTER_CONTRAT"
+			},
+
+			{
+				"code": "OP_CONTRAT"
+			},
+			{
+				"code": "DEMANDE_SERVICE"
+			},
+			{
+				"code": "COMPTE_CREDIT"
+			},
+			{
+				"code": "ANALYSE_ClIENT"
+			},
+			{
+				"code": "REPORTING_CLIENT"
+			},
+			{
+				"code": "MARKETING_PROMO_CLIENT"
+			},
+			{
+				"code": "COMMUNICATION_CLIENT"
+			}
+		]
+	},
+	{
+		"libelle": "Vendeur",
+		"type":"VENDEUR",
+		"roles": [
+			{
+				"code": "MANAGER_CONNEXION"
+			},
+			{
+				"code": "ADMINISTRATION_COMPTE_UTILISATEUR"
+			},
+			{
+				"code": "GESTION_SIMULATION"
+			},
+			{
+				"code": "PILOTER_BASE_CLIENT"
+			},
+			{
+				"code": "PILOTER_ACTIVITE_COMMERCIALE"
+			},
+			{
+				"code": "COMPTE_CREDIT"
+			},
+			{
+				"code": "ANALYSE_VENDEUR"
+			},
+			{
+				"code": "REPORTING_VENDEUR"
+			},
+			{
+				"code": "COMMUNICATION_VENDEUR"
+			}
+		]
+	},
+	{
+		"libelle": "Gerant",
+		"type":"GERANT",
+		"roles": [
+			{
+				"code": "MANAGER_CONNEXION"
+			},
+			{
+				"code": "ADMINISTRATION_COMPTE_UTILISATEUR"
+			},
+			{
+				"code": "GESTION_SIMULATION"
+			},
+			{
+				"code": "PILOTER_BASE_CLIENT"
+			},
+			{
+				"code": "PILOTER_ACTIVITE_COMMERCIALE"
+			},
+			{
+				"code": "COMPTE_CREDIT"
+			},
+			{
+				"code": "ANALYSE_GERANT"
+			},
+			{
+				"code": "REPORTING_GERANT"
+			},
+			{
+				"code": "COMMUNICATION_GERANT"
+			}
+		]
+	},
+	{
+		"libelle": "ManagerReseau",
+		"type":"MANAGER_RESEAU",
+		"roles": [
+			{
+				"code": "MANAGER_CONNEXION"
+			},
+			{
+				"code": "ADMINISTRATION_COMPTE_UTILISATEUR"
+			},
+			{
+				"code": "GESTION_SIMULATION"
+			},
+			{
+				"code": "PILOTER_BASE_CLIENT"
+			},
+			{
+				"code": "PILOTER_ACTIVITE_COMMERCIALE"
+			},
+			{
+				"code": "COMPTE_CREDIT"
+			},
+			{
+				"code": "ANALYSE_MANAGER"
+			},
+			{
+				"code": "REPORTING_MANAGER"
+			},
+			{
+				"code": "COMMUNICATION_MANAGER_RESEAU"
+			}
+		]
+	},
+	{
+		"libelle": "Prestataire Gestion Demande Service",
+		"type":"PRESTATAIRE",
+		"roles": [
+			{
+				"code": "MANAGER_CONNEXION"
+			},
+			{
+				"code": "GESTION_ACTIVITE"
+			},
+			{
+				"code": "ANALYSE_PRESTATAIRE"
+			},
+			{
+				"code": "REPORTING_PRESTATAIRE"
+			}
+		]
+	}
+]

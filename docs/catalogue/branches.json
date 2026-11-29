@@ -1,0 +1,43 @@
+// #### Branche ####
+[
+	{
+		"id":1,
+		"codeBranche":"AXA-AUTO",
+		"brancheId":1,
+		"CA":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":2,
+		"codeBranche":"AXA-HABITAT",
+		"brancheId":3,
+		"CA":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":3,
+		"codeBranche":"NSIA-AUTO",
+		"brancheId":1,
+		"CA":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":4,
+		"codeBranche":"NSIA-SANTE",
+		"brancheId":2,
+		"CA":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	}
+]

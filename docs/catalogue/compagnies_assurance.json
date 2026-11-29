@@ -1,0 +1,33 @@
+// #### CA ####
+[
+	{
+		"id":1,
+		"nom":"Axa Senegal",
+		"adresse":"15 cité keur gorgui",
+		"nom_contact":"Sidy",
+		"telephone":"+2214000000",
+		"mail":"sidy@gmail.com",
+		"registre_commerce":"SN DKR 2001 B 78",
+		"operateur":1
+	},
+	{
+		"id":2,
+		"nom":"NSIA Senegal",
+		"adresse":"22 cité keur gorgui",
+		"nom_contact":"Pierre",
+		"telephone":"+2215000000",
+		"mail":"pierre@gmail.com",
+		"registre_commerce":"SN DKR 2003 B 31",
+		"operateur":1
+	},
+	{
+		"id":3,
+		"nom":"Allianz Senegal",
+		"adresse":"34 cité keur gorgui",
+		"nom_contact":"Mouhamed",
+		"telephone":"+2216000000",
+		"mail":"mouhamed@gmail.com",
+		"registre_commerce":"SN DKR 1990 B 75",
+		"operateur":1
+	}
+]

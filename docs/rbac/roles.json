@@ -1,0 +1,862 @@
+[
+	{
+		"libelle": "Manager Connection",
+		"code": "MANAGER_CONNEXION",
+		"type": "MANAGER_CONNEXION",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "01a"
+			},
+			{
+				"code": "02x"
+			},
+			{
+				"code": "02z"
+			},
+			{
+				"code": "03q"
+			}
+		]
+	},
+	{
+		"libelle": "Administrer son compte Utilisateur",
+		"code": "ADMINISTRATION_COMPTE_UTILISATEUR",
+		"type": "ADMINISTRATION_COMPTE_UTILISATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "03c"
+			},
+			{
+				"code": "04q"
+			},
+			{
+				"code": "04c"
+			},
+			{
+				"code": "05q"
+			},
+			{
+				"code": "05c"
+			},
+			{
+				"code": "06q"
+			},
+			{
+				"code": "06v"
+			}
+		]
+	},
+	{
+		"libelle": "Administrer tous les comptes Utilisateur",
+		"code": "ADMINISTRATION_COMPTES_UTILISATEURS",
+		"type": "ADMINISTRATION_COMPTES_UTILISATEURS",
+		"locked": true,
+		"permissions":[
+			{
+				"code":"03c",
+				"libelle":"Créer un compte Utilisateur"
+			},
+			{
+				"code":"04q",
+				"libelle":"Modifier son compte Utilisateur"
+			},
+			{
+				"code": "04c"
+			},
+			{
+				"code": "03x"
+			},
+			{
+				"code": "04x"
+			},
+			{
+				"code": "04d"
+			},
+			{
+				"code": "04l"
+			}
+		]
+	},
+	{
+		"libelle": "Gérer une simulation",
+		"code": "GESTION_SIMULATION",
+		"type": "GESTION_SIMULATION",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "06c"
+			},
+			{
+				"code": "07q"
+			},
+			{
+				"code": "07c"
+			},
+			{
+				"code": "08q"
+			},
+			{
+				"code": "08c"
+			}
+		]
+	},
+	{
+		"libelle": "Gérer les objets assuré",
+		"code": "OBJETS_ASSURES",
+		"type": "OBJETS",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "09q"
+			},
+			{
+				"code": "10q"
+			},
+			{
+				"code": "10q0"
+			},
+			{
+				"code": "10q1"
+			},
+			{
+				"code": "10q2"
+			}
+		]
+	},
+	{
+		"libelle": "Gérer les objets à assurer",
+		"code": "OBJETS_A_ASSURER",
+		"type": "OBJETS",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "09q"
+			},
+			{
+				"code": "10q"
+			},
+			{
+				"code": "10q0"
+			},
+			{
+				"code": "10q1"
+			},
+			{
+				"code": "10q2"
+			}
+		]
+	},
+	{
+		"libelle": "Piloter ces contrats",
+		"locked": true,
+		"type": "CONTRAT",
+		"code": "PILOTER_CONTRAT",
+		"permissions":[
+			{
+				"code": "10q3"
+			},
+			{
+				"code": "10q4"
+			},
+			{
+				"code": "10q5"
+			},
+			{
+				"code": "10q6"
+			},
+			{
+				"code": "11q"
+			},
+			{
+				"code": "12c"
+			},
+			{
+				"code": "12q"
+			},
+			{
+				"code": "13q"
+			},
+			{
+				"code": "14c"
+			}
+		]
+	},
+	
+	{
+		"libelle": "Piloter les Op d'un Contrat",
+		"code": "OP_CONTRAT",
+		"type": "CONTRAT",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "14q"
+			},
+			{
+				"code": "15c"
+			},
+			{
+				"code": "15q"
+			},
+			{
+				"code": "16c"
+			}
+		]
+	},
+	
+	{
+		"libelle": "Piloter ces demandes de service",
+		"code": "DEMANDE_SERVICE",
+		"type": "DEMANDE_SERVICE",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "16q"
+			},
+			{
+				"code": "16qc"
+			},
+			{
+				"code": "16qx"
+			},
+			{
+				"code": "17c"
+			},
+			{
+				"code": "32c"
+			}
+		]
+	},
+	{
+		"libelle": "Gérer un compte de crédit",
+		"code": "COMPTE_CREDIT",
+		"type": "COMPTE_CREDIT",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "29q"
+			},
+			{
+				"code": "17q"
+			},
+			{
+				"code": "18c"
+			},
+			{
+				"code": "18q"
+			}
+		]
+	},
+	{
+		"libelle": "Analyse Client",
+		"code": "ANALYSE_CLIENT",
+		"type": "ANALYSE_CLIENT",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "18qx"
+			}
+		]
+	},
+	{
+		"libelle": "Analyse Vendeur",
+		"code": "ANALYSE_VENDEUR",
+		"type": "ANALYSE_VENDEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "18qx"
+			},
+			{
+				"code": "18qx4"
+			}
+		]
+	},
+	{
+		"libelle": "Analyse Gerant",
+		"code": "ANALYSE_GERANT",
+		"type": "ANALYSE_GERANT",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "18qx"
+			},
+			{
+				"code": "18qx2"
+			},
+			{
+				"code": "18qx4"
+			}
+		]
+	},
+	{
+		"libelle": "Analyse Manager",
+		"code": "ANALYSE_MANAGER",
+		"type": "ANALYSE_MANAGER",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "18qx"
+			},
+			{
+				"code": "18qx2"
+			},
+			{
+				"code": "18qx4"
+			}
+		]
+	},
+	{
+		"libelle": "Analyse Prestataire",
+		"code": "ANALYSE_PRESTATAIRE",
+		"type": "ANALYSE_PRESTATAIRE",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "18qx1"
+			}
+		]
+	},
+	{
+		"libelle": "Reporting Client",
+		"code": "REPORTING_CLIENT",
+		"type": "REPORTING_CLIENT",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "18qx"
+			}
+		]
+	},
+	{
+		"libelle": "Reporting Vendeur",
+		"code": "REPORTING_VENDEUR",
+		"type": "REPORTING_VENDEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "18qx"
+			},
+			{
+				"code": "18qx4"
+			}
+		]
+	},
+	{
+		"libelle": "Reporting Gerant",
+		"code": "REPORTING_GERANT",
+		"type": "REPORTING_GERANT",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "18qx"
+			},
+			{
+				"code": "18qx1"
+			},
+			{
+				"code": "18qx2"
+			},
+			{
+				"code": "18qx4"
+			}
+		]
+	},
+	{
+		"libelle": "Reporting Manager",
+		"code": "REPORTING_MANAGER",
+		"type": "REPORTING_MANAGER",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "18qx"
+			},
+			{
+				"code": "18qx1"
+			},
+			{
+				"code": "18qx2"
+			},
+			{
+				"code": "18qx3"
+			},
+			{
+				"code": "18qx4"
+			}
+		]
+	},
+	{
+		"libelle": "Reporting Prestataire",
+		"code": "REPORTING_PRESTATAIRE",
+		"type": "REPORTING_PRESTATAIRE",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "18qx"
+			}
+		]
+	},
+	{
+		"libelle": "Communication Client",
+		"code": "COMMUNICATION_CLIENT",
+		"type": "COMMUNICATION_CLIENT",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "19c"
+			},
+			{
+				"code": "19q"
+			},
+			{
+				"code": "20c"
+			},
+			{
+				"code": "20q"
+			},
+			{
+				"code": "21c"
+			}
+		]
+	},
+	{
+		"libelle": "Marketing Promo Client",
+		"code": "MARKETING_PROMO_CLIENT",
+		"type": "MARKETING_PROMO_CLIENT",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "19c"
+			},
+			{
+				"code": "19q"
+			},
+			{
+				"code": "20c"
+			},
+			{
+				"code": "20q"
+			},
+			{
+				"code": "21c"
+			}
+		]
+	},
+	{
+		"libelle": "Communication Vendeur",
+		"code": "COMMUNICATION_VENDEUR",
+		"type": "COMMUNICATION_VENDEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "21c1"
+			},
+			{
+				"code": "20q"
+			},
+			{
+				"code": "21c"
+			}
+		]
+	},{
+		"libelle": "Communication Gerant",
+		"code": "COMMUNICATION_GERANT",
+		"type": "COMMUNICATION_GERANT",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "21c1"
+			},
+			{
+				"code": "21c3"
+			},
+			{
+				"code": "20q"
+			},
+			{
+				"code": "21c"
+			}
+		]
+	},{
+		"libelle": "Communication Manager Reseau",
+		"code": "COMMUNICATION_MANAGER_RESEAU",
+		"type": "COMMUNICATION_MANAGER_RESEAU",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "21c1"
+			},
+			{
+				"code": "21c3"
+			},
+			{
+				"code": "21c4"
+			},
+			{
+				"code": "20q"
+			},
+			{
+				"code": "21c"
+			}
+		]
+	},
+	{
+		"libelle": "Piloter la base Client",
+		"code": "PILOTER_BASE_CLIENT",
+		"type": "PILOTER_BASE_CLIENT",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "21q"
+			},
+			{
+				"code": "22c"
+			},
+			{
+				"code": "22q"
+			}
+		]
+	},
+	{
+		"libelle": "Piloter Activité Commerciale",
+		"code": "PILOTER_ACTIVITE_COMMERCIALE",
+		"type": "PILOTER_ACTIVITE_COMMERCIALE",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "22qx"
+			},
+			{
+				"code": "23c"
+			},
+			{
+				"code": "23q"
+			},
+			{
+				"code": "28c"
+			},
+			{
+				"code": "28q"
+			},
+			{
+				"code": "29c"
+			}
+		]
+	},
+	{
+		"libelle": "Gérer mon activité",
+		"code": "GESTION_ACTIVITE",
+		"type": "ACTIVITE",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "32q"
+			},
+			{
+				"code": "33c"
+			},
+			{
+				"code": "33q"
+			},
+			{
+				"code": "34c"
+			},
+			{
+				"code": "34q"
+			},
+			{
+				"code": "35c"
+			},
+			{
+				"code": "35q"
+			}
+		]
+	},
+	{
+		"libelle": "Manager son Organisation",
+		"code": "MANAGER_ORGANISATION",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "36mc"
+			},
+			{
+				"code": "36mr"
+			},
+			{
+				"code": "36a"
+			}
+		]
+	},
+	{
+		"libelle": "Manager un Réseau",
+		"code": "MANAGER_RESEAU",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "37mc"
+			},
+			{
+				"code": "37mr"
+			},
+			{
+				"code": "37mt"
+			},
+			{
+				"code": "37mp"
+			}
+		]
+	},
+	{
+		"libelle": "Manager les Catalogues",
+		"code": "MANAGER_CATALOGUES",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "38mc"
+			},
+			{
+				"code": "38mca"
+			},
+			{
+				"code": "38mp"
+			},
+			{
+				"code": "38ms"
+			},
+			{
+				"code": "38m1c"
+			}
+		]
+	},
+	{
+		"libelle": "Piloter les contrats",
+		"code": "PILOTER_CONTRATS",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "39sb"
+			},
+			{
+				"code": "39vnc"
+			},
+			{
+				"code": "39vno"
+			},
+			{
+				"code": "39sj"
+			},
+			{
+				"code": "39m"
+			},
+			{
+				"code": "39sa"
+			}
+		]
+	},
+	{
+		"libelle": "Piloter les Opérations d'un contrat",
+		"code": "PILOTER_OP_CONTRATS",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "40sb"
+			},
+			{
+				"code": "40so"
+			},
+			{
+				"code": "40ga"
+			},
+			{
+				"code": "40gs"
+			}
+		]
+	},
+	{
+		"libelle": "Piloter les demandes de services",
+		"code": "PILOTER_DEMANDES_SERVICES",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "41rd"
+			},
+			{
+				"code": "41tg"
+			},
+			{
+				"code": "41gd"
+			},
+			{
+				"code": "41sc"
+			}
+		]
+	},
+	{
+		"libelle": "Piloter les opérations promotionnelles",
+		"code": "PILOTER_OPERATIONS_PROMO",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "42pp"
+			},
+			{
+				"code": "42gp"
+			}
+		]
+	},
+	{
+		"libelle": "Piloter les facturations",
+		"code": "PILOTER_FACTURATIONS",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "43pe"
+			},
+			{
+				"code": "43pp"
+			},
+			{
+				"code": "43pf"
+			}
+		]
+	},
+	{
+		"libelle": "Analyse / Reporting",
+		"code": "ANALYSE_REPORTING",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "44ar"
+			},
+			{
+				"code": "44ap"
+			},
+			{
+				"code": "44as"
+			},
+			{
+				"code": "44af"
+			},
+			{
+				"code": "44afs"
+			},
+			{
+				"code": "44ac"
+			},
+			{
+				"code": "44asr"
+			}
+		]
+	},
+	{
+		"libelle": "Communication",
+		"code": "COMMUNICATION",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "45pc"
+			},
+			{
+				"code": "45pi"
+			},
+			{
+				"code": "45pb"
+			},
+			{
+				"code": "45gb"
+			}
+		]
+	},
+	{
+		"libelle": "Importer de l'information structurée",
+		"code": "IMPORT_INFO",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "46ib"
+			},
+			{
+				"code": "46ic"
+			},
+			{
+				"code": "46sj"
+			}
+		]
+	},
+	{
+		"libelle": "Exporter de l'information structurée",
+		"code": "EXPORT_INFO",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "47eb"
+			},
+			{
+				"code": "47ec"
+			},
+			{
+				"code": "47eo"
+			}
+		]
+	},
+	{
+		"libelle": "Administrer Les Comptes Opérateur",
+		"code": "ADMINISTRATION_COMPTES_OPERATEUR",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "48ac"
+			},
+			{
+				"code": "48au"
+			},
+			{
+				"code": "48acc"
+			},
+			{
+				"code": "48vi"
+			},
+			{
+				"code": "48pg"
+			},
+			{
+				"code": "48gco"
+			}
+		]
+	},
+	{
+		"libelle": "Administrer Les Comptes Admin Plateforme",
+		"code": "ADMINISTRATION_COMPTES_ADMIN_PL",
+		"type": "OPERATEUR",
+		"locked": true,
+		"permissions":[
+			{
+				"code": "03q"
+			},
+			{
+				"code": "48gco"
+			},
+			{
+				"code": "48ad"
+			},
+			{
+				"code": "48adm"
+			}
+		]
+	}
+]

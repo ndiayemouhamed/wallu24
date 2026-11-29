@@ -1,0 +1,543 @@
+[
+	{
+		"code": "01a",
+		"libelle": "Identification"
+	},
+	{
+		"code": "02x",
+		"libelle": "Modification"
+	},
+	{
+		"code": "02z",
+		"libelle": "Oubli Password"
+	},
+	{
+		"code": "03q",
+		"libelle": "Langue"
+	},
+	{
+		"code": "03c",
+		"libelle": "Créer son compte Utilisateur"
+	},
+	{
+		"code": "03x",
+		"libelle": "Créer un compte Utilisateur"
+	},
+	{
+		"code": "04q",
+		"libelle": "Modifier son compte Utilisateur"
+	},
+	{
+		"code": "04x",
+		"libelle": "Modifier un compte Utilisateur"
+	},
+	{
+		"code": "04c",
+		"libelle": "Désactiver son compte Utilisateur"
+	},
+	{
+		"code": "04d",
+		"libelle": "Désactiver un compte Utilisateur"
+	},
+	{
+		"code": "04l",
+		"libelle": "Lister tous les comptes Utilisateur"
+	},
+	{
+		"code": "05q",
+		"libelle": "consultation régime fiscal"
+	},
+	{
+		"code": "05c",
+		"libelle": "Importer les documents PDF"
+	},
+	{
+		"code": "06q",
+		"libelle": "Parrainer un nouveau Client"
+	},
+	{
+		"code": "06v",
+		"libelle": "Modifier son compte vendeur"
+	},
+	{
+		"code": "06c",
+		"libelle": "Paramétrer une simulation (Compagnie, Famille de produit, Options …)"
+	},
+	{
+		"code": "07q",
+		"libelle": "Lancer une simulation"
+	},
+	{
+		"code": "07c",
+		"libelle": "Comparer 2-N simulations différentes (Gain, Produit, Compagnie…)"
+	},
+	{
+		"code": "08q",
+		"libelle": "Valider une simulation"
+	},
+	{
+		"code": "08c",
+		"libelle": "Abandonner une simulation"
+	},
+	{
+		"code": "09q",
+		"libelle": "Ajouter Manuellement un objet à assurer"
+	},
+	{
+		"code": "10q",
+		"libelle": "Modifier Manuellement un objet à assurer"
+	},
+	{
+		"code": "10q0",
+		"libelle": "Désactiver Manuellement un objet à assurer"
+	},
+	{
+		"code": "10q1",
+		"libelle": "Ajouter automatiquement un objet (validation d'un contrat)"
+	},
+	{
+		"code": "10q2",
+		"libelle": "importer Justificatifs PDF"
+	},
+	{
+		"code": "10q3",
+		"libelle": "accéder à sa base contrats en cours"
+	},
+	{
+		"code": "10q4",
+		"libelle": "accéder à sa base contrats inactifs"
+	},
+	{
+		"code": "10q5",
+		"libelle": "Créer un nouveau contrat (Saisie + Import Document)"
+	},
+	{
+		"code": "10q6",
+		"libelle": "Valider un nouveau contrat (Non validé)"
+	},
+	{
+		"code": "11q",
+		"libelle": "Supprimer un nouveau contrat (Non validé)"
+	},
+	{
+		"code": "12c",
+		"libelle": "Gérer le paiement d'un contrat en ligne (Compte Crédit, Orange money, Wari, Visa…)"
+	},
+	{
+		"code": "12q",
+		"libelle": "Recevoir des messages de confirmation des étapes de validation"
+	},
+	{
+		"code": "13q",
+		"libelle": "Gérer la routine de validation (Accepter/refuser) pour tout contrat (Nouveau/modifié…) validé par un vendeur pour le compte du Client"
+	},
+	{
+		"code": "14c",
+		"libelle": "Imprimer les documents contrats"
+	},
+	{
+		"code": "14q",
+		"libelle": "Sélectionner une opération d'un contrat (Renouvellement, Suspension, remise en vigueur,etc…)"
+	},
+	{
+		"code": "15c",
+		"libelle": "Lancer la routine et suivre les étapes de l'Opération sélectionnée"
+	},
+	{
+		"code": "15q",
+		"libelle": "Déclarer et suivre mes snistres"
+	},
+	{
+		"code": "16c",
+		"libelle": "Recevoir les alertes des Opérations (Contrat en fin de vie….)"
+	},
+	{
+		"code": "16q",
+		"libelle": "Accéder à sa base de demandes"
+	},
+	{
+		"code": "16qc",
+		"libelle": "Gérer (Ouverture/Suivi) une demande de service"
+	},
+	{
+		"code": "16qx",
+		"libelle": "Recevoir un code de sécurité (Code QR) à transmettre au Prestataire de service pour cloturer une demande de service"
+	},
+	{
+		"code": "17c",
+		"libelle": "Scorer une prestation pour finalier la cloture d'une demande de service"
+	},
+	{
+		"code": "18qx",
+		"libelle": "Analyser son activité (Contrat, Compte, Alerte…)"
+	},
+	{
+		"code": "18qx1",
+		"libelle": "Analyser son activité"
+	},
+	{
+		"code": "18qx2",
+		"libelle": "Analyser l'activité de ces vendeurs"
+	},
+	{
+		"code": "18qx3",
+		"libelle": "Analyse Activité Réseau"
+	},
+	{
+		"code": "18qx4",
+		"libelle": "Recevoir les alertes activités de ses clients"
+	},
+	{
+		"code": "19c",
+		"libelle": "Identifer les offres promo"
+	},
+	{
+		"code": "19q",
+		"libelle": "Poser une question (FAQ)"
+	},
+	{
+		"code": "20c",
+		"libelle": "Lire les informations quotidiennes + Opérations promotionnelles"
+	},
+	{
+		"code": "20q",
+		"libelle": "Recevoir un code de sécurité lorsque le contrat est généré par un vendeur pour le compte du client"
+	},
+	{
+		"code": "21c",
+		"libelle": "Recevoir un code de sécurité lorsque l'OP est générée par un vendeur pour le compte du client"
+	},
+	{
+		"code": "21c1",
+		"libelle": "Lire les messages du gérant"
+	},
+	{
+		"code": "21c2",
+		"libelle": "Lire les messages du réseau"
+	},
+	{
+		"code": "21c3",
+		"libelle": "Générer un message vers sa base vendeurs"
+	},
+	{
+		"code": "21c4",
+		"libelle": "Générer un message vers son réseau"
+	},
+	{
+		"code": "21c5",
+		"libelle": "Recevoir les alertes des Opérations (Contrat en fin de vie….) pour les clients de son réseau"
+	},
+	{
+		"code": "21c6",
+		"libelle": "Recevoir un code de sécurité lorsque le service est généré par un vendeur pour le compte du client"
+	},
+	{
+		"code": "21q",
+		"libelle": "Accéder à la base client de son réseau"
+	},
+	{
+		"code": "22c",
+		"libelle": "Administrer la base Cient (Créer/modifier un client)"
+	},
+	{
+		"code": "22q",
+		"libelle": "Sélectionner un Client de son réseau"
+	},
+	{
+		"code": "22qx",
+		"libelle": "Gérer une simulation pour un client de son réseau"
+	},
+	{
+		"code": "23c",
+		"libelle": "Gérer les objets pour un client de son réseau"
+	},
+	{
+		"code": "23q",
+		"libelle": "Gérer les contrats pour un client de son réseau (Création/modification/Suivi)"
+	},
+
+	{
+		"code": "28c",
+		"libelle": "Gérer les Opérations d'un contrat pour un client"
+	},
+	{
+		"code": "28q",
+		"libelle": "Gérer les demandes de services pour un client de son réseau (Création/Suivi et cloture)"
+	},
+	{
+		"code": "29c",
+		"libelle": "Gérer les actions services qui lui sont permis (Impression Talon, Duplicata, remise Talon….) Gérer la routine de"
+	},
+	{
+		"code": "29q",
+		"libelle": "Administrer son compte de crédit (Crédit/débit)"
+	},
+	{
+		"code": "17q",
+		"libelle": "Gestion de son compte de crédit"
+	},
+	{
+		"code": "18c",
+		"libelle": "Créditer en ligne son compte"
+	},
+	{
+		"code": "18q",
+		"libelle": "Débiter en ligne son compte"
+	},
+	{
+		"code": "32c",
+		"libelle": "Débiter son compte crédit lors de l'étape de validation d'un contrat pour un client de son réseau"
+	},
+	{
+		"code": "32q",
+		"libelle": "Identifier les demandes de disponibilité"
+	},
+	{
+		"code": "33c",
+		"libelle": "Accepter une demande disponibilité"
+	},
+	{
+		"code": "33q",
+		"libelle": "Refuser une demande disponibilité"
+	},
+	{
+		"code": "34c",
+		"libelle": "Recevoir les informations détaillées de la demande de service"
+	},
+	{
+		"code": "34q",
+		"libelle": "Communiquer avec le client demandeur du service"
+	},
+	{
+		"code": "35c",
+		"libelle": "Saisir le code de sécurité du Client"
+	},
+	{
+		"code": "35q",
+		"libelle": "Flasher le code de sécurité du Client"
+	},
+	{
+		"code": "36mc",
+		"libelle": "Manager la classification Orga Opérateur + réseaux (agréés et non agréés)"
+	},
+	{
+		"code": "36a",
+		"libelle": "Administrer les frais de transaction de la base Orga Opérateur + réseaux"
+	},
+	{
+		"code": "36mr",
+		"libelle": "Manager les restrictions (rattachement Comptes sociétes CA/Prestataires/Catalogue Produits et services)"
+	},
+	{
+		"code": "37mc",
+		"libelle": "Manager la classification Orga (Réseau)"
+	},
+	{
+		"code": "37mr",
+		"libelle": "Manager les restrictions (Comptes sociétes CA/Prestataires/Catalogue Produits et services)"
+	},
+	{
+		"code": "37mt",
+		"libelle": "Manager la répartition du taux de rémunération des frais de transactions du réseau"
+	},
+	{
+		"code": "37mp",
+		"libelle": "Manager les permissions services (Impression, remise talons...)"
+	},
+	{
+		"code": "38mc",
+		"libelle": "Manager la classification Produit Générique"
+	},
+	{
+		"code": "38mca",
+		"libelle": "Manager les catalogues Produit Générique"
+	},
+	{
+		"code": "38mp",
+		"libelle": "Manager les classifications Produit par CA"
+	},
+	{
+		"code": "38ms",
+		"libelle": "Manager les catalogues Produit spécifiques par CA"
+	},
+	{
+		"code": "38m1c",
+		"libelle": "Manager un catalogue Services génériques"
+	},
+	{
+		"code": "39sb",
+		"libelle": "Suivre la base contrat"
+	},
+	{
+		"code": "39vnc",
+		"libelle": "Valider les nouveaux Contrats (Automatisé + manuel)"
+	},
+	{
+		"code": "39vno",
+		"libelle": "Valider les nouveaux Objets (Automatisé ou manuel)"
+	},
+	{
+		"code": "39sj",
+		"libelle": "Suivre le journal d'import des CA (Cas error) et traiter manuellement les cas anos"
+	},
+	{
+		"code": "39m",
+		"libelle": "Modifier manuellement le contrat/Op"
+	},
+	{
+		"code": "39sa",
+		"libelle": "Suivre les alertes Clients (Contrats fin de vie)"
+	},
+	{
+		"code": "40sb",
+		"libelle": "Suivre la base contrat/Op"
+	},
+	{
+		"code": "40so",
+		"libelle": "Suivre les opérations d'un contrat (Suspension, remise en vigueur,etc...)"
+	},
+	{
+		"code": "40ga",
+		"libelle": "Gérer les actions Op (récupération Talons, envoie duplicata...."
+	},
+	{
+		"code": "40gs",
+		"libelle": "Gérer les sinistres déclarés"
+	},
+	{
+		"code": "41rd",
+		"libelle": "Recevoir une demande de service"
+	},
+	{
+		"code": "41tg",
+		"libelle": "Traiter / Gérer la redirection des demandes de services vers les prestataires (Manuel/auto)"
+	},
+	{
+		"code": "41gd",
+		"libelle": "Générer une demande de disponibilités vers Prestataires"
+	},
+	{
+		"code": "41sc",
+		"libelle": "Suivre/Cloturer une demande de service"
+	},
+	{
+		"code": "42pp",
+		"libelle": "Paramétrer les promotions base produits (Période, Package, Rabais...)"
+	},
+	{
+		"code": "42gp",
+		"libelle": "Gérer (Paramétrer et Publier) les communications des Opérations promotionnelles"
+	},
+	{
+		"code": "43pe",
+		"libelle": "Piloter les éléments de facturations par CA"
+	},
+	{
+		"code": "43pp",
+		"libelle": "Piloter les éléments de facturation par Prestataire de service"
+	},
+	{
+		"code": "43pf",
+		"libelle": "Piloter les éléments de facturations par Réseau"
+	},
+	{
+		"code": "44ar",
+		"libelle": "Analyse activité Réseau (Période/Orga/Client/Contrat)"
+	},
+	{
+		"code": "44ap",
+		"libelle": "Analyse activité Prestataires (Période/Prestataire/Demande/Client) + scoring Prestataire"
+	},
+	{
+		"code": "44as",
+		"libelle": "Analyse Activité Services (Période/Client/Demande/Prestataires) + retour qualité service Client"
+	},
+	{
+		"code": "44af",
+		"libelle": "Analyse Financiére Réseau (Période/Orga/Frais de transaction)"
+	},
+	{
+		"code": "44afs",
+		"libelle": "Analyse Financiére Service (Période/Prestataire/demande/montant facturation)"
+	},
+	{
+		"code": "44ac",
+		"libelle": "Analyse comportement Client (taux de conversions, délai moyen de visite, Nbre de visite....)"
+	},
+	{
+		"code": "44asr",
+		"libelle": "Analyser le scoring du réseau (Fraudes ou anomalies)"
+	},
+	{
+		"code": "45pc",
+		"libelle": "Paramétrer les communications dinamyques et statiques"
+	},
+	{
+		"code": "45pi",
+		"libelle": "Paramétrer les informations statiques des services"
+	},
+	{
+		"code": "45pb",
+		"libelle": "parametrer les bannieres de publicites"
+	},
+	{
+		"code": "45gb",
+		"libelle": "Gérer Boite de dialogue Client (récéption message + envoi réponse)"
+	},
+	{
+		"code": "46ib",
+		"libelle": "Importer Batch quoditien base Client + base Objet + base Contrats/Op (validation + ID CA Clients/Obejts/Contrats/ Op+ cas error (Black list...))"
+	},
+	{
+		"code": "46ic",
+		"libelle": "Importer Comptes utilisateurs Sociétés (Réseaux, Prestataires...)"
+	},
+	{
+		"code": "46sj",
+		"libelle": "Suivre le journal d'import pour chaque CA (Cas error)"
+	},
+	{
+		"code": "47eb",
+		"libelle": "Exporter Batch quotidien base Client (déclenchement Automatisé + manuel)"
+	},
+	{
+		"code": "47ec",
+		"libelle": "Exporter Batch quotidien base contrats (déclenchement automatisé+manuel)"
+	},
+	{
+		"code": "47eo",
+		"libelle": "Exporter Batch quotidien base Objets (déclenchement automatisé + manuel)"
+	},
+	{
+		"code": "48gco",
+		"libelle": "Gérer les Comptes Opérateurs"
+	},
+	{
+		"code": "48ad",
+		"libelle": "Administrer les droits (Rôles) des Utilisateurs (permission, restriction)"
+	},
+	{
+		"code": "48adm",
+		"libelle": "Administrer Les devises monétaires"
+	},
+	{
+		"code": "48ac",
+		"libelle": "Administer les Comptes Sociétés Prestataires/CA/Réseau"
+	},
+	{
+		"code": "48au",
+		"libelle": "Administrer les comptes Utilisateurs Réseau/Prestataires"
+	},
+	{
+		"code": "48acc",
+		"libelle": "Administrer les Comptes Clients (Particulier ou Professionnel) (Utilisateur ou client réseau)"
+	},
+	{
+		"code": "48vi",
+		"libelle": "Valider les informations du compte client (Etape Création) (Automatisé + Manuelle)"
+	},
+	{
+		"code": "48pg",
+		"libelle": "parametrer les gains de parrainnage"
+	}
+]

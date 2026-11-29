@@ -1,0 +1,47 @@
+// #### Sous-Branche ####
+[
+	{
+		"id":1,
+		"code":"AXA-CAT1",
+		"brancheId":1,
+		"categorie":"CAT1",
+		"compagnie":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":2,
+		"code":"AXA-CAT2",
+		"brancheId":1,
+		"categorie":"CAT2",
+		"compagnie":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":3,
+		"code":"NSIA-CAT1",
+		"brancheId":1,
+		"categorie":"CAT",
+		"compagnie":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":4,
+		"code":"NSIA-CAT2",
+		"brancheId":1,
+		"categorie":"CAT",
+		"compagnie":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	}
+]

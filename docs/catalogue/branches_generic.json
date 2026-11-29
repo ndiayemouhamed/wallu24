@@ -1,0 +1,39 @@
+// #### Branche Generic / Type2Branche
+[
+	{
+		"id":1,
+		"code":100,
+		"typeBranche":"AUTO",
+		"libelle":"Cette garantie est obligatoire",
+		"description":"Elle couvre les dommages accidentels causés à des tiers par le véhicule assuré selon les conditions prévues au contrat d'assurance",
+		"slogan":"Slogan AUTO",
+		"actif":true
+	},
+	{
+		"id":2,
+		"code":200,
+		"typeBranche":"SANTE",
+		"libelle":"",
+		"description":"",
+		"slogan":"",
+		"actif":false
+	},
+	{
+		"id":3,
+		"code":300,
+		"typeBranche":"HABITAT",
+		"libelle":"",
+		"description":"",
+		"slogan":"",
+		"actif":false
+	},
+	{
+		"id":4,
+		"code":400,
+		"typeBranche":"VOYAGE",
+		"libelle":"",
+		"description":"",
+		"slogan":"",
+		"actif":false
+	}
+]

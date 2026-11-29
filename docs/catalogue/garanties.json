@@ -1,0 +1,47 @@
+// #### Garanties ####
+[
+	{
+		"id":1,
+		"code":"AXA-RC",
+		"brancheId":1,
+		"garantie":"RC",
+		"compagnie":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":2,
+		"code":"AXA-VOL",
+		"brancheId":1,
+		"garantie":"VOL",
+		"compagnie":"AXA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":3,
+		"code":"NSIA-BDG",
+		"brancheId":1,
+		"garantie":"BDG",
+		"compagnie":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":4,
+		"code":"NSIA-VOL",
+		"brancheId":1,
+		"garantie":"VOL",
+		"compagnie":"NSIA",
+		"libelle":"libelle CA",
+		"description":"Description CA",
+		"slogan":"Slogan CA",
+		"actif":true
+	}
+]
