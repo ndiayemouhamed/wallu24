@@ -1,0 +1,871 @@
+openapi: 3.1.0
+info:
+  title: Walloo24 API
+  version: 0.1.0
+  summary: API du lot 1 (authentification, organisation, catalogue, simulation Auto).
+  description: |
+    Contrat écrit avant l'implémentation (docs/PLAN.md §6).
+
+    **Erreurs** : toute réponse d'erreur suit la RFC 9457 (`application/problem+json`)
+    et porte un `code` stable, à utiliser par les clients à la place du texte. La liste
+    des codes et leur statut HTTP figure dans le schéma `CodeErreur` et dans `api/codes-erreur.md`.
+
+    **Montants** : entiers en francs CFA (XOF), sans décimale.
+
+    **Dates** : `date` au format ISO 8601 (`2026-12-01`), `date-time` en UTC.
+
+    **Cloisonnement** : une ressource d'un autre opérateur répond `404 RESSOURCE_INTROUVABLE`,
+    jamais `403`, pour ne pas révéler son existence (questions-ouvertes R4).
+
+    **Droits** : la correspondance entre opération et permission (`docs/rbac/`) est fixée en T4 ;
+    les descriptions indiquent les profils visés.
+
+servers:
+  - url: http://localhost:8080
+    description: Local (docker compose)
+
+tags:
+  - name: Authentification
+  - name: Organisation
+  - name: Catalogue
+  - name: Simulation
+
+security:
+  - jeton: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Authentification]
+      operationId: login
+      summary: Ouvrir une session
+      description: |
+        Deux types d'identifiants sur un même compte (questions-ouvertes A4) :
+        téléphone + PIN pour le mobile, login + mot de passe pour le back office.
+
+        Après 3 échecs consécutifs, le compte est bloqué 15 minutes (A2). La réponse reste
+        `401 IDENTIFIANTS_INVALIDES` dans tous les cas d'échec (identifiant inconnu, secret faux,
+        compte bloqué ou inactif) pour ne pas révéler si le compte existe.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequete' }
+      responses:
+        '200':
+          description: Session ouverte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Jetons' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/IdentifiantsInvalides' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /auth/refresh:
+    post:
+      tags: [Authentification]
+      operationId: rafraichirJetons
+      summary: Obtenir de nouveaux jetons
+      description: |
+        Rotation : le refresh token présenté est révoqué et un nouveau est émis.
+        Présenter un refresh token déjà utilisé révoque toute la chaîne de ce token
+        (signe de vol probable) et répond `401 REFRESH_TOKEN_INVALIDE`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequete' }
+      responses:
+        '200':
+          description: Nouveaux jetons
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Jetons' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/RefreshTokenInvalide' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /auth/logout:
+    post:
+      tags: [Authentification]
+      operationId: logout
+      summary: Fermer la session
+      description: Révoque le refresh token. Idempotent ; répond 204 même si le token est déjà révoqué ou inconnu.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequete' }
+      responses:
+        '204': { description: Session fermée }
+        '400': { $ref: '#/components/responses/Validation' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /me:
+    get:
+      tags: [Authentification]
+      operationId: moi
+      summary: Compte connecté, profils et permissions
+      responses:
+        '200':
+          description: Compte connecté
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Moi' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /operateurs:
+    get:
+      tags: [Organisation]
+      operationId: listerOperateurs
+      summary: Lister les opérateurs
+      description: "`ADMIN_PLATEFORME` voit tous les opérateurs ; les autres profils ne voient que le leur."
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+        - name: tri
+          in: query
+          description: Champ et sens, séparés par une virgule.
+          schema:
+            type: string
+            enum: ['code,asc', 'code,desc', 'nom,asc', 'nom,desc', 'creeLe,asc', 'creeLe,desc']
+            default: 'nom,asc'
+        - $ref: '#/components/parameters/FiltreStatut'
+        - $ref: '#/components/parameters/Recherche'
+      responses:
+        '200':
+          description: Page d'opérateurs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageOperateurs' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Organisation]
+      operationId: creerOperateur
+      summary: Créer un opérateur
+      description: |
+        Réservé à `ADMIN_PLATEFORME`. Le code (`SN-WALLOO-0001`) est généré par le serveur
+        et ne change plus (questions-ouvertes O1).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OperateurSaisie' }
+      responses:
+        '201':
+          description: Opérateur créé
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Operateur' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /operateurs/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Organisation]
+      operationId: lireOperateur
+      summary: Lire un opérateur
+      responses:
+        '200':
+          description: Opérateur
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Operateur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Organisation]
+      operationId: modifierOperateur
+      summary: Modifier un opérateur
+      description: |
+        Remplace les champs modifiables. `version` doit être celle lue ; sinon `409 CONFLIT_VERSION`.
+        `ADMIN_PLATEFORME` ou `ADMIN_OPERATEUR` de cet opérateur.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OperateurModification' }
+      responses:
+        '200':
+          description: Opérateur modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Operateur' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /reseaux:
+    get:
+      tags: [Organisation]
+      operationId: listerReseaux
+      summary: Lister les réseaux
+      description: Limité aux réseaux de l'opérateur du compte, sauf `ADMIN_PLATEFORME`.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+        - name: tri
+          in: query
+          schema:
+            type: string
+            enum: ['code,asc', 'code,desc', 'nom,asc', 'nom,desc', 'creeLe,asc', 'creeLe,desc']
+            default: 'nom,asc'
+        - $ref: '#/components/parameters/FiltreStatut'
+        - $ref: '#/components/parameters/Recherche'
+        - name: operateurId
+          in: query
+          description: Filtre par opérateur (utile pour `ADMIN_PLATEFORME` ; ignoré sinon).
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Page de réseaux
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageReseaux' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Organisation]
+      operationId: creerReseau
+      summary: Créer un réseau
+      description: Un réseau appartient à un seul opérateur. Hors `ADMIN_PLATEFORME`, `operateurId` doit être celui du compte.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReseauCreation' }
+      responses:
+        '201':
+          description: Réseau créé
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reseau' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /reseaux/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Organisation]
+      operationId: lireReseau
+      summary: Lire un réseau
+      responses:
+        '200':
+          description: Réseau
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reseau' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Organisation]
+      operationId: modifierReseau
+      summary: Modifier un réseau
+      description: "`code` et `operateurId` ne changent pas. `version` doit être celle lue."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReseauModification' }
+      responses:
+        '200':
+          description: Réseau modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reseau' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /branches:
+    get:
+      tags: [Catalogue]
+      operationId: listerBranches
+      summary: Branches proposées
+      description: |
+        Public (nécessaire à la simulation sans compte). Une branche n'apparaît que si au moins
+        un produit actif et publié existe pour elle (questions-ouvertes C3).
+      security: []
+      responses:
+        '200':
+          description: Branches
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Branche' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /branches/{id}/garanties:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      tags: [Catalogue]
+      operationId: listerGarantiesDeBranche
+      summary: Garanties actives d'une branche
+      security: []
+      responses:
+        '200':
+          description: Garanties
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Garantie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /compagnies:
+    get:
+      tags: [Catalogue]
+      operationId: listerCompagnies
+      summary: Compagnies d'assurance actives
+      security: []
+      responses:
+        '200':
+          description: Compagnies
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CompagnieResume' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /simulations/auto:
+    post:
+      tags: [Simulation]
+      operationId: simulerAuto
+      summary: Simuler une assurance Auto
+      description: |
+        Public, non enregistré, limité à 10 requêtes par minute et par adresse IP (S1).
+
+        Périmètre du lot 1 : catégorie 1 (véhicule particulier) et durée de 12 mois uniquement
+        (T1, T3). Une offre est calculée par compagnie active (ou par compagnie demandée).
+        Pour chaque garantie demandée, la ligne vaut :
+        - `ACCORDEE` avec un `montant` quand la compagnie l'accorde et que la règle de calcul est connue ;
+        - `NON_ACCORDEE` quand la compagnie ne l'accorde pas (T10) ;
+        - `NON_DISPONIBLE` quand la règle de calcul n'est pas encore connue (T2).
+        `totalPrimeGaranties` additionne les lignes `ACCORDEE` ; `complete` indique si toutes
+        les garanties demandées le sont. Aucune taxe ni frais n'est inclus (T5).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SimulationAutoRequete' }
+      responses:
+        '200':
+          description: Offres calculées
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationAutoResultat' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+components:
+  securitySchemes:
+    jeton:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token obtenu par /auth/login ou /auth/refresh, valable 15 minutes (A5).
+
+  headers:
+    Location:
+      description: URL de la ressource créée.
+      schema: { type: string, format: uri-reference }
+    RetryAfter:
+      description: Secondes à attendre avant de réessayer.
+      schema: { type: integer, minimum: 1 }
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      description: Numéro de page, à partir de 0.
+      schema: { type: integer, minimum: 0, default: 0 }
+    Taille:
+      name: taille
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    FiltreStatut:
+      name: statut
+      in: query
+      schema: { $ref: '#/components/schemas/Statut' }
+    Recherche:
+      name: q
+      in: query
+      description: Recherche insensible à la casse et aux accents sur le code, le nom et la ville.
+      schema: { type: string, minLength: 2, maxLength: 100 }
+
+  responses:
+    Validation:
+      description: Requête illisible ou champs invalides (`REQUETE_INVALIDE`, `VALIDATION_ECHOUEE`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+          example:
+            type: urn:walloo24:erreur:validation-echouee
+            title: Données invalides
+            status: 400
+            detail: 2 champs sont invalides.
+            code: VALIDATION_ECHOUEE
+            erreurs:
+              - { champ: email, message: doit être une adresse email valide }
+              - { champ: telephone, message: doit être au format international (+221...) }
+    NonAuthentifie:
+      description: Jeton absent, expiré ou invalide (`NON_AUTHENTIFIE`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    IdentifiantsInvalides:
+      description: Échec de connexion, quelle qu'en soit la cause (`IDENTIFIANTS_INVALIDES`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    RefreshTokenInvalide:
+      description: Refresh token inconnu, expiré, révoqué ou déjà utilisé (`REFRESH_TOKEN_INVALIDE`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    AccesRefuse:
+      description: Le compte n'a pas la permission requise (`ACCES_REFUSE`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Introuvable:
+      description: Ressource inexistante ou appartenant à un autre opérateur (`RESSOURCE_INTROUVABLE`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Conflit:
+      description: Valeur unique déjà utilisée (`VALEUR_DEJA_UTILISEE`, champ dans `erreurs`) ou version périmée (`CONFLIT_VERSION`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    RegleMetier:
+      description: Requête bien formée mais hors périmètre ou contraire à une règle métier (codes de simulation).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+          example:
+            type: urn:walloo24:erreur:duree-non-supportee
+            title: Durée non prise en charge
+            status: 422
+            detail: Seule la durée de 12 mois est proposée pour le moment.
+            code: DUREE_NON_SUPPORTEE
+            erreurs:
+              - { champ: dureeMois, message: valeur reçue 6, valeur acceptée 12 }
+    TropDeRequetes:
+      description: Limite de débit atteinte (`TROP_DE_REQUETES`).
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    ErreurInterne:
+      description: Erreur inattendue (`ERREUR_INTERNE`) ; le détail technique n'est jamais renvoyé.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+
+  schemas:
+    # ---------- Erreurs (RFC 9457) ----------
+    Probleme:
+      type: object
+      description: Problem Details (RFC 9457) avec un code d'erreur stable.
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri, description: "URN non résolvable, de la forme urn:walloo24:erreur:{code en kebab-case}" }
+        title: { type: string, description: Résumé lisible, identique pour un même code. }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string, description: Explication propre à cette occurrence. }
+        instance: { type: string, format: uri-reference, description: Chemin de la requête. }
+        code: { $ref: '#/components/schemas/CodeErreur' }
+        erreurs:
+          type: array
+          description: Détail par champ (validation, unicité, règle métier sur un champ).
+          items: { $ref: '#/components/schemas/ErreurChamp' }
+    ErreurChamp:
+      type: object
+      required: [champ, message]
+      properties:
+        champ: { type: string, description: Chemin du champ (ex. vehicule.puissanceFiscaleCv). }
+        message: { type: string }
+    CodeErreur:
+      type: string
+      description: Code d'erreur stable. Statut HTTP associé dans api/codes-erreur.md.
+      enum:
+        - REQUETE_INVALIDE
+        - VALIDATION_ECHOUEE
+        - NON_AUTHENTIFIE
+        - IDENTIFIANTS_INVALIDES
+        - REFRESH_TOKEN_INVALIDE
+        - ACCES_REFUSE
+        - RESSOURCE_INTROUVABLE
+        - METHODE_NON_SUPPORTEE
+        - VALEUR_DEJA_UTILISEE
+        - CONFLIT_VERSION
+        - TYPE_MEDIA_NON_SUPPORTE
+        - CATEGORIE_NON_SUPPORTEE
+        - DUREE_NON_SUPPORTEE
+        - PUISSANCE_HORS_BAREME
+        - DATE_DEBUT_INVALIDE
+        - GARANTIE_INCONNUE
+        - GARANTIE_RC_OBLIGATOIRE
+        - COMPAGNIE_INCONNUE
+        - TROP_DE_REQUETES
+        - ERREUR_INTERNE
+
+    # ---------- Authentification ----------
+    LoginRequete:
+      oneOf:
+        - $ref: '#/components/schemas/LoginTelephone'
+        - $ref: '#/components/schemas/LoginBackOffice'
+      discriminator:
+        propertyName: type
+        mapping:
+          TELEPHONE_PIN: '#/components/schemas/LoginTelephone'
+          LOGIN_MOT_DE_PASSE: '#/components/schemas/LoginBackOffice'
+    LoginTelephone:
+      type: object
+      description: Mobile (A1). PIN d'au moins 6 chiffres.
+      required: [type, telephone, pin]
+      properties:
+        type: { type: string, const: TELEPHONE_PIN }
+        telephone: { $ref: '#/components/schemas/Telephone' }
+        pin: { type: string, pattern: '^[0-9]{6,12}$', writeOnly: true }
+        appareil: { $ref: '#/components/schemas/Appareil' }
+    LoginBackOffice:
+      type: object
+      description: Back office (A4). Mot de passe d'au moins 12 caractères.
+      required: [type, login, motDePasse]
+      properties:
+        type: { type: string, const: LOGIN_MOT_DE_PASSE }
+        login: { type: string, minLength: 3, maxLength: 64 }
+        motDePasse: { type: string, minLength: 12, maxLength: 128, writeOnly: true }
+        appareil: { $ref: '#/components/schemas/Appareil' }
+    Appareil:
+      type: string
+      maxLength: 120
+      description: Libellé libre de l'appareil, enregistré avec le refresh token (liste des sessions).
+    RefreshRequete:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string, minLength: 32, maxLength: 512, writeOnly: true }
+    Jetons:
+      type: object
+      required: [accessToken, typeJeton, expireDans, refreshToken, refreshExpireDans]
+      properties:
+        accessToken: { type: string }
+        typeJeton: { type: string, const: Bearer }
+        expireDans: { type: integer, description: Durée de validité de l'access token, en secondes (900). }
+        refreshToken: { type: string }
+        refreshExpireDans: { type: integer, description: Durée de validité du refresh token, en secondes (604800). }
+    Moi:
+      type: object
+      required: [id, profils, permissions]
+      properties:
+        id: { type: string, format: uuid }
+        operateurId: { type: [string, 'null'], format: uuid, description: Absent pour un compte plateforme. }
+        telephone: { $ref: '#/components/schemas/Telephone' }
+        login: { type: [string, 'null'] }
+        profils:
+          type: array
+          description: Types de profil (docs/rbac/profiles.json), ex. ADMIN_OPERATEUR.
+          items: { type: string }
+        permissions:
+          type: array
+          description: Codes de permission effectifs (docs/rbac/permissions.json), ex. 01a.
+          items: { type: string }
+
+    # ---------- Organisation ----------
+    Statut:
+      type: string
+      enum: [ACTIF, INACTIF]
+    Telephone:
+      type: string
+      description: Format international E.164.
+      pattern: '^\+[1-9][0-9]{7,14}$'
+      examples: ['+221338999990']
+    CodePays:
+      type: string
+      description: ISO 3166-1 alpha-2.
+      pattern: '^[A-Z]{2}$'
+      examples: [SN]
+    Audit:
+      type: object
+      required: [version, creeLe, modifieLe]
+      properties:
+        version: { type: integer, minimum: 0, description: À renvoyer dans les modifications (verrou optimiste). }
+        creeLe: { type: string, format: date-time }
+        modifieLe: { type: string, format: date-time }
+    OperateurSaisie:
+      type: object
+      description: |
+        Champs de la feuille « Opérateur » de Validation-attributs.xlsx. Le logo n'est pas géré
+        dans ce lot (pas de stockage de fichiers). Uniques : email, ninea, registreCommerce, siteWeb.
+      required: [nom, adresse, ville, pays, telephone, email, contactNom, contactTelephone, contactEmail, ninea, registreCommerce]
+      properties:
+        nom: { type: string, minLength: 2, maxLength: 100 }
+        adresse: { type: string, minLength: 2, maxLength: 200 }
+        ville: { type: string, minLength: 2, maxLength: 100 }
+        pays: { $ref: '#/components/schemas/CodePays' }
+        telephone: { $ref: '#/components/schemas/Telephone' }
+        email: { type: string, format: email, maxLength: 254 }
+        contactNom: { type: string, minLength: 1, maxLength: 100 }
+        contactPrenom: { type: [string, 'null'], maxLength: 100 }
+        contactTelephone: { $ref: '#/components/schemas/Telephone' }
+        contactEmail: { type: string, format: email, maxLength: 254 }
+        ninea: { type: string, minLength: 1, maxLength: 30 }
+        registreCommerce: { type: string, minLength: 1, maxLength: 50 }
+        siteWeb: { type: [string, 'null'], format: uri, maxLength: 200, description: Facultatif (O5). }
+    OperateurModification:
+      allOf:
+        - $ref: '#/components/schemas/OperateurSaisie'
+        - type: object
+          required: [statut, version]
+          properties:
+            statut: { $ref: '#/components/schemas/Statut' }
+            version: { type: integer, minimum: 0 }
+    Operateur:
+      allOf:
+        - type: object
+          required: [id, code, statut]
+          properties:
+            id: { type: string, format: uuid }
+            code:
+              type: string
+              description: Généré, unique, non modifiable (O1).
+              pattern: '^[A-Z]{2}-[A-Z0-9]{1,30}-[0-9]{4}$'
+              examples: [SN-WALLOO-0001]
+            statut: { $ref: '#/components/schemas/Statut' }
+        - $ref: '#/components/schemas/OperateurSaisie'
+        - $ref: '#/components/schemas/Audit'
+    ReseauSaisie:
+      type: object
+      description: |
+        Champs de la feuille « Réseau ». Logo hors lot. Ninéa et registre facultatifs (O2).
+        Site web facultatif (O5). Taux stocké sans calcul (O3).
+      required: [nom, adresse, ville, pays, telephone, email, tauxRemuneration]
+      properties:
+        nom: { type: string, minLength: 2, maxLength: 100 }
+        adresse: { type: string, minLength: 2, maxLength: 200, description: Adresse du siège. }
+        ville: { type: string, minLength: 2, maxLength: 100 }
+        pays: { $ref: '#/components/schemas/CodePays' }
+        telephone: { $ref: '#/components/schemas/Telephone' }
+        email: { type: string, format: email, maxLength: 254, description: Unique. }
+        siteWeb: { type: [string, 'null'], format: uri, maxLength: 200 }
+        ninea: { type: [string, 'null'], maxLength: 30 }
+        registreCommerce: { type: [string, 'null'], maxLength: 50 }
+        tauxRemuneration:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+          description: Taux de rémunération sur les frais de transaction, en pourcentage.
+    ReseauCreation:
+      allOf:
+        - type: object
+          required: [operateurId, code]
+          properties:
+            operateurId: { type: string, format: uuid }
+            code:
+              type: string
+              description: Choisi à la création, unique, non modifiable (O6).
+              pattern: '^[A-Z0-9][A-Z0-9-]{1,29}$'
+        - $ref: '#/components/schemas/ReseauSaisie'
+    ReseauModification:
+      allOf:
+        - $ref: '#/components/schemas/ReseauSaisie'
+        - type: object
+          required: [statut, version]
+          properties:
+            statut: { $ref: '#/components/schemas/Statut' }
+            version: { type: integer, minimum: 0 }
+    Reseau:
+      allOf:
+        - type: object
+          required: [id, operateurId, code, statut]
+          properties:
+            id: { type: string, format: uuid }
+            operateurId: { type: string, format: uuid }
+            code: { type: string }
+            statut: { $ref: '#/components/schemas/Statut' }
+        - $ref: '#/components/schemas/ReseauSaisie'
+        - $ref: '#/components/schemas/Audit'
+    PageInfo:
+      type: object
+      required: [page, taille, totalElements, totalPages]
+      properties:
+        page: { type: integer, minimum: 0 }
+        taille: { type: integer, minimum: 1 }
+        totalElements: { type: integer, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+    PageOperateurs:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [contenu]
+          properties:
+            contenu:
+              type: array
+              items: { $ref: '#/components/schemas/Operateur' }
+    PageReseaux:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [contenu]
+          properties:
+            contenu:
+              type: array
+              items: { $ref: '#/components/schemas/Reseau' }
+
+    # ---------- Catalogue ----------
+    Branche:
+      type: object
+      required: [id, type, libelle]
+      properties:
+        id: { type: integer }
+        type: { type: string, description: Type de branche (AUTO, SANTE, HABITAT, VOYAGE). }
+        libelle: { type: string }
+        description: { type: [string, 'null'] }
+        slogan: { type: [string, 'null'] }
+    Garantie:
+      type: object
+      required: [code, libelle, obligatoire]
+      properties:
+        code: { type: string, description: Code générique (RC, VOL, INC, BDG, ASR...). }
+        libelle: { type: string }
+        description: { type: [string, 'null'] }
+        obligatoire: { type: boolean, description: Vrai pour la RC en Auto. }
+    CompagnieResume:
+      type: object
+      required: [code, nom]
+      properties:
+        code: { type: string, examples: [NSIA] }
+        nom: { type: string, examples: [NSIA Senegal] }
+
+    # ---------- Simulation ----------
+    Energie:
+      type: string
+      description: Correspond aux énergies des barèmes RC (ESSENCE, DIESEL, ESSENCE/ELECT, DIESEL/ELECT, 100% ELECT).
+      enum: [ESSENCE, DIESEL, HYBRIDE_ESSENCE, HYBRIDE_DIESEL, ELECTRIQUE]
+    VehiculeSimulation:
+      type: object
+      description: Champs marqués obligatoires pour la simulation dans « Les données de la simulation ».
+      required: [categorie, energie, puissanceFiscaleCv, remorque, nombrePlaces, valeurNeuve, valeurDeclaree]
+      properties:
+        categorie:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: 1 véhicule particulier ; 2 à 5 renvoient `422 CATEGORIE_NON_SUPPORTEE` dans ce lot (T3).
+        energie: { $ref: '#/components/schemas/Energie' }
+        puissanceFiscaleCv:
+          type: integer
+          description: Hors 1 à 50 CV, `422 PUISSANCE_HORS_BAREME` (T4).
+        remorque: { type: boolean, description: Véhicule tractant une remorque (colonne O/N des barèmes, S4). }
+        nombrePlaces: { type: integer, minimum: 1, maximum: 100 }
+        valeurNeuve: { type: integer, minimum: 0, description: En FCFA. }
+        valeurDeclaree: { type: integer, minimum: 0, description: En FCFA. }
+    SimulationAutoRequete:
+      type: object
+      required: [vehicule, garanties, dureeMois, dateDebut]
+      properties:
+        vehicule: { $ref: '#/components/schemas/VehiculeSimulation' }
+        garanties:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          description: Codes génériques. La RC est obligatoire (`422 GARANTIE_RC_OBLIGATOIRE` sinon) ; un code inconnu donne `422 GARANTIE_INCONNUE`.
+          items: { type: string }
+          examples: [[RC, VOL, INC, BDG]]
+        dureeMois: { type: integer, description: Seule la valeur 12 est acceptée (T1). }
+        dateDebut: { type: string, format: date, description: Au plus tôt le lendemain, fuseau Africa/Dakar (T9). }
+        compagnies:
+          type: array
+          uniqueItems: true
+          description: Restreint aux compagnies listées ; toutes les compagnies actives si absent.
+          items: { type: string }
+    StatutLigne:
+      type: string
+      enum: [ACCORDEE, NON_ACCORDEE, NON_DISPONIBLE]
+    LigneGarantie:
+      type: object
+      required: [garantie, statut]
+      properties:
+        garantie:
+          type: object
+          required: [code, libelle]
+          properties:
+            code: { type: string }
+            libelle: { type: string }
+        statut: { $ref: '#/components/schemas/StatutLigne' }
+        montant: { type: integer, minimum: 0, description: Présent si et seulement si statut = ACCORDEE. En FCFA. }
+    Offre:
+      type: object
+      required: [compagnie, lignes, totalPrimeGaranties, complete]
+      properties:
+        compagnie: { $ref: '#/components/schemas/CompagnieResume' }
+        lignes:
+          type: array
+          items: { $ref: '#/components/schemas/LigneGarantie' }
+        totalPrimeGaranties: { type: integer, minimum: 0, description: Somme des lignes ACCORDEE, en FCFA, hors taxes et frais (T5). }
+        complete: { type: boolean, description: Vrai si toutes les garanties demandées sont ACCORDEE. }
+    SimulationAutoResultat:
+      type: object
+      required: [calculeLe, dateDebut, dureeMois, devise, offres]
+      properties:
+        calculeLe: { type: string, format: date-time }
+        dateDebut: { type: string, format: date }
+        dureeMois: { type: integer }
+        devise: { type: string, const: XOF }
+        offres:
+          type: array
+          items: { $ref: '#/components/schemas/Offre' }

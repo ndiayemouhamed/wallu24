@@ -7,7 +7,7 @@ Règle : quand une règle est ambiguë ou « à définir » dans la spec, on ret
 | # | Question | Hypothèse retenue | Source | Statut |
 |---|---|---|---|---|
 | A1 | La spec fait du couple téléphone + mot de passe la clé d'unicité, avec un mot de passe de 4 caractères. | **Unicité sur le téléphone seul.** Le secret est un PIN de 6 chiffres minimum, stocké haché (Argon2id), jamais comparé entre utilisateurs. | Spec, RGP1-0003 | à confirmer |
-| A2 | Verrouillage après erreurs ? | 3 échecs consécutifs : blocage 15 minutes, message neutre (sans dire si l'identifiant existe). | Spec, page de connexion | à confirmer |
+| A2 | Verrouillage après erreurs ? | 3 échecs consécutifs : blocage 15 minutes, message neutre (sans dire si l'identifiant existe). Contrat (T2) : un compte bloqué ou inactif répond aussi `401 IDENTIFIANTS_INVALIDES`, avec un texte qui mentionne la possibilité d'un blocage temporaire. | Spec, page de connexion | à confirmer |
 | A3 | Le code SMS de validation (inscription) existe-t-il dans ce lot ? | **Non.** Interface `SmsGateway` avec une implémentation de test qui journalise le code. Pas d'envoi réel. | Spec, RGP1-0005 | à confirmer |
 | A4 | Identifiants du back office : login et mot de passe (maquette) ou téléphone + PIN ? | Back office : login + mot de passe (12 caractères minimum). Mobile : téléphone + PIN. Deux types d'identifiants sur le même compte. | Maquettes BO / spec | à confirmer |
 | A5 | Durée de vie des jetons ? | Access token 15 minutes, refresh token 7 jours avec rotation et révocation. | Doc d'architecture (15 à 30 min) | à confirmer |
@@ -29,7 +29,10 @@ Règle : quand une règle est ambiguë ou « à définir » dans la spec, on ret
 | O2 | Ninéa et registre du commerce sur chaque réseau alors que l'opérateur les porte déjà (question posée dans la feuille). | Champs **facultatifs** sur le réseau, obligatoires sur l'opérateur. | Validation-attributs | à confirmer |
 | O3 | Utilité et plage du « taux de rémunération sur les frais de transaction ». | Champ stocké (0 à 100 %, 2 décimales), **sans aucun calcul** dans ce lot. | Spec, feuille Réseau | à confirmer |
 | O4 | Nombre de gestionnaires par opérateur. | Illimité. | Validation-attributs | à confirmer |
-| O5 | Site web : obligatoire ou non ? | Facultatif (la feuille dit les deux). | Validation-attributs | à confirmer |
+| O5 | Site web : obligatoire ou non ? | Facultatif (la feuille dit les deux). Même règle pour le réseau, que la feuille marque obligatoire. | Validation-attributs | à confirmer |
+| O6 | Format de l'« ID Réseau » (unique, obligatoire, sans format). | Saisi à la création, unique sur la plateforme, non modifiable, majuscules, chiffres et tirets (2 à 30 caractères). | Validation-attributs, feuille Réseau | à confirmer |
+| O7 | Logo de l'opérateur et du réseau (obligatoire pour le réseau). | Hors lot : pas de stockage de fichiers. Champ absent du contrat. | Validation-attributs | à confirmer |
+| O8 | Contact de l'opérateur : la feuille a « Nom Contact » (prénom et nom) et « Prénom Contact » (non obligatoire). | `contactNom` obligatoire, `contactPrenom` facultatif. | Validation-attributs | à confirmer |
 
 ## Catalogue
 
@@ -38,6 +41,8 @@ Règle : quand une règle est ambiguë ou « à définir » dans la spec, on ret
 | C1 | `garanties_generic.json` est invalide (ligne 66 : `"actif"` sans valeur). | Source du seed : la section « Garanties Généric » de `donnees-simulation.json`. Si elle diffère, on garde celle de `donnees-simulation.json` et on le note ici. | catalogue/ | à confirmer |
 | C2 | Les fichiers sont du JSONC (commentaires `//`). | Un chargeur dédié retire les lignes `//` ; on ne modifie pas les sources. | catalogue/ | résolu |
 | C3 | Une branche n'apparaît que si au moins un produit est actif et publié. | Appliqué dans l'API de lecture du catalogue. | Spec | à confirmer |
+| C4 | « Défense et recours » figure dans le plan (T2, T9) et dans le formulaire de simulation, mais **aucune garantie générique ne porte ce nom** dans le catalogue (codes : RC, VOL, INC, BDG, ASR, PJ, A, RV, TC, TCo, PT, CB). `PJ` (Protection juridique, inactive) est-elle la même garantie ? | Pas de garantie « Défense et recours » tant que ce n'est pas tranché ; T9 ne la tarifie pas. | catalogue/garanties_generic.json, Les données de la simulation | à confirmer |
+| C5 | Le libellé de la branche générique AUTO est « Cette garantie est obligatoire » (texte de la RC, probablement). | Donnée reprise telle quelle au seed ; correction à faire dans la source. | catalogue/branches_generic.json | à confirmer |
 
 ## Tarification (Auto RC)
 
@@ -61,6 +66,10 @@ Règle : quand une règle est ambiguë ou « à définir » dans la spec, on ret
 | S1 | Simulation sans compte. | Autorisée, **non enregistrée**, limitée en débit (10 requêtes par minute et par IP). | Spec | à confirmer |
 | S2 | Simulation d'un client blacklisté par une compagnie. | Hors lot : pas de gestion des clients ni de blacklist. | Spec | reporté |
 | S3 | Conservation des simulations enregistrées (15 jours). | Hors lot : pas d'enregistrement dans ce lot. | Spec | reporté |
+| S4 | Le formulaire demande le « nombre de remorques attelées », les barèmes RC n'ont que remorque O/N. | Champ booléen `remorque` dans le contrat. Le nombre exact n'est pas demandé tant que son effet sur la prime n'est pas connu. | Les données de la simulation, tarif_auto_rc_*.json | à confirmer |
+| S5 | La RC est obligatoire (`(*)` dans le formulaire). Que faire si elle n'est pas demandée ? | Refus `422 GARANTIE_RC_OBLIGATOIRE` plutôt qu'un ajout silencieux ; le mobile la coche et la verrouille. | Les données de la simulation | à confirmer |
+| S6 | Champs marqués obligatoires pour la simulation mais sans effet sur les règles connues (date de 1re mise en circulation, genre, marque, carrosserie, cylindrée, poids, usage, visite technique). | Non demandés dans ce lot : ils n'entrent dans aucun calcul connu. Valeur neuve et valeur déclarée sont demandées. | Les données de la simulation | à confirmer |
+| S7 | Une compagnie sans barème pour une garantie demandée. | L'offre est renvoyée avec la ligne `NON_DISPONIBLE`, `complete = false`, et un total limité aux lignes accordées. | — | à confirmer |
 
 ## Hors périmètre de ce lot (rappel)
 

@@ -65,7 +65,7 @@ Tous les droits sont vérifiés dans le module concerné, pas seulement à l'ent
 | T6 | Organisation : opérateurs et réseaux, cloisonnement par opérateur | Un compte de l'opérateur A ne voit rien de l'opérateur B |
 | T7 | Catalogue : seed depuis `docs/catalogue`, lecture | Branche absente si aucun produit actif |
 | T8 | Pricing : barèmes RC NSIA et AXA en base, moteur RC | 1 000 lignes restituées sans écart |
-| T9 | Pricing : garanties du classeur (Vol, Incendie, Bris de glace, Défense et recours, Avance sur recours) | Tests par méthode |
+| T9 | Pricing : garanties du classeur (Vol, Incendie, Bris de glace, Avance sur recours ; Défense et recours absente du catalogue, voir `questions-ouvertes.md` C4) | Tests par méthode |
 | T10 | Simulation : `POST /simulations/auto` | Réponse avec détail, erreurs `DUREE_NON_SUPPORTEE`, `PUISSANCE_HORS_BAREME`, … |
 | T11 | Back office React : login, liste et création opérateurs et réseaux | Parcours de bout en bout |
 | T12 | Mobile Expo : écran de simulation Auto (3 étapes) et résultat | Parcours de bout en bout |

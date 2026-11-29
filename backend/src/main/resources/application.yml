@@ -29,9 +29,10 @@ spring:
         jdbc:
           time_zone: UTC
 
-  mvc:
-    problemdetails:
-      enabled: true
+  # Messages de validation en français, quel que soit Accept-Language.
+  web:
+    locale: fr_FR
+    locale-resolver: fixed
 
 management:
   endpoints:
