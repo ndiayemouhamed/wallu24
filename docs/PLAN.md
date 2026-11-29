@@ -1,17 +1,17 @@
 # Plan du lot 1 : squelette, IAM, organisation, catalogue, tarification, simulation Auto
 
-Statut : **en attente de validation** avant tout code. Hypothèses prudentes : voir `questions-ouvertes.md`. Décisions de stack : voir `adr/0001-stack-technique.md`.
+Statut : **validé le 29/11/2026** avec deux changements : Spring Boot 4.1 (ADR 0001, révision 1) et la décision du §2. Hypothèses prudentes : voir `questions-ouvertes.md`. Décisions de stack : voir `adr/0001-stack-technique.md`.
 
 ## 1. Objectif
 Un utilisateur peut se connecter, créer un opérateur et un réseau dans le back office, puis lancer une simulation Auto RC (véhicule de catégorie 1, 12 mois) depuis l'app mobile et voir les offres NSIA et AXA avec le détail par garantie.
 
 ## 2. Contrainte d'environnement (vérifiée le 29/11/2026)
-Dans la session actuelle : Java 21 et Maven 3.9 sont installés, Node 22 aussi, mais **Maven Central et npm sont injoignables** et **le démon Docker ne tourne pas**. Conséquence : le code Java et React peut être écrit ici, mais **pas compilé, ni testé, ni lancé** tant que le réseau n'autorise pas les téléchargements de paquets. Voir la décision à prendre en fin de document.
+Dans la session actuelle : Java 21 et Maven 3.9 sont installés, Node 22 aussi, mais **Maven Central et npm sont injoignables** et **le démon Docker ne tourne pas**. Conséquence : le code Java et React peut être écrit ici, mais **pas compilé, ni testé, ni lancé** tant que le réseau n'autorise pas les téléchargements de paquets. **Décision (29/11/2026)** : on écrit le code et on vérifie ici tout ce qui ne dépend pas d'un téléchargement (SQL sur le PostgreSQL 16 local, Java sans dépendance compilé avec `javac`, contrat OpenAPI, YAML). Les critères qui demandent Maven, Docker ou la CI sont marqués « non vérifié » dans le README jusqu'au premier build sur une machine connectée ou en CI.
 
 ## 3. Structure du dépôt
 ```
-wallu24/
-├── backend/                 # Maven, Spring Boot 3, Java 21
+walloo24/
+├── backend/                 # Maven, Spring Boot 4.1, Java 21
 │   └── src/main/java/sn/walloo/
 │       ├── common/          # erreurs Problem Details, audit, horloge, JSONC
 │       ├── iam/             # comptes, login, JWT, profils/rôles/permissions
@@ -29,7 +29,8 @@ wallu24/
 Règle : un module n'importe que l'API publique d'un autre module (package `api`). Spring Modulith échoue le build sinon.
 
 ## 4. Modèle de données (un schéma PostgreSQL par module)
-- **iam** : `account` (id UUID, operateur_id, phone unique, login unique, pin_hash, password_hash, statut, tentatives, verrouillé_jusqu'à), `profile`, `role`, `permission`, `profile_role`, `role_permission`, `account_profile`, `refresh_token` (hash, appareil, expire, révoqué), `audit_event` (immuable : append-only, pas de UPDATE/DELETE accordés).
+- **iam** : `account` (id UUID, operateur_id, phone unique, login unique, pin_hash, password_hash, statut, tentatives, verrouillé_jusqu'à), `profile`, `role`, `permission`, `profile_role`, `role_permission`, `account_profile`, `refresh_token` (hash, appareil, expire, révoqué).
+- **common** : `audit_event` (journal partagé par tous les modules, en ajout seul : ni `UPDATE`, ni `DELETE`, ni `TRUNCATE`, par les droits et par des triggers).
 - **organisation** : `operateur` (code unique, nom, adresse, ville, pays, contact, téléphone, email, ninéa, registre, site, statut), `reseau` (operateur_id, code, nom, taux_remuneration, …), `noeud` (reseau_id, parent_id, nom, adresse, …).
 - **catalogue** : `branche`, `sous_branche`, `garantie`, `compagnie`, `compagnie_garantie` (granted).
 - **pricing** : `tarif_rc` (compagnie, énergie, puissance_cv, remorque, montant_fcfa, version, valide_du, valide_au), `regle_garantie` (compagnie, garantie, catégorie, méthode, paramètres JSON, version, valide_du, valide_au).
@@ -38,11 +39,13 @@ Les montants sont des entiers FCFA. Les barèmes et règles sont des **données 
 
 ## 5. Moteur de tarification (module `pricing`)
 Fonction pure : `(compagnie, véhicule, garanties choisies, durée, date) → offre avec détail`.
-1. Valider les entrées (catégorie 1, durée 12 mois, puissance 1 à 50 CV, date de début ≥ J+1).
+1. Valider les entrées (catégorie ayant un barème, durée de 1 à 12 mois, puissance ≥ 1 CV, date de début ≥ aujourd'hui, fuseau Africa/Dakar).
+   Au-delà de 50 CV, le barème 50 CV s'applique (T4).
 2. **RC** : recherche dans `tarif_rc` par (compagnie, énergie, puissance, remorque).
 3. **Autres garanties** : méthode générique de la règle, parmi `MONTANT_FIXE`, `POURCENT_VALEUR_DECLAREE`, `POURCENT_VALEUR_ASSUREE`, `POURCENT_VALEUR_NEUVE`, `PLAGES_PUISSANCE`, `NOMBRE_PLACES`, avec `MIN`/`MAX` en option. Seules les méthodes présentes dans le classeur de calcul sont implémentées.
-4. Arrondir chaque garantie à l'entier FCFA (`HALF_UP`), puis additionner.
+4. Appliquer la durée : prime annuelle × mois / 12 (T1). Arrondir chaque garantie à l'entier FCFA (`HALF_UP`), puis additionner.
 5. Garantie non accordée par la compagnie : ligne `NON_ACCORDEE`, montant absent.
+6. Ajouter les taxes et frais paramétrés pour la compagnie (aucun par défaut, T5) : `totalPrime` = `totalPrimeGaranties` + `totalFrais`.
 Les tests de caractérisation lisent directement `tarif_auto_rc_nsia.json` et `tarif_auto_rc_axa.json` (500 lignes chacun, 5 énergies × 50 puissances × remorque O/N) : le moteur doit restituer chaque montant du fichier sans écart.
 
 ## 6. API (OpenAPI d'abord)
@@ -65,8 +68,8 @@ Tous les droits sont vérifiés dans le module concerné, pas seulement à l'ent
 | T6 | Organisation : opérateurs et réseaux, cloisonnement par opérateur | Un compte de l'opérateur A ne voit rien de l'opérateur B |
 | T7 | Catalogue : seed depuis `docs/catalogue`, lecture | Branche absente si aucun produit actif |
 | T8 | Pricing : barèmes RC NSIA et AXA en base, moteur RC | 1 000 lignes restituées sans écart |
-| T9 | Pricing : garanties du classeur (Vol, Incendie, Bris de glace, Défense et recours, Avance sur recours) | Tests par méthode |
-| T10 | Simulation : `POST /simulations/auto` | Réponse avec détail, erreurs `DUREE_NON_SUPPORTEE`, `PUISSANCE_HORS_BAREME`, … |
+| T9 | Pricing : garanties du classeur (Vol, Incendie, Bris de glace, Avance sur recours ; Défense et recours absente du catalogue, voir `questions-ouvertes.md` C4) | Tests par méthode |
+| T10 | Simulation : `POST /simulations/auto` | Réponse avec détail, erreurs `CATEGORIE_NON_SUPPORTEE`, `DATE_DEBUT_INVALIDE`, `GARANTIE_RC_OBLIGATOIRE`, … |
 | T11 | Back office React : login, liste et création opérateurs et réseaux | Parcours de bout en bout |
 | T12 | Mobile Expo : écran de simulation Auto (3 étapes) et résultat | Parcours de bout en bout |
 | T13 | Données de démonstration, README de démarrage | Une nouvelle machine démarre en moins de 15 minutes |
@@ -83,7 +86,7 @@ Une branche et un commit par tâche, README mis à jour à chaque fois.
 | Risque | Parade |
 |---|---|
 | Barèmes et formules incomplets pour certaines garanties | Garanties « non disponibles » plutôt que devinées (`questions-ouvertes.md` T2, T7) |
-| Environnement sans réseau pour les dépendances | Décision ci-dessous |
+| Environnement sans réseau pour les dépendances | Décision du §2 ; premier build complet en CI |
 | Écart de stack (React) par rapport au document d'origine | ADR 0001, à valider |
 | Données JSON invalides | Test d'intégrité au seed ; liste dans `docs/README.md` |
 

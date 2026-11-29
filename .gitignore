@@ -1,0 +1,11 @@
+# Build
+target/
+node_modules/
+dist/
+# Secrets locaux
+.env
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
