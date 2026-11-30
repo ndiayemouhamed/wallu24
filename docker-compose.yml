@@ -1,4 +1,4 @@
-# Environnement local : PostgreSQL + backend.
+# Environnement local : PostgreSQL + stockage d'objets S3 + backend.
 # Le back office web (T11) sera ajouté ici quand il existera.
 # Prérequis : copier .env.example en .env et renseigner les mots de passe.
 name: walloo24
@@ -23,6 +23,20 @@ services:
       timeout: 3s
       retries: 20
 
+  # Stockage compatible S3 des logos (O7). MinIO ne publie plus d'image communautaire depuis
+  # octobre 2025 : image maintenue par Chainguard. Le backend ne parle que l'API S3.
+  stockage:
+    image: cgr.dev/chainguard/minio:latest
+    command: ["server", "/data"]
+    user: "0:0"   # le volume nommé appartient à root ; poste de développement uniquement
+    environment:
+      MINIO_ROOT_USER: ${WALLOO_S3_CLE_ACCES:-walloo}
+      MINIO_ROOT_PASSWORD: ${WALLOO_S3_CLE_SECRETE:?à définir dans .env (8 caractères minimum)}
+    volumes:
+      - objets:/data
+    ports:
+      - "127.0.0.1:9000:9000"
+
   backend:
     build:
       context: .
@@ -30,6 +44,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      stockage:
+        condition: service_started
     environment:
       WALLOO_DB_URL: jdbc:postgresql://postgres:5432/walloo
       WALLOO_DB_APP_USER: ${WALLOO_DB_APP_USER:-walloo_app}
@@ -39,8 +55,14 @@ services:
       WALLOO_JWT_SECRET: ${WALLOO_JWT_SECRET:?à définir dans .env (32 caractères minimum)}
       WALLOO_ADMIN_LOGIN: ${WALLOO_ADMIN_LOGIN:-}
       WALLOO_ADMIN_MOT_DE_PASSE: ${WALLOO_ADMIN_MOT_DE_PASSE:-}
+      WALLOO_STOCKAGE_TYPE: s3
+      WALLOO_S3_ENDPOINT: http://stockage:9000
+      WALLOO_S3_CLE_ACCES: ${WALLOO_S3_CLE_ACCES:-walloo}
+      WALLOO_S3_CLE_SECRETE: ${WALLOO_S3_CLE_SECRETE:?à définir dans .env (8 caractères minimum)}
+      WALLOO_S3_BUCKET: ${WALLOO_S3_BUCKET:-walloo24}
     ports:
       - "127.0.0.1:8080:8080"
 
 volumes:
   pgdata:
+  objets:

@@ -40,7 +40,7 @@ Règle : quand une règle est ambiguë ou « à définir » dans la spec, on ret
 | O4 | Nombre de gestionnaires par opérateur. | Illimité. | Validation-attributs | validé (29/11/2026) |
 | O5 | Site web : obligatoire ou non ? | Facultatif (la feuille dit les deux). Même règle pour le réseau, que la feuille marque obligatoire. | Validation-attributs | validé (29/11/2026) |
 | O6 | Format de l'« ID Réseau » (unique, obligatoire, sans format). | Saisi à la création, unique sur la plateforme, non modifiable, majuscules, chiffres et tirets (2 à 30 caractères). | Validation-attributs, feuille Réseau | validé (29/11/2026) |
-| O7 | Logo de l'opérateur et du réseau (obligatoire pour le réseau). | **Inclus dans le lot.** Stockage objet compatible S3 (MinIO en local). PNG, JPEG ou SVG, 1 Mo maximum ; SVG assaini avant stockage. Dépôt par `PUT /operateurs/{id}/logo` et `PUT /reseaux/{id}/logo` ; `413 FICHIER_TROP_VOLUMINEUX`, `415 TYPE_MEDIA_NON_SUPPORTE`. | Validation-attributs | décidé (29/11/2026) |
+| O7 | Logo de l'opérateur et du réseau (obligatoire pour le réseau). | **Inclus dans le lot.** Stockage objet compatible S3 (MinIO en local, image `cgr.dev/chainguard/minio` : MinIO ne publie plus d'image communautaire depuis octobre 2025 ; le backend ne parle que l'API S3). PNG, JPEG ou SVG, 1 Mo maximum ; SVG assaini avant stockage. Dépôt par `PUT /operateurs/{id}/logo` et `PUT /reseaux/{id}/logo` ; `413 FICHIER_TROP_VOLUMINEUX`, `415 TYPE_MEDIA_NON_SUPPORTE`. | Validation-attributs | décidé (29/11/2026) |
 | O8 | Contact de l'opérateur : la feuille a « Nom Contact » (prénom et nom) et « Prénom Contact » (non obligatoire). | `contactNom` et `contactPrenom` **obligatoires**. | Validation-attributs | décidé (29/11/2026) |
 
 ## Catalogue
