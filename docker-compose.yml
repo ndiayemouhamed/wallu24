@@ -36,6 +36,9 @@ services:
       WALLOO_DB_APP_PASSWORD: ${WALLOO_DB_APP_PASSWORD:?à définir dans .env}
       SPRING_FLYWAY_USER: ${WALLOO_DB_OWNER_USER:-walloo_owner}
       SPRING_FLYWAY_PASSWORD: ${WALLOO_DB_OWNER_PASSWORD:?à définir dans .env}
+      WALLOO_JWT_SECRET: ${WALLOO_JWT_SECRET:?à définir dans .env (32 caractères minimum)}
+      WALLOO_ADMIN_LOGIN: ${WALLOO_ADMIN_LOGIN:-}
+      WALLOO_ADMIN_MOT_DE_PASSE: ${WALLOO_ADMIN_MOT_DE_PASSE:-}
     ports:
       - "127.0.0.1:8080:8080"
 
