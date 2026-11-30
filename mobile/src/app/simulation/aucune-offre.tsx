@@ -1,3 +1,4 @@
+import { accueil } from '../../session/navigation';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +20,7 @@ export default function AucuneOffre() {
       <Texte style={s.texte}>Aucun assureur ne propose encore cette assurance sur Walloo24.</Texte>
       <View style={s.boutons}>
         <BoutonPrincipal libelle="Assurer une autre voiture" icone="auto" surAppui={() => router.dismissTo('/simulation/categorie')} />
-        <BoutonSecondaire libelle="Retour à l'accueil" icone="retour" surAppui={() => router.dismissAll()} />
+        <BoutonSecondaire libelle="Retour à l'accueil" icone="retour" surAppui={() => accueil()} />
       </View>
     </View>
   );

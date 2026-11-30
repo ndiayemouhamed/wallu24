@@ -24,4 +24,6 @@ it('en démonstration, « Paiement accepté » mène au contrat', async () => {
   await waitFor(() => expect(r.getPathname()).toBe('/contrats/contrat-1'));
   expect(appels.some((a) => a.chemin === '/simulateur/paiements/paie-1/accepter')).toBe(true);
   expect(await screen.findByText('Vous êtes assuré')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('retour-accueil'));
+  await waitFor(() => expect(r.getPathname()).toBe('/'));
 });

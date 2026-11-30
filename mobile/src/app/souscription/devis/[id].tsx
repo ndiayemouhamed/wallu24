@@ -1,3 +1,4 @@
+import { accueil, retour } from '../../../session/navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -35,7 +36,7 @@ export default function DetailDevis() {
     return () => clearInterval(t);
   }, []);
 
-  if (panne && panne.type !== 'saisie') return <EcranPanne panne={panne} surReessayer={charger} surRevenir={() => router.back()} />;
+  if (panne && panne.type !== 'saisie') return <EcranPanne panne={panne} surReessayer={charger} surRevenir={retour} />;
   if (!devis) return <Chargement libelle="Chargement du devis" />;
 
   const reste = Date.parse(devis.valideJusquA) - maintenant;
@@ -53,7 +54,7 @@ export default function DetailDevis() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre="Offre d'assurance" surRetour={() => router.back()} />
+      <EnteteSimple titre="Offre d'assurance" surRetour={retour} surAccueil={accueil} />
       <ScrollView contentContainerStyle={s.contenu}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={s.logo}><Texte style={{ fontSize: 11, fontFamily: F.tresGras, color: C.bleu }}>{devis.compagnie.code}</Texte></View>
@@ -101,7 +102,7 @@ export default function DetailDevis() {
           <BoutonPrincipal testID="payer" libelle="Payer" icone="fleche"
             surAppui={() => router.push(piecesManquantes > 0 ? `/souscription/pieces/${devis.id}` : `/souscription/paiement/${devis.id}`)} />
         )}
-        <BoutonSecondaire libelle="Fermer" icone="fermer" surAppui={() => router.dismissAll()} />
+        <BoutonSecondaire libelle="Fermer" icone="fermer" surAppui={() => accueil()} />
       </Pied>
     </View>
   );

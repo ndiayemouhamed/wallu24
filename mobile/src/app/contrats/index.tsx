@@ -1,3 +1,4 @@
+import { accueil, retour } from '../../session/navigation';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -26,7 +27,7 @@ export default function MesContrats() {
   }, [api]);
   useEffect(() => { charger(); }, [charger]);
 
-  if (panne) return <EcranPanne panne={panne} surReessayer={charger} surRevenir={() => router.back()} />;
+  if (panne) return <EcranPanne panne={panne} surReessayer={charger} surRevenir={retour} />;
   if (!contrats) return <Chargement libelle="Chargement des contrats" />;
 
   const jour = aujourdhui();
@@ -38,7 +39,7 @@ export default function MesContrats() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre="Mes contrats" surRetour={() => router.back()} />
+      <EnteteSimple titre="Mes contrats" surRetour={retour} surAccueil={accueil} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
         <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Mes contrats</Texte>
         <View accessibilityRole="tablist" style={s.onglets}>

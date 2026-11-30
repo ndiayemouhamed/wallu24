@@ -1,3 +1,4 @@
+import { accueil } from '../../session/navigation';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useSimulation } from '../../simulation/ContexteSimulation';
@@ -11,7 +12,7 @@ export default function ChoixCategorie() {
   const { modifier } = useSimulation();
   return (
     <View style={{ flex: 1, backgroundColor: C.bleu }}>
-      <EnteteBleu titre="Auto / Moto" surRetour={() => router.back()} surFermer={() => router.dismissAll()} />
+      <EnteteBleu titre="Auto / Moto" surRetour={() => router.back()} surFermer={() => accueil()} />
       <CarteBlanche pied={<BoutonSecondaire libelle="RETOUR" icone="retour" surAppui={() => router.back()} />}>
         <Onglets actif={0} />
         {CATEGORIES.map((c) => (

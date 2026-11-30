@@ -1,3 +1,4 @@
+import { accueil, retour } from '../../session/navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
@@ -48,13 +49,13 @@ export default function NouveauDevis() {
 
   useEffect(() => { if (auto.current) creer(r.immatriculation); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (panne) return <EcranPanne panne={panne} surReessayer={() => { setPanne(null); creer(immat); }} surRevenir={() => router.back()} />;
+  if (panne) return <EcranPanne panne={panne} surReessayer={() => { setPanne(null); creer(immat); }} surRevenir={retour} />;
   if (auto.current) return <Chargement libelle="Préparation de votre devis" />;
 
   const valide = immatriculationValide(immat);
   return (
     <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre="Votre devis" surRetour={() => router.back()} />
+      <EnteteSimple titre="Votre devis" surRetour={retour} surAccueil={accueil} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
         <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Quelle est la plaque du véhicule ?</Texte>
         <Champ libelle="N° d'immatriculation ou de châssis" erreur={erreur}>
