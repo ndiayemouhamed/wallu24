@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurApi } from '../api/ContexteApi';
+import { FournisseurSession } from '../session/ContexteSession';
 import { FournisseurSimulation } from '../simulation/ContexteSimulation';
 
 SplashScreen.preventAutoHideAsync();
@@ -18,6 +19,7 @@ export default function Racine() {
   return (
     <SafeAreaProvider>
       <FournisseurApi>
+        <FournisseurSession>
         <FournisseurSimulation>
           <StatusBar style="light" />
           {/* Sur un grand écran (version web), l'application garde une largeur de téléphone. */}
@@ -25,6 +27,7 @@ export default function Racine() {
             <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
           </View>
         </FournisseurSimulation>
+        </FournisseurSession>
       </FournisseurApi>
     </SafeAreaProvider>
   );

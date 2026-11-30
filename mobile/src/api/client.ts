@@ -1,9 +1,12 @@
 import createClient from 'openapi-fetch';
+import { coffreAppareil, type Coffre } from '../session/coffre';
 import type { components, paths } from './schema';
 
 export type Probleme = components['schemas']['Probleme'];
 export type Branche = components['schemas']['Branche'];
 export type Compagnie = components['schemas']['CompagnieResume'];
+export type Jetons = components['schemas']['Jetons'];
+export type Moi = components['schemas']['Moi'];
 
 /**
  * URL de l'API : EXPO_PUBLIC_API_URL (https://api.<domaine> pour l'application installée,
@@ -11,10 +14,77 @@ export type Compagnie = components['schemas']['CompagnieResume'];
  */
 export const URL_API = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
-export function creerClient(baseUrl = URL_API, fetchFn: typeof fetch = (...a) => fetch(...a)) {
-  return createClient<paths>({ baseUrl, fetch: fetchFn });
+/**
+ * Session du client : access token (15 min) en mémoire, refresh token dans le coffre de l'appareil.
+ * Ajoute le jeton aux requêtes et, sur un 401, fait une rotation (une seule à la fois) puis retente.
+ */
+export class Session {
+  private accessToken: string | null = null;
+  private enCours: Promise<boolean> | null = null;
+
+  constructor(
+    readonly baseUrl: string,
+    private readonly fetchFn: (r: Request) => Promise<Response>,
+    private readonly coffre: Coffre,
+  ) {}
+
+  async enregistrer(jetons: Jetons | null): Promise<void> {
+    this.accessToken = jetons?.accessToken ?? null;
+    await this.coffre.ecrire(jetons?.refreshToken ?? null);
+  }
+
+  refreshToken(): Promise<string | null> {
+    return this.coffre.lire();
+  }
+
+  connectee(): boolean {
+    return this.accessToken !== null;
+  }
+
+  rafraichir(): Promise<boolean> {
+    if (!this.enCours) this.enCours = this.rotation().finally(() => { this.enCours = null; });
+    return this.enCours;
+  }
+
+  private async rotation(): Promise<boolean> {
+    const refreshToken = await this.coffre.lire();
+    if (!refreshToken) return false;
+    let rep: Response;
+    try {
+      rep = await this.fetchFn(new Request(`${this.baseUrl}/auth/refresh`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken }),
+      }));
+    } catch {
+      return false; // pas de réseau : on garde le refresh token pour plus tard
+    }
+    if (!rep.ok) {
+      await this.enregistrer(null);
+      return false;
+    }
+    await this.enregistrer((await rep.json()) as Jetons);
+    return true;
+  }
+
+  readonly fetch = async (requete: Request): Promise<Response> => {
+    const envoyer = () => {
+      const r = requete.clone();
+      if (this.accessToken) r.headers.set('Authorization', `Bearer ${this.accessToken}`);
+      return this.fetchFn(r);
+    };
+    const rep = await envoyer();
+    const chemin = new URL(requete.url, 'http://local').pathname;
+    if (rep.status !== 401 || chemin.includes('/auth/') || chemin.includes('/inscriptions')) return rep;
+    return (await this.rafraichir()) ? envoyer() : rep;
+  };
 }
-export type ClientApi = ReturnType<typeof creerClient>;
+
+export function creerApi(baseUrl = URL_API, fetchFn: (r: Request) => Promise<Response> = (r) => fetch(r), coffre: Coffre = coffreAppareil) {
+  const session = new Session(baseUrl, fetchFn, coffre);
+  const client = createClient<paths>({ baseUrl, fetch: session.fetch });
+  return { session, client };
+}
+export type Api = ReturnType<typeof creerApi>;
+export type ClientApi = Api['client'];
 
 /** Ce que l'écran doit montrer quand un appel échoue (écrans d'erreur V3). */
 export type Panne =
@@ -38,13 +108,14 @@ export async function appeler<T>(appel: () => Promise<{ data?: T; error?: unknow
   } catch {
     return { ok: false, panne: { type: 'reseau' } };
   }
-  if (rep.data !== undefined && rep.response.ok) return { ok: true, donnees: rep.data };
+  if (rep.response.ok) return { ok: true, donnees: rep.data as T }; // 204 : pas de corps
   const statut = rep.response.status;
   const probleme = (rep.error ?? null) as Probleme | null;
   if (statut === 429) {
     const s = Number(rep.response.headers.get('Retry-After'));
     return { ok: false, panne: { type: 'attente', secondes: Number.isFinite(s) && s > 0 ? s : 60 } };
   }
-  if ((statut === 400 || statut === 422) && probleme) return { ok: false, panne: { type: 'saisie', probleme } };
+  // Erreurs que l'écran explique au client (champ invalide, code faux, numéro déjà inscrit…).
+  if ([400, 401, 409, 422].includes(statut) && probleme) return { ok: false, panne: { type: 'saisie', probleme } };
   return { ok: false, panne: { type: 'serveur', reference: referenceCourte(probleme) } };
 }

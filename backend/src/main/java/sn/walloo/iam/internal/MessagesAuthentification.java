@@ -46,6 +46,8 @@ final class MessagesAuthentification {
             UUID operateurId,
             @JsonInclude(JsonInclude.Include.NON_NULL) String telephone,
             String login,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String prenom,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String nom,
             List<String> profils,
             List<String> permissions) {}
 }

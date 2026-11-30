@@ -93,6 +93,19 @@ export function LigneChoix({ picto, titre, sousTitre, surAppui, actif = true }: 
   );
 }
 
+/** En-tête blanc des écrans du compte : retour et titre. */
+export function EnteteSimple({ titre, surRetour }: { titre: string; surRetour: () => void }) {
+  const marges = useSafeAreaInsets();
+  return (
+    <View style={[s.barre, { paddingTop: marges.top + 8, paddingBottom: 4 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={surRetour} style={s.iconeBouton}>
+        <Icone nom="retour" taille={24} couleur={C.encre} epaisseur={2.2} />
+      </Pressable>
+      <Texte style={{ flex: 1, fontSize: 15, fontFamily: F.demi, color: C.gris }}>{titre}</Texte>
+    </View>
+  );
+}
+
 /** Barre des étapes V3 : retour, segments, « 1/3 ». */
 export function BarreEtapes({ etape, libelle, surRetour }: { etape: number; libelle: string; surRetour: () => void }) {
   const marges = useSafeAreaInsets();

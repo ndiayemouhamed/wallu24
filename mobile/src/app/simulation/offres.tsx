@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSession } from '../../session/ContexteSession';
 import { useSimulation } from '../../simulation/ContexteSimulation';
 import { ajouterJours, aujourdhui, classerOffres, construireRequete, FORMULES, type OffreClassee } from '../../simulation/offres';
 import { formaterMontant, signatureTarif } from '../../simulation/regles';
@@ -11,7 +12,7 @@ import { Icone } from '../../ui/Icone';
 import { BarreEtapes, MessageErreur, Texte } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
 
-function CarteOffre({ o }: { o: OffreClassee }) {
+function CarteOffre({ o, connecte }: { o: OffreClassee; connecte: boolean }) {
   const { offre, moinsChere, manquantes } = o;
   const incomplete = manquantes.length > 0;
   const sans = manquantes.map((g) => g.libelle.toLowerCase()).join(', ');
@@ -46,7 +47,9 @@ function CarteOffre({ o }: { o: OffreClassee }) {
         </Texte>
       )}
       <Pressable accessibilityRole="button" accessibilityLabel={`Choisir ${offre.compagnie.nom}, ${formaterMontant(offre.totalPrime)} francs`}
-        onPress={() => router.push({ pathname: '/bientot', params: { titre: 'Souscrire en ligne' } })}
+        onPress={() => (connecte
+          ? router.push({ pathname: '/bientot', params: { titre: 'Votre devis' } })
+          : router.push({ pathname: '/compte/inscription', params: { suite: '/simulation/offres' } }))}
         style={[s.choisir, moinsChere ? { backgroundColor: C.orange, borderWidth: 0 } : null]}>
         <Icone nom="coche" taille={20} couleur={moinsChere ? C.blanc : C.bleu} epaisseur={2.6} />
         <Texte style={{ fontSize: 16, fontFamily: F.tresGras, color: moinsChere ? C.blanc : C.bleu }}>Choisir</Texte>
@@ -58,6 +61,7 @@ function CarteOffre({ o }: { o: OffreClassee }) {
 /** Étape 3 sur 3 : les prix des assureurs pour la formule choisie (ou les garanties choisies). */
 export default function Offres() {
   const { reponses: r } = useSimulation();
+  const { etat } = useSession();
   const dateDebut = r.dateDebut ?? ajouterJours(aujourdhui(), 1);
   const formule = FORMULES.find((f) => f.code === r.formule);
   const garanties = formule ? formule.garanties : r.garantiesPerso;
@@ -86,7 +90,7 @@ export default function Offres() {
         </View>
         {panne?.type === 'saisie' && !aucune && <MessageErreur>{panne.probleme.detail ?? 'Une réponse est à vérifier.'}</MessageErreur>}
         {chargement && <ActivityIndicator color={C.bleu} style={{ marginTop: 24 }} accessibilityLabel="Calcul des prix" />}
-        {classees.map((o) => <CarteOffre key={o.offre.compagnie.code} o={o} />)}
+        {classees.map((o) => <CarteOffre key={o.offre.compagnie.code} o={o} connecte={etat.statut === 'connecte'} />)}
       </ScrollView>
     </View>
   );

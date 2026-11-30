@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appeler, type Compagnie } from '../api/client';
 import { useApi } from '../api/ContexteApi';
+import { useSession } from '../session/ContexteSession';
 import { useSimulation } from '../simulation/ContexteSimulation';
 import { Icone, Picto, type NomIcone } from '../ui/Icone';
 import { Texte } from '../ui/composants';
@@ -20,6 +21,8 @@ const TUILES: { titre: string; texte: string; couleur: string; icone: NomIcone }
 export default function Accueil() {
   const api = useApi();
   const { recommencer } = useSimulation();
+  const { etat } = useSession();
+  const moi = etat.statut === 'connecte' ? etat.moi : null;
   const marges = useSafeAreaInsets();
   const [compagnies, setCompagnies] = useState<Compagnie[]>([]);
   useEffect(() => {
@@ -31,8 +34,9 @@ export default function Accueil() {
     <View style={{ flex: 1, backgroundColor: C.bleu }}>
       <View style={[s.entete, { paddingTop: marges.top + 12 }]}>
         <Texte accessibilityRole="header" style={s.marque}>Walloo<Texte style={[s.marque, { color: C.orange }]}>24</Texte></Texte>
-        <Pressable accessibilityRole="button" onPress={() => bientot('Mon compte')} style={s.compte}>
-          <Texte style={{ color: C.blanc, fontFamily: F.demi, fontSize: 13 }}>Se connecter</Texte>
+        <Pressable testID="compte" accessibilityRole="button"
+          onPress={() => (moi ? router.push('/compte') : router.push({ pathname: '/compte/connexion', params: { suite: '/' } }))} style={s.compte}>
+          <Texte style={{ color: C.blanc, fontFamily: F.demi, fontSize: 13 }}>{moi ? `${moi.prenom ?? ''} ${(moi.nom ?? '').toUpperCase()}`.trim() || 'Mon compte' : 'Se connecter'}</Texte>
           <Icone nom="personne" taille={26} couleur={C.blanc} epaisseur={1.8} />
         </Pressable>
       </View>

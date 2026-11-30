@@ -52,6 +52,12 @@ class CompteJdbc {
                 .param("id", id).query(CompteJdbc::compte).optional();
     }
 
+    /** Prénom et nom d'un compte client ; vide pour un compte sans fiche client. */
+    Optional<String[]> identiteClient(UUID compte) {
+        return jdbc.sql("SELECT prenom, nom FROM iam.client WHERE account_id = :a").param("a", compte)
+                .query((rs, n) -> new String[] {rs.getString("prenom"), rs.getString("nom")}).optional();
+    }
+
     boolean telephoneExiste(String telephone) {
         return jdbc.sql("SELECT count(*) FROM iam.account WHERE telephone = :t")
                 .param("t", telephone).query(Long.class).single() > 0;

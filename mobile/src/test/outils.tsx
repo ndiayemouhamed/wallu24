@@ -1,6 +1,8 @@
 import { renderRouter } from 'expo-router/testing-library';
 import { Stack } from 'expo-router';
-import { creerClient } from '../api/client';
+import { creerApi } from '../api/client';
+import { coffreMemoire } from '../session/coffre';
+import { FournisseurSession } from '../session/ContexteSession';
 import { FournisseurApi } from '../api/ContexteApi';
 import { FournisseurSimulation } from '../simulation/ContexteSimulation';
 import Accueil from '../app/index';
@@ -13,6 +15,11 @@ import Offres from '../app/simulation/offres';
 import AucuneOffre from '../app/simulation/aucune-offre';
 import ChoixGaranties from '../app/simulation/garanties';
 import { REPONSES_VIDES, type Reponses } from '../simulation/regles';
+import Inscription from '../app/compte/inscription';
+import CodeRecu from '../app/compte/code';
+import CodeSecret from '../app/compte/code-secret';
+import Connexion from '../app/compte/connexion';
+import MonCompte from '../app/compte/index';
 
 export const json = (corps: unknown, status = 200, entetes: Record<string, string> = {}) =>
   new Response(JSON.stringify(corps), { status, headers: { 'Content-Type': 'application/json', ...entetes } });
@@ -35,19 +42,22 @@ export const BRANCHES = [{ id: 1, type: 'AUTO', libelle: 'Automobile' }];
 export const COMPAGNIES = [{ code: 'AXA', nom: 'AXA Sénégal' }, { code: 'NSIA', nom: 'NSIA Sénégal' }];
 
 export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Reponses = REPONSES_VIDES) {
-  const client = creerClient('http://test', fetchFn);
+  const api = creerApi('http://test', (r) => fetchFn(r), coffreMemoire());
   function Disposition() {
     return (
-      <FournisseurApi client={client}>
+      <FournisseurApi api={api}>
+        <FournisseurSession>
         <FournisseurSimulation initial={initial}>
           <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
         </FournisseurSimulation>
+        </FournisseurSession>
       </FournisseurApi>
     );
   }
   return renderRouter({
     _layout: Disposition, index: Accueil, bientot: Bientot,
     'simulation/branche': ChoixBranche, 'simulation/categorie': ChoixCategorie, 'simulation/vehicule': Vehicule, 'simulation/formules': Formules,
+    'compte/inscription': Inscription, 'compte/code': CodeRecu, 'compte/code-secret': CodeSecret, 'compte/connexion': Connexion, 'compte/index': MonCompte,
     'simulation/offres': Offres, 'simulation/aucune-offre': AucuneOffre, 'simulation/garanties': ChoixGaranties,
   }, { initialUrl });
 }
@@ -76,3 +86,6 @@ export function fauxCalcul(r: Request): Promise<Response> {
     return json({ calculeLe: '2026-11-30T10:00:00Z', dateDebut: q.dateDebut, dureeMois: q.dureeMois, devise: 'XOF', offres });
   });
 }
+
+export const JETONS = { accessToken: 'acces', typeJeton: 'Bearer', expireDans: 900, refreshToken: 'r'.repeat(40), refreshExpireDans: 604800 };
+export const MOI_CLIENT = { id: '00000000-0000-4000-8000-000000000001', telephone: '+221774120815', prenom: 'Karim', nom: 'Sy', profils: ['CLIENT'], permissions: [] };

@@ -1285,6 +1285,8 @@ components:
         operateurId: { type: [string, 'null'], format: uuid, description: Absent pour un compte plateforme. }
         telephone: { $ref: '#/components/schemas/Telephone' }
         login: { type: [string, 'null'] }
+        prenom: { type: [string, 'null'], description: Compte client (inscription) ; absent sinon. }
+        nom: { type: [string, 'null'], description: Compte client (inscription) ; absent sinon. }
         profils:
           type: array
           description: Types de profil (docs/rbac/profiles.json), ex. ADMIN_OPERATEUR.
