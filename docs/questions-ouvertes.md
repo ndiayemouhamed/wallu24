@@ -91,6 +91,23 @@ Règle : quand une règle est ambiguë ou « à définir » dans la spec, on ret
 | S6 | Champs marqués obligatoires pour la simulation mais sans effet sur les règles connues (date de 1re mise en circulation, genre, marque, carrosserie, cylindrée, poids, usage, visite technique). | **Demandés, facultatifs**, sans effet sur la prime : date de 1re mise en circulation, genre, marque, carrosserie, cylindrée, poids, usage, fin de validité de la visite technique. Valeur neuve et valeur déclarée restent obligatoires. | Les données de la simulation | décidé (29/11/2026) |
 | S7 | Une compagnie sans barème pour une garantie demandée. | L'offre est renvoyée avec la ligne `NON_DISPONIBLE`, `complete = false`, et un total limité aux lignes accordées. | — | validé (29/11/2026) |
 
+## Souscription et paiement (lot 2)
+
+Voir `PLAN-lot2.md`.
+
+| # | Question | Hypothèse retenue | Source | Statut |
+|---|---|---|---|---|
+| P1 | Frais de transaction : qui les paie et comment ? | **Payés par le client**, en plus de la prime TTC, en **pourcentage de la prime nette** (total des garanties, hors coût de police, taxes et FGA). Démonstration : **5 %**, comme l'écran « Offre d'assurance » du Figma (79 078 F → 3 953 F). Taux fixé par l'opérateur, hérité par les nœuds du réseau, modifiable nœud par nœud (spec). Arrondi `HALF_UP` à l'entier (règle T6 ; le Figma tronque, d'où 1 F d'écart possible). Affichés au client sous le nom « Frais opération », comme dans le Figma. | Spec, organisation et réseau ; Figma mobile V1 | décidé (30/11/2026) |
+| P2 | Commission du réseau. | Commission = frais de transaction × taux de rémunération du réseau (`tauxRemuneration`), **créditée sur le compte de crédit du réseau dès la confirmation du paiement**, reprise si le contrat est annulé. Le reste des frais revient à l'opérateur. Vente directe dans l'application : pas de commission. | Spec, « Recevoir les frais de transaction de son activité dans son compte de crédit » | à confirmer |
+| P3 | Moyens de paiement. | **Wave, Orange Money, Free Money, Mastercard**, comme le Figma mobile. Pas de paiement par compte de crédit vendeur dans ce lot. La liste montrée dépend du paramétrage par nœud d'organisation (RGP1-0022). | Spec, RGP1-0022 ; Figma mobile V1 | décidé (30/11/2026) |
+| P4 | Validation du contrat après paiement (la spec prévoit une validation opérateur puis compagnie). | **Automatique** : contrat actif et attestation dès la confirmation du paiement. Contrôles a posteriori ; annulation possible par le back office. | Spec, statut « En cours de validation » | décidé (30/11/2026) |
+| P5 | Un véhicule assuré deux fois sur la même période. | Refus `VEHICULE_DEJA_ASSURE` si l'immatriculation a une opération active ou programmée dont les dates chevauchent, quelle que soit la compagnie (spec). Vérifié avant le paiement et de nouveau à la confirmation. | Spec, règle d'unicité objet / opération | à confirmer |
+| P6 | Prix payé si les tarifs changent entre la simulation et le paiement. | Le récapitulatif **fige l'offre dans un devis valable 30 minutes** ; le client paie ce montant. Après expiration, nouveau calcul. | — | à confirmer |
+| P7 | Paiement confirmé après l'expiration du devis, ou deux fois. | Notification idempotente (référence du prestataire). Un paiement confirmé après expiration active quand même le contrat au prix payé. Un second paiement pour le même devis est remboursé. | — | à confirmer |
+| P8 | Annulation et remboursement. | Par le back office seulement dans ce lot. Remboursement intégral si l'annulation a lieu avant la date d'effet ; après, à définir avec les compagnies. | — | à confirmer |
+| P10 | Écarts entre le Figma mobile V1 et les décisions du lot 1. | Le Figma est la référence visuelle du mobile, avec trois adaptations : **durée de 1 à 12 mois** au lieu d'une date d'expiration libre (T1, confirmé le 30/11/2026), **seules les garanties actives** sont affichées (T2, confirmé le 30/11/2026), et **3 énergies seulement : essence, gazole, électrique** (décidé le 30/11/2026). Les barèmes hybrides (`ESSENCE/ELECT`, `DIESEL/ELECT`) restent en base mais ne sont pas proposés ; l'API refuse ces énergies en simulation tant qu'elles ne sont pas rouvertes. | Figma mobile V1 | décidé (30/11/2026) |
+| P9 | Code promo (spec : remise promotionnelle et exceptionnelle). | **Hors lot 2** : le champ n'est pas affiché tant que les règles de remise (qui la finance, cumul, plafond) ne sont pas définies. | Spec, récapitulatif | à confirmer |
+
 ## Hors périmètre de ce lot (rappel)
 
 Paiement, compte crédit, contrats, documents et GED, notifications réelles, force de vente, services et prestataires, marketing, reporting, import et export, données personnelles (pièces d'identité), hors-ligne mobile.
