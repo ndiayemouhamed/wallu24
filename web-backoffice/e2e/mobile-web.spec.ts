@@ -18,7 +18,8 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Votre voiture' })).toBeVisible();
   await page.getByTestId('voir-prix').click();
   await expect(page.getByText('4 réponses à corriger')).toBeVisible();
-  await page.getByTestId('immatriculation').fill('DK-1234-AB');
+  // Plaque unique : un essai relancé ne bute pas sur « véhicule déjà assuré ».
+  await page.getByTestId('immatriculation').fill(`DK-${String(Date.now()).slice(-6)}-AB`);
   await page.getByTestId('annee').fill('2019');
   // Hybride essence : tarifé avec le barème hybride de chaque compagnie.
   await page.getByTestId('carburant-HYBRIDE').click();
@@ -81,7 +82,9 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await page.getByTestId('simuler-accepter').click();
   await expect(page.getByRole('heading', { name: 'Vous êtes assuré' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('numero-contrat')).toContainText(/W24-AUTO-\d{4}-\d{6}/);
-  const onglet = page.context().waitForEvent('page');
+  const pdf = page.waitForResponse((r) => r.url().includes('/attestation'));
   await page.getByTestId('telecharger').click();
-  expect((await onglet).url()).toMatch(/^blob:/);
+  const reponse = await pdf;
+  expect(reponse.status()).toBe(200);
+  expect(reponse.headers()['content-type']).toBe('application/pdf');
 });
