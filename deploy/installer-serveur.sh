@@ -40,7 +40,9 @@ install -d -m 700 -o "$UTILISATEUR" -g "$UTILISATEUR" "/home/$UTILISATEUR/.ssh"
 cle=$(mktemp -d)
 ssh-keygen -q -t ed25519 -N '' -C "github-actions-walloo24" -f "$cle/id"
 install -m 600 -o "$UTILISATEUR" -g "$UTILISATEUR" "$cle/id.pub" "/home/$UTILISATEUR/.ssh/authorized_keys"
-install -d -m 750 -o "$UTILISATEUR" -g "$UTILISATEUR" "$DOSSIER" "$DOSSIER/sauvegardes" "$DOSSIER/postgres-init"
+install -d -m 750 -o "$UTILISATEUR" -g "$UTILISATEUR" "$DOSSIER" "$DOSSIER/sauvegardes"
+# Lisible par le conteneur PostgreSQL, qui n'est pas l'utilisateur de déploiement.
+install -d -m 755 -o "$UTILISATEUR" -g "$UTILISATEUR" "$DOSSIER/postgres-init"
 
 aleatoire() { openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
 mot_de_passe_admin=""
