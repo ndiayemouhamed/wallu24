@@ -12,7 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.walloo.common.api.CodeErreur;
-import sn.walloo.common.api.EnvoiSms;
+import sn.walloo.common.api.EnvoiCode;
 import sn.walloo.common.api.ErreurMetier;
 import sn.walloo.common.api.EvenementAudit;
 import sn.walloo.common.api.Horloge;
@@ -23,7 +23,7 @@ import sn.walloo.iam.internal.MessagesInscription.Inscription;
 import sn.walloo.iam.internal.MessagesInscription.InscriptionRequete;
 
 /**
- * Inscription d'un client depuis le mobile (questions-ouvertes I1 à I4) : identité, code SMS de
+ * Inscription d'un client depuis le mobile (questions-ouvertes I1 à I5) : identité, code de
  * 6 chiffres (10 minutes, 5 essais, 3 renvois espacés d'au moins 60 secondes), puis code secret.
  *
  * <p>Le code n'est jamais stocké en clair (empreinte SHA-256 salée par l'identifiant de
@@ -51,18 +51,18 @@ class ServiceInscription {
     private final CompteJdbc comptes;
     private final ServiceAuthentification authentification;
     private final PasswordEncoder encodeur;
-    private final EnvoiSms sms;
+    private final EnvoiCode envoiCode;
     private final Horloge horloge;
     private final JournalAudit journal;
     private final SecureRandom aleatoire = new SecureRandom();
 
     ServiceInscription(InscriptionJdbc inscriptions, CompteJdbc comptes, ServiceAuthentification authentification,
-                       PasswordEncoder encodeur, EnvoiSms sms, Horloge horloge, JournalAudit journal) {
+                       PasswordEncoder encodeur, EnvoiCode envoiCode, Horloge horloge, JournalAudit journal) {
         this.inscriptions = inscriptions;
         this.comptes = comptes;
         this.authentification = authentification;
         this.encodeur = encodeur;
-        this.sms = sms;
+        this.envoiCode = envoiCode;
         this.horloge = horloge;
         this.journal = journal;
     }
@@ -82,9 +82,10 @@ class ServiceInscription {
         var id = UUID.randomUUID();
         var code = nouveauCode();
         inscriptions.inserer(id, requete, ip, empreinte(id, code), maintenant.plus(VALIDITE_CODE), ESSAIS, RENVOIS, maintenant);
-        envoyer(requete.telephone(), code);
-        journal.enregistrer(EvenementAudit.succes(ACTION_DEBUT).surCible("inscription", id.toString()).depuis(ip, null));
-        return reponse(id, requete.telephone(), maintenant.plus(VALIDITE_CODE), maintenant, RENVOIS, maintenant);
+        var envoi = envoiCode.envoyer(requete.telephone(), requete.email(), code);
+        journal.enregistrer(EvenementAudit.succes(ACTION_DEBUT).surCible("inscription", id.toString()).depuis(ip, null)
+                .avecDetails(Map.of("canal", envoi.canal().name())));
+        return reponse(id, requete.telephone(), envoi, maintenant.plus(VALIDITE_CODE), maintenant, RENVOIS, maintenant);
     }
 
     @Transactional
@@ -105,8 +106,8 @@ class ServiceInscription {
         var code = nouveauCode();
         var expire = maintenant.plus(VALIDITE_CODE);
         inscriptions.nouveauCode(id, empreinte(id, code), expire, ESSAIS, e.renvoisRestants() - 1, maintenant);
-        envoyer(e.telephone(), code);
-        return reponse(id, e.telephone(), expire, maintenant, e.renvoisRestants() - 1, maintenant);
+        var envoi = envoiCode.envoyer(e.telephone(), e.email(), code);
+        return reponse(id, e.telephone(), envoi, expire, maintenant, e.renvoisRestants() - 1, maintenant);
     }
 
     @Transactional(noRollbackFor = ErreurMetier.class)
@@ -186,14 +187,11 @@ class ServiceInscription {
         return String.format("%06d", aleatoire.nextInt(1_000_000));
     }
 
-    private void envoyer(String telephone, String code) {
-        sms.envoyer(telephone, "Walloo24 : votre code est " + code + ". Il est valable 10 minutes. Ne le donnez à personne.");
-    }
-
-    private static Inscription reponse(UUID id, String telephone, Instant expire, Instant dernierEnvoi, int renvois,
-                                       Instant maintenant) {
+    private static Inscription reponse(UUID id, String telephone, EnvoiCode.Envoi envoi, Instant expire,
+                                       Instant dernierEnvoi, int renvois, Instant maintenant) {
         var renvoi = dernierEnvoi.plus(DELAI_RENVOI);
-        return new Inscription(id, telephone, Math.max(0, Duration.between(maintenant, expire).toSeconds()),
+        return new Inscription(id, telephone, envoi.canal().name(), envoi.destination(),
+                Math.max(0, Duration.between(maintenant, expire).toSeconds()),
                 Math.max(0, Duration.between(maintenant, renvoi).toSeconds()), renvois);
     }
 

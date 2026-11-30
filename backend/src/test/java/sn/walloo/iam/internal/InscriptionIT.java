@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +19,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import sn.walloo.common.api.EnvoiSms;
+import sn.walloo.common.api.EnvoiCode;
 import sn.walloo.support.PostgresTestcontainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -29,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Inscription d'un client de bout en bout (HTTP réel, PostgreSQL réel) : code SMS, essais,
  * renvoi, expiration, code secret trop simple, compte créé avec le profil CLIENT et session ouverte.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "walloo.sms.type=test")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "walloo.codes.canal=test")
 @Import({PostgresTestcontainer.class, InscriptionIT.SmsCaptures.class})
 class InscriptionIT {
 
@@ -42,21 +41,19 @@ class InscriptionIT {
         }
     }
 
-    record Sms(String telephone, String texte) {}
+    record Code(String telephone, String code) {}
 
-    static class Boite implements EnvoiSms {
-        final List<Sms> recus = new CopyOnWriteArrayList<>();
+    static class Boite implements EnvoiCode {
+        final List<Code> recus = new CopyOnWriteArrayList<>();
 
         @Override
-        public void envoyer(String telephone, String texte) {
-            recus.add(new Sms(telephone, texte));
+        public Envoi envoyer(String telephone, String email, String code) {
+            recus.add(new Code(telephone, code));
+            return new Envoi(Canal.SMS, EnvoiCode.masquerTelephone(telephone));
         }
 
         String dernierCode(String telephone) {
-            var m = Pattern.compile("code est (\\d{6})").matcher(recus.reversed().stream()
-                    .filter(s -> s.telephone().equals(telephone)).findFirst().orElseThrow().texte());
-            assertThat(m.find()).isTrue();
-            return m.group(1);
+            return recus.reversed().stream().filter(c -> c.telephone().equals(telephone)).findFirst().orElseThrow().code();
         }
     }
 
@@ -83,6 +80,8 @@ class InscriptionIT {
         assertThat(inscription.get("expireDans").asLong()).isBetween(590L, 600L);
         assertThat(inscription.get("renvoiDans").asLong()).isBetween(50L, 60L);
         assertThat(inscription.get("renvoisRestants").asInt()).isEqualTo(3);
+        assertThat(inscription.get("canal").asString()).isEqualTo("SMS");
+        assertThat(inscription.get("destination").asString()).startsWith("+221 7").contains("•••");
 
         var avantVerification = post("/inscriptions/" + id + "/finalisation", "{\"pin\":\"482915\"}");
         assertThat(code(avantVerification)).isEqualTo("INSCRIPTION_NON_VERIFIEE");

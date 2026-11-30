@@ -83,6 +83,28 @@ sur `https://bo.<domaine>` et l'application sur `https://app.<domaine>`. Les dé
   ```
 - **Voir les journaux** : `cd /opt/walloo24 && docker compose logs --tail 100 backend`.
 
+## Codes d'inscription par e-mail (Gmail), pendant les essais
+
+Par défaut, les codes d'inscription sont écrits dans le journal du serveur
+(`docker compose logs backend | grep "Code non envoyé"`). Pour les recevoir par e-mail :
+
+1. Sur le compte Google qui enverra les codes, activer la **validation en deux étapes**, puis créer un
+   **mot de passe d'application** (Compte Google > Sécurité > Mots de passe des applications).
+2. Sur le serveur, ajouter à `/opt/walloo24/.env` (en remplaçant les valeurs) :
+   ```
+   WALLOO_CODES_CANAL=email
+   WALLOO_CODES_EMAIL_TEST=equipe@exemple.com
+   SMTP_HOTE=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_UTILISATEUR=adresse.qui.envoie@gmail.com
+   SMTP_MOT_DE_PASSE=le mot de passe d'application (16 lettres)
+   ```
+3. Relancer le backend : `cd /opt/walloo24 && docker compose up -d backend`.
+
+Le code part à l'adresse du client s'il l'a donnée, sinon à `WALLOO_CODES_EMAIL_TEST`. Si Gmail refuse
+l'envoi, le code est écrit dans le journal et l'essai continue. Avant l'ouverture au public : WhatsApp et
+SMS (questions-ouvertes I4).
+
 ## Sécurité
 
 - Seul Caddy est exposé (ports 80 et 443) ; la base, le stockage et le backend ne sont joignables que depuis

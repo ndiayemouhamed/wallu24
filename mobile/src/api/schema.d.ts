@@ -100,7 +100,9 @@ export interface paths {
         /**
          * Commencer l'inscription d'un client
          * @description Mobile, écran « Nouveau compte » (V3). Enregistre l'identité du client et envoie un code
-         *     de 6 chiffres par SMS, valable 10 minutes, 5 essais (questions-ouvertes I1).
+         *     de 6 chiffres, valable 10 minutes, 5 essais (questions-ouvertes I1). Le canal (`canal` de la
+         *     réponse) dépend de la configuration du serveur : WhatsApp puis SMS en production ; pendant
+         *     les essais, e-mail du client ou boîte de test (I5).
          *     Un numéro qui a déjà un compte répond `409 VALEUR_DEJA_UTILISEE` (champ `telephone`) :
          *     l'application propose alors de se connecter.
          *     Au plus 3 inscriptions par heure pour un même numéro, 20 par heure depuis une même adresse :
@@ -481,6 +483,14 @@ export interface components {
             /** Format: uuid */
             id: string;
             telephone: components["schemas"]["Telephone"];
+            /**
+             * @description Par où le code est parti (questions-ouvertes I4, I5). `JOURNAL` : aucun canal branché,
+             *     le code est dans le journal du serveur (essais seulement).
+             * @enum {string}
+             */
+            canal: "WHATSAPP" | "SMS" | "EMAIL" | "JOURNAL";
+            /** @description Destination masquée, à afficher : « +221 77 ••• •• 15 », « k•••@gmail.com ». */
+            destination: string;
             /** @description Secondes avant l'expiration du code (600 à l'envoi). */
             expireDans: number;
             /** @description Secondes avant de pouvoir demander un nouveau code (60 à l'envoi). */

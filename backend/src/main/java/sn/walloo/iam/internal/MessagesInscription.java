@@ -25,7 +25,9 @@ final class MessagesInscription {
             String telephone,
             @Email @Size(max = 254) String email) {}
 
-    record Inscription(UUID id, String telephone, long expireDans, long renvoiDans, int renvoisRestants) {}
+    /** {@code canal} et {@code destination} : où le code est parti, pour l'écran « Code reçu » (I5). */
+    record Inscription(UUID id, String telephone, String canal, String destination, long expireDans, long renvoiDans,
+                       int renvoisRestants) {}
 
     record CodeSmsRequete(@NotBlank @Pattern(regexp = "^[0-9]{6}$", message = "doit contenir 6 chiffres") String code) {}
 
