@@ -127,7 +127,9 @@ paths:
       summary: Commencer l'inscription d'un client
       description: |
         Mobile, écran « Nouveau compte » (V3). Enregistre l'identité du client et envoie un code
-        de 6 chiffres par SMS, valable 10 minutes, 5 essais (questions-ouvertes I1).
+        de 6 chiffres, valable 10 minutes, 5 essais (questions-ouvertes I1). Le canal (`canal` de la
+        réponse) dépend de la configuration du serveur : WhatsApp puis SMS en production ; pendant
+        les essais, e-mail du client ou boîte de test (I5).
         Un numéro qui a déjà un compte répond `409 VALEUR_DEJA_UTILISEE` (champ `telephone`) :
         l'application propose alors de se connecter.
         Au plus 3 inscriptions par heure pour un même numéro, 20 par heure depuis une même adresse :
@@ -800,10 +802,17 @@ components:
         email: { type: [string, 'null'], format: email, maxLength: 254, description: Facultatif. }
     Inscription:
       type: object
-      required: [id, telephone, expireDans, renvoiDans, renvoisRestants]
+      required: [id, telephone, canal, destination, expireDans, renvoiDans, renvoisRestants]
       properties:
         id: { type: string, format: uuid }
         telephone: { $ref: '#/components/schemas/Telephone' }
+        canal:
+          type: string
+          enum: [WHATSAPP, SMS, EMAIL, JOURNAL]
+          description: |
+            Par où le code est parti (questions-ouvertes I4, I5). `JOURNAL` : aucun canal branché,
+            le code est dans le journal du serveur (essais seulement).
+        destination: { type: string, description: "Destination masquée, à afficher : « +221 77 ••• •• 15 », « k•••@gmail.com »." }
         expireDans: { type: integer, description: Secondes avant l'expiration du code (600 à l'envoi). }
         renvoiDans: { type: integer, description: Secondes avant de pouvoir demander un nouveau code (60 à l'envoi). }
         renvoisRestants: { type: integer, minimum: 0, maximum: 3 }
