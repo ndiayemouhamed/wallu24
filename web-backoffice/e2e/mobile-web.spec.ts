@@ -45,4 +45,15 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await page.getByTestId('sinscrire').click();
   await expect(page.getByRole('heading', { name: 'Code reçu' })).toBeVisible();
   await expect(page.getByTestId('destination')).toContainText('+221 77');
+
+  // Mode démonstration (CI) : le code est affiché ; code secret tapé deux fois ; retour aux offres, connecté.
+  await page.getByTestId('remplir-demo').click();
+  await expect(page.getByTestId('titre-code-secret')).toHaveText('Choisissez votre code secret');
+  for (const fois of [1, 2]) {
+    for (const c of '482915') await page.getByTestId(`touche-${c}`).click();
+    if (fois === 1) await expect(page.getByTestId('titre-code-secret')).toHaveText('Retapez votre code secret');
+  }
+  await expect(page.getByRole('heading', { name: 'Les prix des assureurs' })).toBeVisible();
+  await page.locator('[data-testid^="offre-"]').first().getByRole('button', { name: /^Choisir/ }).click();
+  await expect(page.getByText('Votre devis')).toBeVisible();
 });

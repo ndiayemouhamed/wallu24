@@ -7,7 +7,8 @@ package sn.walloo.common.api;
  */
 public interface EnvoiCode {
 
-    enum Canal { JOURNAL, EMAIL, SMS, WHATSAPP }
+    /** {@code DEMO} : aucun envoi, le code est renvoyé dans la réponse (essais seulement, I6). */
+    enum Canal { JOURNAL, EMAIL, SMS, WHATSAPP, DEMO }
 
     /** Où le code est parti : affiché au client, destination masquée (« k•••@gmail.com »). */
     record Envoi(Canal canal, String destination) {}

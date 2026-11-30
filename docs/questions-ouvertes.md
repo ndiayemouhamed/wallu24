@@ -110,6 +110,7 @@ Règle : quand une règle est ambiguë ou « à définir » dans la spec, on ret
 | I3 | Code secret. | **6 chiffres** (A1), refusé s'il est trop simple : six chiffres identiques ou suite croissante ou décroissante (`123456`, `987654`). À choisir dans les 10 minutes qui suivent la vérification. | Maquette V3 (Code secret) | à confirmer |
 | I4 | Canal des codes en production. | **WhatsApp d'abord** (modèle « Authentication » de Meta, bouton « Copier le code »), **SMS en secours** (pas de WhatsApp, pas de données mobiles, ou à la demande du client). Comptes à ouvrir : Meta Business vérifié avec un numéro dédié, fournisseur SMS. Sans canal configuré, le code est écrit dans le journal du serveur. | — | décidé (30/11/2026) |
 | I5 | Codes pendant les essais, avant WhatsApp et SMS. | **Par e-mail, via Gmail** (`WALLOO_CODES_CANAL=email`) : à l'adresse du client s'il l'a donnée, sinon à une **boîte de test** de l'équipe. L'écran affiche où le code est parti. Ne prouve pas la possession du téléphone : **à ne pas garder pour l'ouverture au public**. | — | décidé (30/11/2026) |
+| I6 | Essayer l'inscription avant d'avoir configuré l'e-mail. | **Mode démonstration** (`WALLOO_CODES_CANAL=demo`) : rien n'est envoyé, le code est renvoyé par l'API (`codeDemo`) et affiché à l'écran avec un bouton « Remplir ». N'importe qui peut créer un compte avec n'importe quel numéro : **essais seulement**, le serveur l'écrit dans son journal au démarrage. | — | décidé (30/11/2026) |
 
 ## Souscription et paiement (lot 2)
 

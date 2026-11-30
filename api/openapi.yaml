@@ -1211,14 +1211,19 @@ components:
         telephone: { $ref: '#/components/schemas/Telephone' }
         canal:
           type: string
-          enum: [WHATSAPP, SMS, EMAIL, JOURNAL]
+          enum: [WHATSAPP, SMS, EMAIL, JOURNAL, DEMO]
           description: |
-            Par où le code est parti (questions-ouvertes I4, I5). `JOURNAL` : aucun canal branché,
-            le code est dans le journal du serveur (essais seulement).
+            Par où le code est parti (questions-ouvertes I4 à I6). `JOURNAL` : aucun canal branché,
+            le code est dans le journal du serveur. `DEMO` : rien n'est envoyé, le code est dans
+            `codeDemo` (essais seulement).
         destination: { type: string, description: "Destination masquée, à afficher : « +221 77 ••• •• 15 », « k•••@gmail.com »." }
         expireDans: { type: integer, description: Secondes avant l'expiration du code (600 à l'envoi). }
         renvoiDans: { type: integer, description: Secondes avant de pouvoir demander un nouveau code (60 à l'envoi). }
         renvoisRestants: { type: integer, minimum: 0, maximum: 3 }
+        codeDemo:
+          type: string
+          pattern: '^[0-9]{6}$'
+          description: Présent seulement quand `canal` vaut `DEMO` (essais, I6) ; jamais à l'ouverture au public.
     CodeSmsRequete:
       type: object
       required: [code]

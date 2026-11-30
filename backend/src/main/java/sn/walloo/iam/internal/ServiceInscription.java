@@ -85,7 +85,7 @@ class ServiceInscription {
         var envoi = envoiCode.envoyer(requete.telephone(), requete.email(), code);
         journal.enregistrer(EvenementAudit.succes(ACTION_DEBUT).surCible("inscription", id.toString()).depuis(ip, null)
                 .avecDetails(Map.of("canal", envoi.canal().name())));
-        return reponse(id, requete.telephone(), envoi, maintenant.plus(VALIDITE_CODE), maintenant, RENVOIS, maintenant);
+        return reponse(id, requete.telephone(), envoi, code, maintenant.plus(VALIDITE_CODE), maintenant, RENVOIS, maintenant);
     }
 
     @Transactional
@@ -107,7 +107,7 @@ class ServiceInscription {
         var expire = maintenant.plus(VALIDITE_CODE);
         inscriptions.nouveauCode(id, empreinte(id, code), expire, ESSAIS, e.renvoisRestants() - 1, maintenant);
         var envoi = envoiCode.envoyer(e.telephone(), e.email(), code);
-        return reponse(id, e.telephone(), envoi, expire, maintenant, e.renvoisRestants() - 1, maintenant);
+        return reponse(id, e.telephone(), envoi, code, expire, maintenant, e.renvoisRestants() - 1, maintenant);
     }
 
     @Transactional(noRollbackFor = ErreurMetier.class)
@@ -187,12 +187,14 @@ class ServiceInscription {
         return String.format("%06d", aleatoire.nextInt(1_000_000));
     }
 
-    private static Inscription reponse(UUID id, String telephone, EnvoiCode.Envoi envoi, Instant expire,
+    /** Le code n'est rendu qu'en mode démonstration (I6). */
+    private static Inscription reponse(UUID id, String telephone, EnvoiCode.Envoi envoi, String code, Instant expire,
                                        Instant dernierEnvoi, int renvois, Instant maintenant) {
         var renvoi = dernierEnvoi.plus(DELAI_RENVOI);
         return new Inscription(id, telephone, envoi.canal().name(), envoi.destination(),
                 Math.max(0, Duration.between(maintenant, expire).toSeconds()),
-                Math.max(0, Duration.between(maintenant, renvoi).toSeconds()), renvois);
+                Math.max(0, Duration.between(maintenant, renvoi).toSeconds()), renvois,
+                envoi.canal() == EnvoiCode.Canal.DEMO ? code : null);
     }
 
     static String empreinte(UUID id, String code) {

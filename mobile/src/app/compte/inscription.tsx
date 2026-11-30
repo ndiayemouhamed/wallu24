@@ -71,7 +71,7 @@ export default function Inscription() {
     setEnvoi(false);
     if (r.ok) {
       const i = r.donnees;
-      router.push({ pathname: '/compte/code', params: { id: i.id, canal: i.canal, destination: i.destination, renvoi: String(i.renvoiDans), suite: suite ?? '/' } });
+      router.push({ pathname: '/compte/code', params: { id: i.id, canal: i.canal, destination: i.destination, renvoi: String(i.renvoiDans), demo: i.codeDemo ?? '', suite: suite ?? '/' } });
       return;
     }
     const p = r.panne;

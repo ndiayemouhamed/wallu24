@@ -81,6 +81,7 @@ class InscriptionIT {
         assertThat(inscription.get("renvoiDans").asLong()).isBetween(50L, 60L);
         assertThat(inscription.get("renvoisRestants").asInt()).isEqualTo(3);
         assertThat(inscription.get("canal").asString()).isEqualTo("SMS");
+        assertThat(inscription.has("codeDemo")).isFalse();
         assertThat(inscription.get("destination").asString()).startsWith("+221 7").contains("•••");
 
         var avantVerification = post("/inscriptions/" + id + "/finalisation", "{\"pin\":\"482915\"}");
