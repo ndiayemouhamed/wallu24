@@ -1,6 +1,6 @@
 # Plan du lot 2 : souscription, paiement et commission du réseau
 
-Statut : **proposé le 30/11/2026**, à valider. Décisions métier : voir `questions-ouvertes.md`, section « Souscription et paiement » (P1 à P16). Écrans de référence : **mobile = Figma « Walloo24_Web-Mobile_app (Copy) », version V1** (simulation, offre, inscription, panier, pièces, paiement) ; **back office** = canevas « Walloo24 — Nouveau back office », rangée « Lot 2 ».
+Statut : **proposé le 30/11/2026**, à valider. Décisions métier : voir `questions-ouvertes.md`, section « Souscription et paiement » (P1 à P18). Écrans de référence : **mobile = Figma « Walloo24_Web-Mobile_app (Copy) », version V1** (simulation, offre, inscription, panier, pièces, paiement) ; **back office** = canevas « Walloo24 — Nouveau back office », rangée « Lot 2 ».
 
 ## 1. Objectif
 Depuis le résultat d'une simulation, un client (ou un vendeur pour son client) choisit une offre, la paie par Wave, Orange Money, Free Money ou Mastercard, et reçoit aussitôt un contrat actif et son attestation. Le réseau qui a vendu reçoit sa commission sur son compte de crédit. Le back office suit les contrats et les commissions.
@@ -72,6 +72,8 @@ Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEV
 | L2-T12 | Attestation vérifiable : QR code et page publique (P15) | La page n'affiche aucune donnée personnelle ; un code inconnu répond « attestation introuvable » |
 | L2-T13 | Conservation des pièces : suppression automatique à la fin du contrat + 5 ans (P13) | Tâche planifiée testée avec une horloge injectée |
 | L2-T14 | Codes promo : création par l'assureur, application au panier, déduction du montant reversé à l'assureur (P9) | Un code expiré ou épuisé est refusé ; un seul code par contrat ; taxes et commission inchangées |
+| L2-T15 | Tiers payeur : lien de paiement envoyé par SMS à un proche (P17) | Le lien expire avec le devis ; le contrat reste au nom du client |
+| L2-T16 | Mes simulations : devis enregistrés 15 jours, prix recalculé après 30 minutes (P18) | Un devis de 16 jours n'apparaît plus ; un devis ancien affiche le nouveau prix avant paiement |
 
 L2-T9 dépend des comptes marchands (§2) ; toutes les autres tâches avancent avec le simulateur.
 
