@@ -76,7 +76,7 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await page.getByTestId('continuer').click();
   await page.getByTestId('moyen-WAVE').click();
   await expect(page.getByTestId('numero-paiement')).toHaveValue(/^77 /);
-  await page.getByTestId('payer').click();
+  await page.getByTestId('confirmer-paiement').click();
   await expect(page.getByText('Validez dans Wave')).toBeVisible();
   await page.getByTestId('simuler-accepter').click();
   await expect(page.getByRole('heading', { name: 'Vous êtes assuré' })).toBeVisible({ timeout: 20_000 });

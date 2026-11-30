@@ -103,7 +103,7 @@ export default function PaiementDevis() {
         {erreur && <MessageErreur>{erreur}</MessageErreur>}
       </ScrollView>
       <Pied>
-        <BoutonPrincipal testID="payer" libelle={envoi ? 'Un instant…' : `Payer ${formaterMontant(devis.totalAPayer)} F`} icone="coche" desactive={!pret || envoi} surAppui={payer} />
+        <BoutonPrincipal testID="confirmer-paiement" libelle={envoi ? 'Un instant…' : `Payer ${formaterMontant(devis.totalAPayer)} F`} icone="coche" desactive={!pret || envoi} surAppui={payer} />
       </Pied>
     </View>
   );
