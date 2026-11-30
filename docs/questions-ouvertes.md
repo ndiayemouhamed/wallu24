@@ -149,6 +149,7 @@ Voir `PLAN-lot2.md`.
 | P29 | Paiement tant que les comptes marchands ne sont pas ouverts (§2 du plan). | **Simulateur de prestataire** : le paiement passe par le même chemin qu'un vrai (notification signée HMAC, idempotence), et l'application affiche en démonstration deux boutons « Paiement accepté » / « Paiement refusé ». Les vrais prestataires arrivent avec L2-T9, derrière un drapeau par prestataire. | Plan lot 2 §2 | à confirmer |
 | P30 | Panier de plusieurs devis (plan §3). | **Premier jalon : un devis = un paiement.** Le panier à plusieurs devis (plusieurs branches) viendra quand une deuxième branche sera ouverte ; l'écran « Panier » du mobile montre le devis, le code vendeur et le total. | Plan lot 2 §3 | à confirmer |
 | P31 | Pièces justificatives : formats et taille. | **JPEG, PNG ou PDF, 5 Mo au plus** par pièce (photo de téléphone d'entrée de gamme comprise). Le mobile réduit la photo avant l'envoi. | P12 | à confirmer |
+| P32 | Délai pour valider un paiement (Wave, Orange Money, Free Money, carte). | **15 minutes** après le lancement ; passé ce délai, le paiement s'affiche « expiré » et le client peut en relancer un (même contrat, nouveau paiement). Une confirmation arrivée plus tard active quand même le contrat (P7). | P7 | à confirmer |
 
 ## Hors périmètre de ce lot (rappel)
 

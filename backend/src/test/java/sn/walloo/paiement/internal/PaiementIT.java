@@ -1,0 +1,216 @@
+package sn.walloo.paiement.internal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import sn.walloo.support.PostgresTestcontainer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Critères de sortie L2-T4 et L2-T6, de bout en bout avec le simulateur : pièces exigées, paiement
+ * idempotent, notification signée, contrat actif, notification rejouée sans effet, échec puis
+ * nouvel essai, second paiement remboursé (P7).
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "walloo.securite.administrateur-initial.login=admin.initial",
+        "walloo.securite.administrateur-initial.mot-de-passe=Mot-de-passe-initial-1",
+        "walloo.paiement.secret-simulateur=secret-de-test-des-notifications"})
+@Import(PostgresTestcontainer.class)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class PaiementIT {
+
+    private static final String PIN = "482915";
+    private static final byte[] SECRET = "secret-de-test-des-notifications".getBytes(StandardCharsets.UTF_8);
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};
+
+    @Value("${local.server.port}") int port;
+    @Autowired JdbcClient jdbc;
+    @Autowired PasswordEncoder encodeur;
+    @Autowired JsonMapper json;
+
+    private final HttpClient http = HttpClient.newHttpClient();
+    private final LocalDate demain = LocalDate.now(ZoneId.of("Africa/Dakar")).plusDays(1);
+    private String client;
+    private String autreClient;
+
+    @BeforeAll
+    void preparer() throws Exception {
+        client = connecterClient();
+        autreClient = connecterClient();
+    }
+
+    @Test
+    void paiementAccepteActiveLeContratUneSeuleFois() throws Exception {
+        var devis = devisAvecPieces();
+        var chemin = "/souscriptions/devis/" + devis + "/paiements";
+
+        var lance = payer(chemin, "cle-" + UUID.randomUUID(), "WAVE");
+        assertThat(lance.statusCode()).isEqualTo(201);
+        var p = lire(lance);
+        assertThat(p.get("statut").asString()).isEqualTo("EN_ATTENTE_CONFIRMATION");
+        assertThat(p.get("simulateur").asBoolean()).isTrue();
+        assertThat(p.get("contratId").isNull()).isTrue();
+        var id = p.get("id").asString();
+
+        var cle = "cle-double-" + UUID.randomUUID();
+        var premier = lire(payer(chemin, cle, "ORANGE_MONEY"));
+        var doubleAppui = payer(chemin, cle, "ORANGE_MONEY");
+        assertThat(doubleAppui.statusCode()).isEqualTo(200);
+        assertThat(lire(doubleAppui).get("id").asString()).isEqualTo(premier.get("id").asString());
+
+        assertThat(envoyer("POST", "/simulateur/paiements/" + id + "/accepter", client, null).statusCode()).isEqualTo(204);
+        var confirme = lire(envoyer("GET", "/paiements/" + id, client, null));
+        assertThat(confirme.get("statut").asString()).isEqualTo("CONFIRME");
+        assertThat(confirme.get("confirmeLe").isNull()).isFalse();
+        var contrat = confirme.get("contratId").asString();
+        assertThat(lire(envoyer("GET", "/souscriptions/devis/" + devis, client, null)).get("statut").asString()).isEqualTo("PAYE");
+        assertThat(jdbc.sql("SELECT statut || ' ' || numero FROM souscription.contrat WHERE id = :id")
+                .param("id", UUID.fromString(contrat)).query(String.class).single()).matches("^ACTIF W24-AUTO-\\d{4}-\\d{6}$");
+
+        // Notification rejouée : rien ne change.
+        var corps = jdbc.sql("SELECT corps FROM paiement.notification WHERE paiement_id = :p").param("p", UUID.fromString(id))
+                .query(String.class).list().getFirst().getBytes(StandardCharsets.UTF_8);
+        assertThat(notifier("WAVE", corps, ServicePaiement.hmac(SECRET, corps)).statusCode()).isEqualTo(204);
+        assertThat(jdbc.sql("SELECT count(*) FROM paiement.paiement WHERE devis_id = :d AND statut = 'CONFIRME'")
+                .param("d", UUID.fromString(devis)).query(Long.class).single()).isEqualTo(1);
+
+        // Le second paiement, lancé avant la confirmation, est à rembourser (P7).
+        assertThat(envoyer("POST", "/simulateur/paiements/" + premier.get("id").asString() + "/accepter", client, null).statusCode()).isEqualTo(204);
+        assertThat(lire(envoyer("GET", "/paiements/" + premier.get("id").asString(), client, null)).get("statut").asString()).isEqualTo("REMBOURSE");
+
+        var encore = payer(chemin, "cle-" + UUID.randomUUID(), "WAVE");
+        assertThat(encore.statusCode()).isEqualTo(409);
+        assertThat(lire(encore).get("code").asString()).isEqualTo("PAIEMENT_DEJA_CONFIRME");
+    }
+
+    @Test
+    void paiementRefusePuisNouvelEssaiSurLeMemeContrat() throws Exception {
+        var devis = devisAvecPieces();
+        var chemin = "/souscriptions/devis/" + devis + "/paiements";
+        var premier = lire(payer(chemin, "cle-" + UUID.randomUUID(), "FREE_MONEY")).get("id").asString();
+        assertThat(envoyer("POST", "/simulateur/paiements/" + premier + "/refuser", client, null).statusCode()).isEqualTo(204);
+        assertThat(lire(envoyer("GET", "/paiements/" + premier, client, null)).get("statut").asString()).isEqualTo("ECHOUE");
+        assertThat(lire(envoyer("GET", "/souscriptions/devis/" + devis, client, null)).get("statut").asString()).isEqualTo("VALIDE");
+
+        var second = payer(chemin, "cle-" + UUID.randomUUID(), "CARTE");
+        assertThat(second.statusCode()).isEqualTo(201);
+        assertThat(jdbc.sql("SELECT count(DISTINCT contrat_id) FROM paiement.paiement WHERE devis_id = :d")
+                .param("d", UUID.fromString(devis)).query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void piecesExigeesAvantDePayer() throws Exception {
+        var devis = devis();
+        var r = payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "WAVE");
+        assertThat(r.statusCode()).isEqualTo(422);
+        assertThat(lire(r).get("code").asString()).isEqualTo("PIECE_MANQUANTE");
+        assertThat(lire(r).get("erreurs").size()).isEqualTo(4);
+        assertThat(envoyer("POST", "/souscriptions/devis/" + devis + "/paiements", client, Map.of("moyen", "WAVE")).statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void notificationsSigneesEtControlees() throws Exception {
+        var devis = devisAvecPieces();
+        var id = lire(payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "WAVE")).get("id").asString();
+        var corps = json.writeValueAsBytes(Map.of("reference", "REF-" + UUID.randomUUID(), "paiementId", id, "statut", "CONFIRME", "montant", 1));
+
+        var fausse = notifier("WAVE", corps, "0".repeat(64));
+        assertThat(fausse.statusCode()).isEqualTo(401);
+        assertThat(lire(fausse).get("code").asString()).isEqualTo("SIGNATURE_INVALIDE");
+        assertThat(notifier("WAVE", corps, ServicePaiement.hmac(SECRET, corps)).statusCode()).isEqualTo(400); // mauvais montant
+        assertThat(lire(envoyer("GET", "/paiements/" + id, client, null)).get("statut").asString()).isEqualTo("EN_ATTENTE_CONFIRMATION");
+
+        assertThat(envoyer("GET", "/paiements/" + id, autreClient, null).statusCode()).isEqualTo(404);
+        assertThat(envoyer("POST", "/simulateur/paiements/" + id + "/accepter", autreClient, null).statusCode()).isEqualTo(404);
+        assertThat(lire(envoyer("GET", "/moyens-paiement", null, null)).size()).isEqualTo(4);
+    }
+
+    // ---------- Outils ----------
+
+    private String devis() throws Exception {
+        var v = new HashMap<String, Object>();
+        v.put("categorie", 1);
+        v.put("energie", "DIESEL");
+        v.put("puissanceFiscaleCv", 7);
+        v.put("remorque", false);
+        v.put("nombrePlaces", 5);
+        v.put("valeurNeuve", 8_000_000);
+        v.put("valeurDeclaree", 5_000_000);
+        v.put("immatriculation", "DK-" + Long.toString(ThreadLocalRandom.current().nextLong(1L << 40), 36).toUpperCase());
+        v.put("annee", 2018);
+        var r = envoyer("POST", "/souscriptions/devis", client, Map.of("vehicule", v, "garanties", List.of("RC"),
+                "dureeMois", 6, "dateDebut", demain.toString(), "compagnie", "AXA"));
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(201);
+        return lire(r).get("id").asString();
+    }
+
+    private String devisAvecPieces() throws Exception {
+        var devis = devis();
+        for (var type : List.of("CARTE_GRISE_RECTO", "CARTE_GRISE_VERSO", "PIECE_IDENTITE_RECTO", "PIECE_IDENTITE_VERSO")) {
+            var r = http.send(HttpRequest.newBuilder(uri("/souscriptions/devis/" + devis + "/pieces/" + type))
+                    .header("Content-Type", "image/jpeg").header("Authorization", "Bearer " + client)
+                    .PUT(HttpRequest.BodyPublishers.ofByteArray(JPEG)).build(), HttpResponse.BodyHandlers.ofString());
+            assertThat(r.statusCode()).isEqualTo(204);
+        }
+        return devis;
+    }
+
+    private HttpResponse<String> payer(String chemin, String cle, String moyen) throws Exception {
+        return http.send(HttpRequest.newBuilder(uri(chemin)).header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + client).header("Idempotency-Key", cle)
+                .POST(HttpRequest.BodyPublishers.ofString("{\"moyen\":\"" + moyen + "\"}")).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> notifier(String prestataire, byte[] corps, String signature) throws Exception {
+        return http.send(HttpRequest.newBuilder(uri("/paiements/notifications/" + prestataire)).header("Content-Type", "application/json")
+                .header("X-Walloo-Signature", signature).POST(HttpRequest.BodyPublishers.ofByteArray(corps)).build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    private String connecterClient() throws Exception {
+        var telephone = "+2217" + (10_000_000 + ThreadLocalRandom.current().nextInt(89_999_999));
+        var id = jdbc.sql("INSERT INTO iam.account (telephone, pin_hash) VALUES (:t, :h) RETURNING id")
+                .param("t", telephone).param("h", encodeur.encode(PIN)).query(UUID.class).single();
+        jdbc.sql("INSERT INTO iam.account_profile (account_id, profile_code) VALUES (:a, 'CLIENT')").param("a", id).update();
+        var r = envoyer("POST", "/auth/login", null, Map.of("type", "TELEPHONE_PIN", "telephone", telephone, "pin", PIN));
+        return lire(r).get("accessToken").asString();
+    }
+
+    private HttpResponse<String> envoyer(String methode, String chemin, String jeton, Object corps) throws Exception {
+        var b = HttpRequest.newBuilder(uri(chemin)).header("Content-Type", "application/json")
+                .method(methode, corps == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(corps)));
+        if (jeton != null) {
+            b.header("Authorization", "Bearer " + jeton);
+        }
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private URI uri(String chemin) {
+        return URI.create("http://localhost:" + port + chemin);
+    }
+
+    private JsonNode lire(HttpResponse<String> r) {
+        return json.readTree(r.body());
+    }
+}
