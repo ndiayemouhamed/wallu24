@@ -1,0 +1,95 @@
+package sn.walloo.pricing.internal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import sn.walloo.pricing.api.BaremesRc;
+import sn.walloo.pricing.api.Energie;
+import sn.walloo.pricing.api.MoteurTarification;
+import sn.walloo.pricing.api.MoteurTarification.Ligne;
+import sn.walloo.pricing.api.MoteurTarification.Statut;
+import sn.walloo.pricing.api.MoteurTarification.Vehicule;
+import sn.walloo.support.PostgresTestcontainer;
+
+/** Critère de sortie T9 : RC par barème + garanties par règle + prorata + frais de la compagnie. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "walloo.securite.administrateur-initial.login=admin.initial",
+        "walloo.securite.administrateur-initial.mot-de-passe=Mot-de-passe-initial-1"})
+@Import(PostgresTestcontainer.class)
+class MoteurTarificationIT {
+
+    private static final Vehicule VEHICULE = new Vehicule("CAT1", Energie.ESSENCE, 8, false, 9_000_000, 6_000_000);
+
+    @Autowired MoteurTarification moteur;
+    @Autowired BaremesRc baremes;
+    @Autowired JdbcClient jdbc;
+
+    @AfterEach
+    void nettoyer() {
+        jdbc.sql("DELETE FROM pricing.frais_compagnie WHERE compagnie = 'TEST'").update();
+    }
+
+    @Test
+    void offreAnnuelleSansFrais() {
+        var rc = baremes.primeAnnuelle("AXA", "CAT1", Energie.ESSENCE, 8, false).getAsInt();
+
+        var r = moteur.calculer("AXA", VEHICULE, List.of("RC", "VOL", "INC", "BDG", "ASR", "PJ"), 12);
+
+        assertThat(r.lignes()).containsExactly(
+                new Ligne("RC", Statut.CALCULEE, (long) rc),
+                new Ligne("VOL", Statut.CALCULEE, 12_600L),     // 0,21 % de 6 M
+                new Ligne("INC", Statut.CALCULEE, 22_200L),     // 0,37 % de 6 M
+                new Ligne("BDG", Statut.CALCULEE, 15_000L),     // 8 CV
+                new Ligne("ASR", Statut.CALCULEE, 30_000L),     // 3 % de 1 M (plafond)
+                new Ligne("PJ", Statut.CALCULEE, 4_800L));
+        assertThat(r.totalGaranties()).isEqualTo(rc + 12_600 + 22_200 + 15_000 + 30_000 + 4_800);
+        assertThat(r.frais()).isEmpty();
+        assertThat(r.total()).isEqualTo(r.totalGaranties());
+    }
+
+    @Test
+    void prorataSurSixMois() {
+        var annuel = moteur.calculer("AXA", VEHICULE, List.of("RC", "VOL"), 12);
+        var semestre = moteur.calculer("AXA", VEHICULE, List.of("RC", "VOL"), 6);
+
+        assertThat(semestre.lignes().get(1).montant()).isEqualTo(6_300L);
+        assertThat(semestre.lignes().get(0).montant()).isEqualTo(Math.round(annuel.lignes().get(0).montant() / 2.0));
+    }
+
+    @Test
+    void sansBaremeNiRegleLaLigneEstNonDisponible() {
+        var r = moteur.calculer("ALLIANZ", VEHICULE, List.of("RC", "VOL"), 12);
+        assertThat(r.lignes().get(0)).isEqualTo(new Ligne("RC", Statut.NON_DISPONIBLE, null));
+        assertThat(r.lignes().get(1).statut()).isEqualTo(Statut.CALCULEE);
+
+        var cat5 = moteur.calculer("AXA", new Vehicule("CAT5", Energie.ESSENCE, 1, false, 500_000, 400_000),
+                List.of("VOL", "PJ"), 12);
+        assertThat(cat5.lignes()).extracting(Ligne::statut).containsExactly(Statut.NON_DISPONIBLE, Statut.CALCULEE);
+        assertThat(cat5.totalGaranties()).isEqualTo(6_000);
+    }
+
+    @Test
+    void fraisParametresPourLaCompagnie() {
+        jdbc.sql("""
+                INSERT INTO pricing.frais_compagnie (compagnie, ordre, code, libelle, type, taux_pourcent, base, montant) VALUES
+                ('TEST', 1, 'COUT_ACTE', 'Coût d''acte', 'MONTANT', NULL, NULL, 15000),
+                ('TEST', 2, 'TAXE', 'Taxes d''enregistrement', 'TAUX', 10, 'CUMUL', NULL),
+                ('TEST', 3, 'FGA', 'Fonds de garantie automobile', 'TAUX', 2.5, 'RC', NULL)
+                """).update();
+
+        var r = moteur.calculer("TEST", VEHICULE, List.of("VOL", "PJ"), 12);
+
+        // RC non disponible (pas de barème TEST) : FGA sur une RC nulle = 0.
+        assertThat(r.totalGaranties()).isEqualTo(17_400);
+        assertThat(r.frais()).extracting(MoteurTarification.Frais::code).containsExactly("COUT_ACTE", "TAXE", "FGA");
+        assertThat(r.frais()).extracting(MoteurTarification.Frais::montant).containsExactly(15_000L, 3_240L, 0L);
+        assertThat(r.totalFrais()).isEqualTo(18_240);
+        assertThat(r.total()).isEqualTo(35_640);
+    }
+}
