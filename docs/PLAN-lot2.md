@@ -1,6 +1,6 @@
 # Plan du lot 2 : souscription, paiement et commission du réseau
 
-Statut : **proposé le 30/11/2026**, à valider. Décisions métier : voir `questions-ouvertes.md`, section « Souscription et paiement » (P1 à P10). Écrans de référence : **mobile = Figma « Walloo24_Web-Mobile_app (Copy) », version V1** (simulation, offre, inscription, panier, pièces, paiement) ; **back office** = canevas « Walloo24 — Nouveau back office », rangée « Lot 2 ».
+Statut : **proposé le 30/11/2026**, à valider. Décisions métier : voir `questions-ouvertes.md`, section « Souscription et paiement » (P1 à P25). Écrans de référence : **mobile = Figma « Walloo24_Web-Mobile_app (Copy) », version V1** (simulation, offre, inscription, panier, pièces, paiement) ; **back office** = canevas « Walloo24 — Nouveau back office », rangée « Lot 2 ».
 
 ## 1. Objectif
 Depuis le résultat d'une simulation, un client (ou un vendeur pour son client) choisit une offre, la paie par Wave, Orange Money, Free Money ou Mastercard, et reçoit aussitôt un contrat actif et son attestation. Le réseau qui a vendu reçoit sa commission sur son compte de crédit. Le back office suit les contrats et les commissions.
@@ -47,9 +47,15 @@ Tous les montants sont des entiers en FCFA, arrondis `HALF_UP` (règle T6 du lot
 | POST | `/contrats/{id}/annulation` | Annulation, reprise de commission, remboursement |
 | GET | `/commissions?periode=AAAA-MM` | Synthèse par réseau |
 | GET | `/comptes-credit/{id}/mouvements` | Relevé |
+| GET | `/attestations/{code}` | Page publique du QR code : valide ou non, immatriculation, assureur, dates (P15) |
+| GET/PUT | `/produits/{id}/pieces-requises` | Pièces exigées par produit (P12) |
+| PUT | `/paniers/courant/code-vendeur` | Rattache la vente au réseau d'un vendeur (P22) |
+| GET | `/promotions` | Bulles de l'accueil : promotions en cours des assureurs (P25) |
+| PUT | `/paniers/courant/code-promo` | Applique un code promo (un seul par contrat, P9) |
+| GET/POST | `/produits/{id}/codes-promo` | Codes promo d'un produit, créés par l'assureur (P9) |
 | GET/PUT | `/operateurs/{id}/frais-operation` | Taux de frais d'opération |
 
-Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEVIS_EXPIRE`, `VEHICULE_DEJA_ASSURE`, `MOYEN_PAIEMENT_NON_AUTORISE`, `PIECE_MANQUANTE`, `FICHIER_NON_ACCEPTE`, `PAIEMENT_DEJA_CONFIRME`, `OFFRE_INCOMPLETE`.
+Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEVIS_EXPIRE`, `VEHICULE_DEJA_ASSURE`, `MOYEN_PAIEMENT_NON_AUTORISE`, `PIECE_MANQUANTE`, `FICHIER_NON_ACCEPTE`, `CODE_PROMO_INVALIDE`, `PAIEMENT_DEJA_CONFIRME`, `OFFRE_INCOMPLETE`.
 
 ## 7. Ordre des tâches
 | # | Tâche | Critère de sortie |
@@ -64,7 +70,14 @@ Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEV
 | L2-T8 | Annulation et remboursement | Commission reprise, paiement `REMBOURSE`, contrat `ANNULE` |
 | L2-T9 | Adaptateurs Wave, Orange Money, Free Money, Mastercard (derrière un drapeau, par prestataire) | Paiement réel de bout en bout dans l'environnement de test de chaque prestataire |
 | L2-T10 | Mobile, d'après le Figma V1 : offre, inscription dans le parcours, panier, pièces, paiement, confirmation | Parcours de bout en bout avec le simulateur |
-| L2-T11 | Back office : contrats, commissions, paramétrage des frais et des moyens autorisés | Parcours de bout en bout |
+| L2-T11 | Back office : contrats, commissions, paramétrage des frais, des moyens autorisés et des pièces exigées par produit | Parcours de bout en bout |
+| L2-T12 | Attestation vérifiable : QR code et page publique (P15) | La page n'affiche aucune donnée personnelle ; un code inconnu répond « attestation introuvable » |
+| L2-T13 | Conservation des pièces : suppression automatique à la fin du contrat + 5 ans (P13) | Tâche planifiée testée avec une horloge injectée |
+| L2-T14 | Codes promo : création par l'assureur, application au panier, déduction du montant reversé à l'assureur (P9) | Un code expiré ou épuisé est refusé ; un seul code par contrat ; taxes et commission inchangées |
+| L2-T15 | Tiers payeur : lien de paiement envoyé par SMS à un proche (P17) | Le lien expire avec le devis ; le contrat reste au nom du client |
+| L2-T16 | Mes simulations : devis enregistrés 15 jours, prix recalculé après 30 minutes (P18) | Un devis de 16 jours n'apparaît plus ; un devis ancien affiche le nouveau prix avant paiement |
+| L2-T17 | Code vendeur : saisie ou QR avant paiement, rattachement au réseau, commission (P22) | Sans code, aucune commission ; un code inconnu est refusé |
+| L2-T18 | Promotions de l'accueil gérées dans le back office (P25) | Une promotion expirée disparaît de l'accueil |
 
 L2-T9 dépend des comptes marchands (§2) ; toutes les autres tâches avancent avec le simulateur.
 
@@ -80,4 +93,5 @@ L2-T9 dépend des comptes marchands (§2) ; toutes les autres tâches avancent a
 - **Prestataires** : délais d'ouverture des comptes et différences d'API ; d'où l'interface unique et le simulateur.
 
 ## 10. Hors périmètre du lot 2
-Renouvellement, avenants et résiliation à l'initiative du client, sinistres, contrats multi-véhicules, codes promo (P9), paiement par compte de crédit vendeur, dépôt et retrait sur un compte de crédit, rapprochement comptable automatique avec les relevés des prestataires, facturation des compagnies.
+Lot 3 : mode vendeur (P21), déclaration et suivi des sinistres (P20).
+Renouvellement, avenants et résiliation à l'initiative du client, sinistres, contrats multi-véhicules, lecture à voix haute (P14), connexion Google / Apple / LinkedIn (P16), annulation par le client dans l'application (P8), paiement par compte de crédit vendeur, dépôt et retrait sur un compte de crédit, rapprochement comptable automatique avec les relevés des prestataires, facturation des compagnies.
