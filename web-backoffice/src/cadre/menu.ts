@@ -1,0 +1,46 @@
+import type { Moi } from '../api/client';
+import { voitOrganisation } from '../auth/SessionContexte';
+import type { NomIcone } from './icones';
+
+/** Arborescence du menu (docs/specs/Arborescence_menu_sidebar.md, plus « Activité » du lot 2). */
+export type Entree = { id: string; libelle: string; route?: string; visible?: (moi: Moi) => boolean };
+export type Groupe = { id: string; libelle: string; icone: NomIcone; entrees: Entree[] };
+export type Section = { titre: string; groupes: Groupe[] };
+
+export const ARBORESCENCE: Section[] = [
+  { titre: 'Activité', groupes: [
+    { id: 'act', libelle: 'Souscriptions', icone: 'contrat', entrees: [
+      { id: 'contrats', libelle: 'Contrats' }, { id: 'commissions', libelle: 'Commissions des réseaux' } ] } ] },
+  { titre: 'Organisation', groupes: [
+    { id: 'pays', libelle: 'Pays', icone: 'globe', entrees: [{ id: 'pays', libelle: 'Pays' }] } ] },
+  { titre: 'Comptes', groupes: [
+    { id: 'op', libelle: 'Opérateurs', icone: 'batiment', entrees: [
+      { id: 'operateurs', libelle: 'Les opérateurs', route: '/operateurs', visible: voitOrganisation },
+      { id: 'op-users', libelle: 'Les utilisateurs' } ] },
+    { id: 'res', libelle: 'Réseaux', icone: 'reseau', entrees: [
+      { id: 'reseaux', libelle: 'Les réseaux', route: '/reseaux', visible: voitOrganisation },
+      { id: 'res-users', libelle: 'Les utilisateurs' } ] },
+    { id: 'cie', libelle: "Compagnies d'assurance", icone: 'bouclier', entrees: [
+      { id: 'cie', libelle: 'Les compagnies' }, { id: 'cie-users', libelle: 'Les utilisateurs' } ] },
+    { id: 'pre', libelle: 'Prestataires de service', icone: 'mallette', entrees: [
+      { id: 'pre', libelle: 'Les prestataires' }, { id: 'pre-users', libelle: 'Les utilisateurs' } ] },
+    { id: 'cli', libelle: 'Clients', icone: 'personne', entrees: [{ id: 'cli-users', libelle: 'Les utilisateurs' }] } ] },
+  { titre: 'Catalogues', groupes: [
+    { id: 'gen', libelle: 'Génériques', icone: 'calques', entrees: [
+      { id: 'gen-b', libelle: 'Branches' }, { id: 'gen-sb', libelle: 'Sous-branches' }, { id: 'gen-g', libelle: 'Garanties' } ] },
+    { id: 'prod', libelle: 'Produits', icone: 'boite', entrees: [
+      { id: 'prod-b', libelle: 'Branches' }, { id: 'prod-sb', libelle: 'Sous-branches' }, { id: 'prod-g', libelle: 'Garanties' } ] } ] },
+];
+
+/**
+ * Une entrée avec route s'affiche seulement si le compte y a accès ; une entrée sans route
+ * (pas encore livrée) s'affiche « bientôt ». Les groupes vides sont retirés.
+ */
+export function menuPour(moi: Moi): Section[] {
+  return ARBORESCENCE.map((s) => ({
+    ...s,
+    groupes: s.groupes
+      .map((g) => ({ ...g, entrees: g.entrees.filter((e) => !e.route || !e.visible || e.visible(moi)) }))
+      .filter((g) => g.entrees.length > 0),
+  })).filter((s) => s.groupes.length > 0);
+}

@@ -4,12 +4,24 @@ Plateforme de distribution d'assurance. Lot 1 : squelette, IAM, organisation, ca
 
 ## Démarrer en local
 
-Prérequis : Docker avec Compose v2. Pour développer le backend hors Docker : Java 21 et Maven 3.9.
+Prérequis : Docker avec Compose v2. Pour développer hors Docker : Java 21 et Maven 3.9 (backend), Node 22 (back office).
 
 ```bash
 cp .env.example .env          # puis remplacer toutes les valeurs « change-moi »
 docker compose up --build
 curl http://localhost:8080/actuator/health   # {"status":"UP",...}
+```
+
+Back office : http://localhost:8081, avec le compte `WALLOO_ADMIN_LOGIN` / `WALLOO_ADMIN_MOT_DE_PASSE` du `.env`.
+
+### Développer le back office
+
+```bash
+cd web-backoffice
+npm ci
+npm run dev        # http://localhost:5173, /api relayé vers le backend sur :8080
+npm test           # Vitest + Testing Library
+npm run api        # régénère src/api/schema.d.ts après une modification de api/openapi.yaml
 ```
 
 Variables de `.env` :
@@ -62,10 +74,11 @@ mvn verify
 | `backend/` | Spring Boot 4.1, Java 21. Un package par module sous `sn.walloo` : `common`, `iam`, `organisation`, `catalogue`, `pricing`, `simulation` |
 | `backend/src/main/resources/db/migration/` | Migrations Flyway, numérotées globalement : `V<n>__<module>_<objet>.sql` |
 | `docker/postgres/init/` | Création du rôle applicatif au premier démarrage du volume |
-| `docker-compose.yml` | PostgreSQL 16, stockage S3 (logos) et backend. Le back office web arrivera en T11 |
+| `web-backoffice/` | Back office React, TypeScript, Vite. Client API typé, généré depuis `api/openapi.yaml` ; servi par nginx, qui relaie `/api` vers le backend |
+| `docker-compose.yml` | PostgreSQL 16, stockage S3 (logos), backend (:8080) et back office (:8081) |
 | `api/openapi.yaml` | Contrat de l'API, écrit avant le code (OpenAPI 3.1) |
 | `api/codes-erreur.md` | Codes d'erreur stables et leur statut HTTP |
-| `.github/workflows/ci.yml` | Build Maven complet, lint du contrat, puis `docker compose up` et contrôle de `/actuator/health` |
+| `.github/workflows/ci.yml` | Build Maven complet, lint du contrat, types, tests et build du back office, puis `docker compose up` et essais de bout en bout (API et back office) |
 | `docs/` | Documents de référence, plan, ADR, questions ouvertes. Les sources ne sont corrigées que sur décision du métier (C1, C4, C5) ; les autres défauts sont corrigés à la lecture et notés dans `questions-ouvertes.md` |
 
 ### Règles de modules
@@ -108,11 +121,13 @@ Toute erreur est un Problem Details (RFC 9457) avec un `code` stable : voir [`ap
 | T4 | Référentiel des droits : 9 profils, 44 rôles, 136 permissions | fusionné (PR #2) |
 | T5 | Authentification : login PIN ou mot de passe, JWT, refresh avec rotation, `/me` | fusionné (PR #3) |
 | T6 | Opérateurs et réseaux, cloisonnement, logos | fusionné (PR #4) |
-| T7 | Catalogue chargé depuis `docs/catalogue`, lecture publique | PR #5 |
-| T8 | Barèmes RC NSIA et AXA, moteur RC | PR #6 |
-| T9 | Garanties hors RC, prorata, frais par compagnie | PR #7 |
-| T10 | `POST /simulations/auto`, limiteur de débit | PR #8 |
-| T13 (données) | Offres de démonstration des 3 compagnies, frais | PR en cours |
-| T11, T12 | Back office, mobile | à faire |
+| T7 | Catalogue chargé depuis `docs/catalogue`, lecture publique | fusionné (PR #5) |
+| T8 | Barèmes RC NSIA et AXA, moteur RC | fusionné (PR #6) |
+| T9 | Garanties hors RC, prorata, frais par compagnie | fusionné (PR #7) |
+| T10 | `POST /simulations/auto`, limiteur de débit | fusionné (PR #8) |
+| T13 (données) | Offres de démonstration des 3 compagnies, frais | fusionné (PR #10) |
+| T11a | Back office : socle, connexion et session, menu selon les droits, nginx et docker compose | PR en cours |
+| T11b | Back office : opérateurs et réseaux, logo, parcours de bout en bout (Playwright) | à faire |
+| T12 | Mobile : simulation Auto sans compte (écrans V3 et cas d'erreur) | à faire |
 
-Chaque PR passe le CI complet : build et tests Maven (unitaires et d'intégration avec Testcontainers), lint du contrat, démarrage `docker compose`.
+Chaque PR passe le CI complet : build et tests Maven (unitaires et d'intégration avec Testcontainers), lint du contrat, types, tests et build du back office, démarrage `docker compose`.
