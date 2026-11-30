@@ -1,0 +1,84 @@
+// Taxes et frais par compagnie (T5). DONNÉES DE DÉMONSTRATION, sur le modèle de
+// Decomposition_prime_AUTO.docx ; les valeurs réelles seront saisies dans le back office.
+// type MONTANT : montant fixe en FCFA ; type TAUX : tauxPourcent appliqué à la base
+// RC (prime RC), GARANTIES (total des garanties) ou CUMUL (garanties + frais précédents).
+[
+	{
+		"compagnie":"AXA",
+		"ordre":1,
+		"code":"COUT_ACTE",
+		"libelle":"Coût d'acte",
+		"type":"MONTANT",
+		"montant":15000
+	},
+	{
+		"compagnie":"AXA",
+		"ordre":2,
+		"code":"TAXE_ENREGISTREMENT",
+		"libelle":"Taxes d'enregistrement",
+		"type":"TAUX",
+		"tauxPourcent":"10",
+		"base":"CUMUL"
+	},
+	{
+		"compagnie":"AXA",
+		"ordre":3,
+		"code":"FGA",
+		"libelle":"Fonds de garantie automobile",
+		"type":"TAUX",
+		"tauxPourcent":"2.5",
+		"base":"RC"
+	},
+	{
+		"compagnie":"NSIA",
+		"ordre":1,
+		"code":"COUT_ACTE",
+		"libelle":"Coût d'acte",
+		"type":"MONTANT",
+		"montant":12000
+	},
+	{
+		"compagnie":"NSIA",
+		"ordre":2,
+		"code":"TAXE_ENREGISTREMENT",
+		"libelle":"Taxes d'enregistrement",
+		"type":"TAUX",
+		"tauxPourcent":"10",
+		"base":"CUMUL"
+	},
+	{
+		"compagnie":"NSIA",
+		"ordre":3,
+		"code":"FGA",
+		"libelle":"Fonds de garantie automobile",
+		"type":"TAUX",
+		"tauxPourcent":"2.5",
+		"base":"RC"
+	},
+	{
+		"compagnie":"ALLIANZ",
+		"ordre":1,
+		"code":"COUT_ACTE",
+		"libelle":"Coût d'acte",
+		"type":"MONTANT",
+		"montant":10000
+	},
+	{
+		"compagnie":"ALLIANZ",
+		"ordre":2,
+		"code":"TAXE_ENREGISTREMENT",
+		"libelle":"Taxes d'enregistrement",
+		"type":"TAUX",
+		"tauxPourcent":"10",
+		"base":"CUMUL"
+	},
+	{
+		"compagnie":"ALLIANZ",
+		"ordre":3,
+		"code":"FGA",
+		"libelle":"Fonds de garantie automobile",
+		"type":"TAUX",
+		"tauxPourcent":"2.5",
+		"base":"RC"
+	}
+]

@@ -23,6 +23,8 @@ Variables de `.env` :
 
 Au démarrage, l'application charge les référentiels de `docs/` (droits, catalogue, barèmes RC, règles des garanties) après les avoir contrôlés ; une incohérence empêche le démarrage.
 
+Les offres des compagnies (garanties accordées, barèmes RC, règles des garanties, taxes et frais) sont des **données fictives de démonstration** : AXA, NSIA et ALLIANZ accordent les 6 garanties Auto, avec des frais calqués sur `Decomposition_prime_AUTO.docx`. Les assureurs saisiront les leurs dans le back office.
+
 ### Essayer l'API
 
 ```bash
@@ -110,6 +112,7 @@ Toute erreur est un Problem Details (RFC 9457) avec un `code` stable : voir [`ap
 | T8 | Barèmes RC NSIA et AXA, moteur RC | PR #6 |
 | T9 | Garanties hors RC, prorata, frais par compagnie | PR #7 |
 | T10 | `POST /simulations/auto`, limiteur de débit | PR #8 |
-| T11 à T13 | Back office, mobile, données de démonstration | à faire |
+| T13 (données) | Offres de démonstration des 3 compagnies, frais | PR en cours |
+| T11, T12 | Back office, mobile | à faire |
 
 Chaque PR passe le CI complet : build et tests Maven (unitaires et d'intégration avec Testcontainers), lint du contrat, démarrage `docker compose`.
