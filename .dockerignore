@@ -1,0 +1,6 @@
+# Contexte de build du backend = racine du dépôt. Liste blanche : seuls les fichiers
+# nécessaires au build sont envoyés au démon Docker.
+*
+!backend/pom.xml
+!backend/src
+!docs/rbac

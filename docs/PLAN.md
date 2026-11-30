@@ -63,12 +63,12 @@ Tous les droits sont vérifiés dans le module concerné, pas seulement à l'ent
 | T1 | Squelette : Maven, Spring Boot, Modulith, Flyway, Docker Compose, CI | `docker compose up` démarre ; `/actuator/health` répond ; CI verte |
 | T2 | Contrat `api/openapi.yaml` + erreurs RFC 9457 | Fichier validé ; codes d'erreur listés |
 | T3 | `common` : chargeur JSONC, horloge injectable, audit append-only | Tests unitaires |
-| T4 | IAM : seed des 9 profils, 42 rôles, 135 permissions ; test d'intégrité | Le test détecte `ANALYSE_ClIENT` avant correction |
+| T4 | IAM : seed des 9 profils, 44 rôles, 136 permissions (sources de `docs/rbac/` + corrections R2, R5 à R9, R13) ; test d'intégrité | Le test détecte les défauts des sources (`ANALYSE_ClIENT`, rôle sans profil, permissions orphelines) et valide le seed corrigé |
 | T5 | IAM : login, JWT, refresh avec rotation, verrouillage, `GET /me` | Tests d'intégration (Testcontainers) |
 | T6 | Organisation : opérateurs et réseaux, cloisonnement par opérateur | Un compte de l'opérateur A ne voit rien de l'opérateur B |
 | T7 | Catalogue : seed depuis `docs/catalogue`, lecture | Branche absente si aucun produit actif |
 | T8 | Pricing : barèmes RC NSIA et AXA en base, moteur RC | 1 000 lignes restituées sans écart |
-| T9 | Pricing : garanties du classeur (Vol, Incendie, Bris de glace, Avance sur recours ; Défense et recours absente du catalogue, voir `questions-ouvertes.md` C4) | Tests par méthode |
+| T9 | Pricing : garanties du classeur (Vol, Incendie, Bris de glace, Avance sur recours, Défense et recours = garantie générique `PJ`, voir `questions-ouvertes.md` C4) | Tests par méthode |
 | T10 | Simulation : `POST /simulations/auto` | Réponse avec détail, erreurs `CATEGORIE_NON_SUPPORTEE`, `DATE_DEBUT_INVALIDE`, `GARANTIE_RC_OBLIGATOIRE`, … |
 | T11 | Back office React : login, liste et création opérateurs et réseaux | Parcours de bout en bout |
 | T12 | Mobile Expo : écran de simulation Auto (3 étapes) et résultat | Parcours de bout en bout |

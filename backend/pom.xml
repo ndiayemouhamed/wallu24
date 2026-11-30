@@ -103,6 +103,20 @@
     </dependencies>
 
     <build>
+        <!-- Référentiels de docs/ embarqués dans le jar (lecture seule, R1). Le contexte de build
+             Docker est la racine du dépôt pour que ../docs soit disponible. -->
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>../docs/rbac</directory>
+                <targetPath>referentiel/rbac</targetPath>
+                <includes>
+                    <include>*.json</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

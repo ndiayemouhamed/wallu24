@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * Caractérisation des fichiers de {@code docs/}.
  * Si un fichier source change, ce test échoue : mettre à jour le test et
- * questions-ouvertes.md en même temps (C1 et C5 ont été corrigés dans les sources).
+ * questions-ouvertes.md en même temps (C1, C4 et C5 ont été corrigés dans les sources).
  */
 class DonneesDeReferenceTest {
 
@@ -39,6 +39,18 @@ class DonneesDeReferenceTest {
         // C1 : "actif" était sans valeur ; décision : RV inactive.
         assertThat(garantie(chargeur.lire(DOCS.resolve("catalogue/garanties_generic.json")), "RV")
                 .get("actif").asBoolean()).isFalse();
+    }
+
+    @Test
+    void protectionJuridiqueEstDefenseEtRecoursActive() {
+        // C4 : « Défense et recours » du formulaire de simulation = garantie générique PJ.
+        for (var garanties : java.util.List.of(
+                chargeur.lire(DOCS.resolve("catalogue/garanties_generic.json")),
+                chargeur.lireSections(DOCS.resolve("catalogue/donnees-simulation.json")).get("Garanties Généric"))) {
+            var pj = garantie(garanties, "PJ");
+            assertThat(pj.get("libelle").asString()).isEqualTo("Défense et recours");
+            assertThat(pj.get("actif").asBoolean()).isTrue();
+        }
     }
 
     @Test
