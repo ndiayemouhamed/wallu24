@@ -26,6 +26,7 @@ servers:
 
 tags:
   - name: Authentification
+  - name: Inscription
   - name: Organisation
   - name: Catalogue
   - name: Simulation
@@ -117,6 +118,109 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Moi' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /inscriptions:
+    post:
+      tags: [Inscription]
+      operationId: commencerInscription
+      summary: Commencer l'inscription d'un client
+      description: |
+        Mobile, écran « Nouveau compte » (V3). Enregistre l'identité du client et envoie un code
+        de 6 chiffres par SMS, valable 10 minutes, 5 essais (questions-ouvertes I1).
+        Un numéro qui a déjà un compte répond `409 VALEUR_DEJA_UTILISEE` (champ `telephone`) :
+        l'application propose alors de se connecter.
+        Au plus 3 inscriptions par heure pour un même numéro, 20 par heure depuis une même adresse :
+        au-delà, `429 TROP_DE_REQUETES`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InscriptionRequete' }
+      responses:
+        '201':
+          description: Inscription commencée, code envoyé
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Inscription' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /inscriptions/{id}/renvoi:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Inscription]
+      operationId: renvoyerCodeInscription
+      summary: Renvoyer le code par SMS
+      description: |
+        Nouveau code (l'ancien ne vaut plus), 60 secondes au moins après le précédent envoi,
+        3 renvois au plus. Le délai et les essais repartent à zéro.
+      security: []
+      responses:
+        '200':
+          description: Nouveau code envoyé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Inscription' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /inscriptions/{id}/verification:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Inscription]
+      operationId: verifierCodeInscription
+      summary: Vérifier le code reçu par SMS
+      description: |
+        Code faux : `422 CODE_SMS_INVALIDE` (essais restants dans `detail`). Après 5 codes faux,
+        ou passé 10 minutes : `422 INSCRIPTION_EXPIREE`, l'inscription est à recommencer.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CodeSmsRequete' }
+      responses:
+        '204': { description: Numéro vérifié }
+        '400': { $ref: '#/components/responses/Validation' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /inscriptions/{id}/finalisation:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Inscription]
+      operationId: finaliserInscription
+      summary: Choisir le code secret et ouvrir la session
+      description: |
+        Crée le compte client (profil `CLIENT`), avec le téléphone vérifié et le code secret de
+        6 chiffres (A1), puis ouvre une session comme `/auth/login`. Un code trop simple (6 chiffres
+        identiques, suite croissante ou décroissante) répond `400 VALIDATION_ECHOUEE` (champ `pin`).
+        À faire dans les 10 minutes qui suivent la vérification.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FinalisationRequete' }
+      responses:
+        '201':
+          description: Compte créé, session ouverte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Jetons' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
   /operateurs:
@@ -676,8 +780,44 @@ components:
         - GARANTIE_INCONNUE
         - GARANTIE_RC_OBLIGATOIRE
         - COMPAGNIE_INCONNUE
+        - CODE_SMS_INVALIDE
+        - INSCRIPTION_EXPIREE
+        - INSCRIPTION_NON_VERIFIEE
         - TROP_DE_REQUETES
         - ERREUR_INTERNE
+
+    # ---------- Inscription d'un client ----------
+    InscriptionRequete:
+      type: object
+      description: Écran « Nouveau compte » (V3).
+      required: [type, civilite, nom, prenom, telephone]
+      properties:
+        type: { type: string, enum: [PARTICULIER, PROFESSIONNEL] }
+        civilite: { type: string, enum: [MONSIEUR, MADAME] }
+        nom: { type: string, minLength: 1, maxLength: 80 }
+        prenom: { type: string, minLength: 1, maxLength: 80 }
+        telephone: { $ref: '#/components/schemas/Telephone' }
+        email: { type: [string, 'null'], format: email, maxLength: 254, description: Facultatif. }
+    Inscription:
+      type: object
+      required: [id, telephone, expireDans, renvoiDans, renvoisRestants]
+      properties:
+        id: { type: string, format: uuid }
+        telephone: { $ref: '#/components/schemas/Telephone' }
+        expireDans: { type: integer, description: Secondes avant l'expiration du code (600 à l'envoi). }
+        renvoiDans: { type: integer, description: Secondes avant de pouvoir demander un nouveau code (60 à l'envoi). }
+        renvoisRestants: { type: integer, minimum: 0, maximum: 3 }
+    CodeSmsRequete:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, pattern: '^[0-9]{6}$', writeOnly: true }
+    FinalisationRequete:
+      type: object
+      required: [pin]
+      properties:
+        pin: { type: string, pattern: '^[0-9]{6}$', writeOnly: true, description: Code secret de 6 chiffres. }
+        appareil: { $ref: '#/components/schemas/Appareil' }
 
     # ---------- Authentification ----------
     LoginRequete:
