@@ -112,6 +112,30 @@ jobs:
             -d '{"type":"LOGIN_MOT_DE_PASSE","login":"ci.admin","motDePasse":"Mot-de-passe-CI-42"}' \
             | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
           curl -fsS $BO/api/me -H "Authorization: Bearer $JETON" | grep -q '"ADMIN_PLATEFORME"'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web-backoffice/package-lock.json
+      - name: Parcours de bout en bout du back office (Playwright)
+        working-directory: web-backoffice
+        env:
+          BASE_URL: http://127.0.0.1:8081
+          E2E_LOGIN: ci.admin
+          E2E_MOT_DE_PASSE: Mot-de-passe-CI-42
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - name: Rapport Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            web-backoffice/playwright-report
+            web-backoffice/test-results
+          retention-days: 7
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs backend backoffice

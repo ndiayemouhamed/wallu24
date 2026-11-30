@@ -21,6 +21,7 @@ cd web-backoffice
 npm ci
 npm run dev        # http://localhost:5173, /api relayé vers le backend sur :8080
 npm test           # Vitest + Testing Library
+npm run e2e        # Playwright sur la pile docker compose (BASE_URL, par défaut http://127.0.0.1:8081)
 npm run api        # régénère src/api/schema.d.ts après une modification de api/openapi.yaml
 ```
 
@@ -127,7 +128,7 @@ Toute erreur est un Problem Details (RFC 9457) avec un `code` stable : voir [`ap
 | T10 | `POST /simulations/auto`, limiteur de débit | fusionné (PR #8) |
 | T13 (données) | Offres de démonstration des 3 compagnies, frais | fusionné (PR #10) |
 | T11a | Back office : socle, connexion et session, menu selon les droits, nginx et docker compose | PR en cours |
-| T11b | Back office : opérateurs et réseaux, logo, parcours de bout en bout (Playwright) | à faire |
+| T11b | Back office : opérateurs et réseaux, logo, parcours de bout en bout (Playwright) | PR en cours |
 | T12 | Mobile : simulation Auto sans compte (écrans V3 et cas d'erreur) | à faire |
 
 Chaque PR passe le CI complet : build et tests Maven (unitaires et d'intégration avec Testcontainers), lint du contrat, types, tests et build du back office, démarrage `docker compose`.
