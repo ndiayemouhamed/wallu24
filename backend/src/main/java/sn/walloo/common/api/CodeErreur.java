@@ -31,6 +31,14 @@ public enum CodeErreur {
     CODE_SMS_INVALIDE(422, "Code incorrect"),
     INSCRIPTION_EXPIREE(422, "Inscription expirée"),
     INSCRIPTION_NON_VERIFIEE(422, "Numéro non vérifié"),
+    OFFRE_INCOMPLETE(422, "Offre incomplète"),
+    DEVIS_EXPIRE(422, "Devis expiré"),
+    PIECE_MANQUANTE(422, "Pièce manquante"),
+    MOYEN_PAIEMENT_NON_AUTORISE(422, "Moyen de paiement non autorisé"),
+    CODE_VENDEUR_INVALIDE(422, "Code vendeur invalide"),
+    VEHICULE_DEJA_ASSURE(409, "Véhicule déjà assuré"),
+    PAIEMENT_DEJA_CONFIRME(409, "Paiement déjà confirmé"),
+    SIGNATURE_INVALIDE(401, "Signature invalide"),
     TROP_DE_REQUETES(429, "Trop de requêtes"),
     ERREUR_INTERNE(500, "Erreur interne");
 

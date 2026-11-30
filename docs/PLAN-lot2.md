@@ -58,6 +58,13 @@ Tous les montants sont des entiers en FCFA, arrondis `HALF_UP` (règle T6 du lot
 Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEVIS_EXPIRE`, `VEHICULE_DEJA_ASSURE`, `MOYEN_PAIEMENT_NON_AUTORISE`, `PIECE_MANQUANTE`, `FICHIER_NON_ACCEPTE`, `CODE_PROMO_INVALIDE`, `PAIEMENT_DEJA_CONFIRME`, `OFFRE_INCOMPLETE`.
 
 ## 7. Ordre des tâches
+
+**Jalon A (30/11/2026) : parcours client de bout en bout avec les simulateurs.** Ordre retenu :
+L2-T0 (inscription, livrée : PR #25 et #26), L2-T1 (contrat du reste du parcours), L2-T2,
+L2-T3, L2-T5 (pièces, sans panier multi-devis : P30), L2-T17 (code vendeur = code du réseau : P26),
+L2-T4 (simulateur), L2-T6, L2-T7, puis L2-T10 (mobile). Le reste (back office, annulation, codes
+promo, tiers payeur, QR code, promotions, vrais prestataires) suit au jalon B.
+
 | # | Tâche | Critère de sortie |
 |---|---|---|
 | L2-T0 | Inscription des clients : identité, code SMS, code secret, compte `CLIENT` (I1 à I4) | Parcours complet en test d'intégration ; 5 codes faux terminent l'inscription ; un code secret trop simple est refusé |

@@ -28,6 +28,14 @@ Toute erreur est renvoyée au format RFC 9457 (`application/problem+json`) avec,
 | `CODE_SMS_INVALIDE` | 422 | Code incorrect | Code reçu par SMS faux lors d'une inscription ; le détail donne le nombre d'essais restants |
 | `INSCRIPTION_EXPIREE` | 422 | Inscription expirée | Inscription inconnue, terminée, ou dont le code a expiré (10 minutes) ou a été faux 5 fois : recommencer |
 | `INSCRIPTION_NON_VERIFIEE` | 422 | Numéro non vérifié | Choix du code secret avant d'avoir saisi le bon code reçu par SMS |
+| `OFFRE_INCOMPLETE` | 422 | Offre incomplète | La compagnie choisie n'accorde pas toutes les garanties demandées (S7) : pas de devis |
+| `DEVIS_EXPIRE` | 422 | Devis expiré | Devis de plus de 30 minutes (P6) : refaire le calcul |
+| `PIECE_MANQUANTE` | 422 | Pièce manquante | Paiement demandé alors qu'une pièce exigée n'est pas déposée (P12) ; types manquants dans `erreurs` |
+| `MOYEN_PAIEMENT_NON_AUTORISE` | 422 | Moyen de paiement non autorisé | Moyen non proposé pour cette vente (P3) |
+| `CODE_VENDEUR_INVALIDE` | 422 | Code vendeur invalide | Code vendeur inconnu ou réseau inactif (P22) |
+| `VEHICULE_DEJA_ASSURE` | 409 | Véhicule déjà assuré | Le véhicule a déjà un contrat actif ou programmé sur une période qui chevauche (P5) |
+| `PAIEMENT_DEJA_CONFIRME` | 409 | Paiement déjà confirmé | Le devis est déjà payé : un contrat existe |
+| `SIGNATURE_INVALIDE` | 401 | Signature invalide | Notification de prestataire sans signature HMAC valide |
 | `TROP_DE_REQUETES` | 429 | Trop de requêtes | Limite de débit atteinte ; en-tête `Retry-After` |
 | `ERREUR_INTERNE` | 500 | Erreur interne | Erreur inattendue ; aucun détail technique renvoyé, trace dans les journaux |
 

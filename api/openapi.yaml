@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Walloo24 API
-  version: 0.1.0
-  summary: API du lot 1 (authentification, organisation, catalogue, simulation Auto).
+  version: 0.2.0
+  summary: API des lots 1 et 2 (authentification, organisation, catalogue, simulation Auto, souscription et paiement).
   description: |
     Contrat écrit avant l'implémentation (docs/PLAN.md §6).
 
@@ -26,10 +26,17 @@ servers:
 
 tags:
   - name: Authentification
-  - name: Inscription
   - name: Organisation
   - name: Catalogue
   - name: Simulation
+  - name: Inscription
+    description: Compte client par téléphone et code secret (lot 2).
+  - name: Souscription
+    description: Devis figé, pièces justificatives, code vendeur (lot 2).
+  - name: Paiement
+    description: Paiement mobile ou carte, notifications des prestataires (lot 2).
+  - name: Contrats
+    description: Contrats et attestations (lot 2).
 
 security:
   - jeton: []
@@ -127,7 +134,9 @@ paths:
       summary: Commencer l'inscription d'un client
       description: |
         Mobile, écran « Nouveau compte » (V3). Enregistre l'identité du client et envoie un code
-        de 6 chiffres par SMS, valable 10 minutes, 5 essais (questions-ouvertes I1).
+        de 6 chiffres, valable 10 minutes, 5 essais (questions-ouvertes I1). Le canal (`canal` de la
+        réponse) dépend de la configuration du serveur : WhatsApp puis SMS en production ; pendant
+        les essais, e-mail du client ou boîte de test (I5).
         Un numéro qui a déjà un compte répond `409 VALEUR_DEJA_UTILISEE` (champ `telephone`) :
         l'application propose alors de se connecter.
         Au plus 3 inscriptions par heure pour un même numéro, 20 par heure depuis une même adresse :
@@ -614,6 +623,394 @@ paths:
         '429': { $ref: '#/components/responses/TropDeRequetes' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  # ======================= Lot 2 : souscription =======================
+  /souscriptions/devis:
+    post:
+      tags: [Souscription]
+      operationId: creerDevis
+      summary: Figer l'offre choisie dans un devis valable 30 minutes
+      description: |
+        Profil `CLIENT`. Le serveur recalcule l'offre de la compagnie choisie (mêmes règles que
+        `POST /simulations/auto`), ajoute les frais d'opération (P1) et fige le tout pendant
+        30 minutes (P6). Le client paie ce montant.
+
+        - L'offre doit être complète : sinon `422 OFFRE_INCOMPLETE` (S7).
+        - Un véhicule déjà couvert sur une période qui chevauche : `409 VEHICULE_DEJA_ASSURE` (P5).
+        - Les erreurs de la simulation (`CATEGORIE_NON_SUPPORTEE`, `DATE_DEBUT_INVALIDE`…) s'appliquent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DevisDemande' }
+      responses:
+        '201':
+          description: Devis créé
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Devis' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    get:
+      tags: [Souscription]
+      operationId: listerMesDevis
+      summary: Mes devis (« Mes simulations »)
+      description: Devis du client connecté des 15 derniers jours, du plus récent au plus ancien (P18).
+      responses:
+        '200':
+          description: Devis
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Devis' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /souscriptions/devis/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Souscription]
+      operationId: lireDevis
+      summary: Un devis du client connecté
+      responses:
+        '200':
+          description: Devis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Devis' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /souscriptions/devis/{id}/pieces/{typePiece}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: typePiece
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/TypePiece' }
+    put:
+      tags: [Souscription]
+      operationId: deposerPiece
+      summary: Déposer une pièce justificative (photo ou PDF)
+      description: |
+        Corps brut : JPEG, PNG ou PDF, 5 Mo au plus (sinon `415 TYPE_MEDIA_NON_SUPPORTE` ou
+        `413 FICHIER_TROP_VOLUMINEUX`). Remplace la pièce déjà déposée du même type.
+        Un devis expiré ou payé répond `422 DEVIS_EXPIRE` ou `409 PAIEMENT_DEJA_CONFIRME`.
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          application/pdf: { schema: { type: string, format: binary } }
+      responses:
+        '204': { description: Pièce enregistrée }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '413': { $ref: '#/components/responses/FichierTropVolumineux' }
+        '415': { $ref: '#/components/responses/TypeMediaNonSupporte' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    delete:
+      tags: [Souscription]
+      operationId: retirerPiece
+      summary: Retirer une pièce déposée
+      responses:
+        '204': { description: Pièce retirée }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /souscriptions/devis/{id}/code-vendeur:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Souscription]
+      operationId: saisirCodeVendeur
+      summary: Rattacher la vente au réseau d'un vendeur
+      description: |
+        Le code vendeur est, dans ce lot, le **code du réseau** affiché en point de vente
+        (P22, questions-ouvertes P26). Un code inconnu ou d'un réseau inactif répond
+        `422 CODE_VENDEUR_INVALIDE`. Le taux des frais d'opération devient celui du réseau :
+        les montants du devis sont recalculés, sa durée de validité est inchangée.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CodeVendeur' }
+      responses:
+        '200':
+          description: Devis mis à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Devis' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    delete:
+      tags: [Souscription]
+      operationId: retirerCodeVendeur
+      summary: Retirer le code vendeur
+      responses:
+        '200':
+          description: Devis mis à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Devis' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  # ======================= Lot 2 : paiement =======================
+  /moyens-paiement:
+    get:
+      tags: [Paiement]
+      operationId: listerMoyensPaiement
+      summary: Moyens de paiement proposés
+      description: Public. Wave, Orange Money, Free Money et carte bancaire (P3), dans l'ordre d'affichage.
+      security: []
+      responses:
+        '200':
+          description: Moyens
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MoyenPaiement' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /souscriptions/devis/{id}/paiements:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Paiement]
+      operationId: payerDevis
+      summary: Lancer le paiement d'un devis
+      description: |
+        Profil `CLIENT`. En-tête `Idempotency-Key` obligatoire : le même en-tête renvoie le même
+        paiement (double appui sur « Payer »). Contrôles avant d'appeler le prestataire :
+        devis valide (`422 DEVIS_EXPIRE`), toutes les pièces exigées déposées
+        (`422 PIECE_MANQUANTE`, liste dans `erreurs`), moyen proposé
+        (`422 MOYEN_PAIEMENT_NON_AUTORISE`), véhicule non couvert (`409 VEHICULE_DEJA_ASSURE`),
+        devis non déjà payé (`409 PAIEMENT_DEJA_CONFIRME`).
+
+        Crée le contrat au statut `EN_ATTENTE_PAIEMENT`. Le client valide ensuite sur son
+        téléphone (Wave, Orange Money, Free Money) ou sur la page de paiement (carte) ; le mobile
+        suit le statut avec `GET /paiements/{id}`.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaiementDemande' }
+      responses:
+        '201':
+          description: Paiement lancé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Paiement' }
+        '200':
+          description: Même `Idempotency-Key` déjà reçue ; paiement existant
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Paiement' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /paiements/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Paiement]
+      operationId: lirePaiement
+      summary: Statut d'un paiement du client connecté
+      responses:
+        '200':
+          description: Paiement
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Paiement' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /paiements/notifications/{prestataire}:
+    parameters:
+      - name: prestataire
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/MoyenPaiement' }
+    post:
+      tags: [Paiement]
+      operationId: recevoirNotificationPaiement
+      summary: Notification du prestataire de paiement
+      description: |
+        Appelée par le prestataire, pas par les clients. Signature HMAC-SHA256 du corps brut dans
+        l'en-tête `X-Walloo-Signature` (hexadécimal), avec le secret du prestataire ; sinon
+        `401 SIGNATURE_INVALIDE`. Idempotente par `reference` : une notification rejouée ne crée
+        ni second contrat ni seconde commission (P7). Un paiement confirmé après l'expiration du
+        devis active quand même le contrat au prix payé (P7).
+      security: []
+      parameters:
+        - name: X-Walloo-Signature
+          in: header
+          required: true
+          schema: { type: string, pattern: '^[0-9a-f]{64}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationPaiement' }
+      responses:
+        '204': { description: Notification traitée (ou déjà traitée) }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /simulateur/paiements/{id}/{issue}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: issue
+        in: path
+        required: true
+        schema: { type: string, enum: [accepter, refuser] }
+    post:
+      tags: [Paiement]
+      operationId: simulerIssuePaiement
+      summary: Démonstration — accepter ou refuser un paiement simulé
+      description: |
+        N'existe que lorsque le simulateur de prestataire est actif (`WALLOO_PAIEMENT_MODE=simulateur`) ;
+        sinon `404`. Le client connecté joue le rôle du prestataire : le serveur s'envoie la même
+        notification signée qu'un vrai prestataire.
+      responses:
+        '204': { description: Notification simulée envoyée }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  # ======================= Lot 2 : contrats =======================
+  /contrats:
+    get:
+      tags: [Contrats]
+      operationId: listerContrats
+      summary: Contrats
+      description: |
+        Un client voit ses contrats ; un compte de back office, ceux de son opérateur ; la
+        plateforme, tous. Tri : plus récents d'abord.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+        - name: statut
+          in: query
+          schema: { $ref: '#/components/schemas/StatutContrat' }
+      responses:
+        '200':
+          description: Contrats
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageContrats' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contrats/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Contrats]
+      operationId: lireContrat
+      summary: Un contrat
+      responses:
+        '200':
+          description: Contrat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contrat' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contrats/{id}/attestation:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Contrats]
+      operationId: telechargerAttestation
+      summary: Attestation d'assurance (PDF)
+      description: Disponible dès que le contrat est actif ; avant, `404`.
+      responses:
+        '200':
+          description: Attestation
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  # ======================= Lot 2 : frais d'opération =======================
+  /operateurs/{id}/frais-operation:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Organisation]
+      operationId: lireFraisOperation
+      summary: Taux des frais d'opération de l'opérateur
+      responses:
+        '200':
+          description: Taux
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FraisOperation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Organisation]
+      operationId: modifierFraisOperation
+      summary: Fixer le taux des frais d'opération
+      description: |
+        Plateforme ou administrateur de l'opérateur. Pourcentage de la prime nette payé par le
+        client (P1), hérité par les réseaux de l'opérateur. S'applique aux devis créés ensuite.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FraisOperation' }
+      responses:
+        '200':
+          description: Taux enregistré
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FraisOperation' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
 components:
   securitySchemes:
     jeton:
@@ -696,7 +1093,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Probleme' }
     Conflit:
-      description: Valeur unique déjà utilisée (`VALEUR_DEJA_UTILISEE`, champ dans `erreurs`) ou version périmée (`CONFLIT_VERSION`).
+      description: Valeur unique déjà utilisée (`VALEUR_DEJA_UTILISEE`, champ dans `erreurs`), version périmée (`CONFLIT_VERSION`), véhicule déjà assuré (`VEHICULE_DEJA_ASSURE`) ou devis déjà payé (`PAIEMENT_DEJA_CONFIRME`).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Probleme' }
@@ -711,7 +1108,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Probleme' }
     RegleMetier:
-      description: Requête bien formée mais hors périmètre ou contraire à une règle métier (codes de simulation).
+      description: Requête bien formée mais hors périmètre ou contraire à une règle métier (codes de simulation et de souscription).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Probleme' }
@@ -783,6 +1180,14 @@ components:
         - CODE_SMS_INVALIDE
         - INSCRIPTION_EXPIREE
         - INSCRIPTION_NON_VERIFIEE
+        - OFFRE_INCOMPLETE
+        - DEVIS_EXPIRE
+        - PIECE_MANQUANTE
+        - MOYEN_PAIEMENT_NON_AUTORISE
+        - CODE_VENDEUR_INVALIDE
+        - VEHICULE_DEJA_ASSURE
+        - PAIEMENT_DEJA_CONFIRME
+        - SIGNATURE_INVALIDE
         - TROP_DE_REQUETES
         - ERREUR_INTERNE
 
@@ -800,10 +1205,17 @@ components:
         email: { type: [string, 'null'], format: email, maxLength: 254, description: Facultatif. }
     Inscription:
       type: object
-      required: [id, telephone, expireDans, renvoiDans, renvoisRestants]
+      required: [id, telephone, canal, destination, expireDans, renvoiDans, renvoisRestants]
       properties:
         id: { type: string, format: uuid }
         telephone: { $ref: '#/components/schemas/Telephone' }
+        canal:
+          type: string
+          enum: [WHATSAPP, SMS, EMAIL, JOURNAL]
+          description: |
+            Par où le code est parti (questions-ouvertes I4, I5). `JOURNAL` : aucun canal branché,
+            le code est dans le journal du serveur (essais seulement).
+        destination: { type: string, description: "Destination masquée, à afficher : « +221 77 ••• •• 15 », « k•••@gmail.com »." }
         expireDans: { type: integer, description: Secondes avant l'expiration du code (600 à l'envoi). }
         renvoiDans: { type: integer, description: Secondes avant de pouvoir demander un nouveau code (60 à l'envoi). }
         renvoisRestants: { type: integer, minimum: 0, maximum: 3 }
@@ -1160,3 +1572,182 @@ components:
         offres:
           type: array
           items: { $ref: '#/components/schemas/Offre' }
+
+    # ---------- Lot 2 : souscription ----------
+    VehiculeSouscription:
+      description: Champs de la simulation, plus l'identification du véhicule (M5).
+      allOf:
+        - $ref: '#/components/schemas/VehiculeSimulation'
+        - type: object
+          required: [immatriculation, annee]
+          properties:
+            immatriculation:
+              type: string
+              pattern: '^[A-Z0-9][A-Z0-9 -]{1,29}$'
+              description: Immatriculation ou numéro de châssis, en majuscules. Sert au contrôle de double assurance (P5).
+            annee: { type: integer, minimum: 1950, description: 'Année du véhicule.' }
+    DevisDemande:
+      type: object
+      required: [vehicule, garanties, dureeMois, dateDebut, compagnie]
+      properties:
+        vehicule: { $ref: '#/components/schemas/VehiculeSouscription' }
+        garanties:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: string }
+        dureeMois: { type: integer, minimum: 1, maximum: 12 }
+        dateDebut: { type: string, format: date }
+        compagnie: { type: string, description: 'Code de la compagnie choisie.' }
+        codeVendeur: { type: string, description: 'Facultatif ; voir PUT /souscriptions/devis/{id}/code-vendeur.' }
+    StatutDevis:
+      type: string
+      description: "`VALIDE` : payable jusqu'à `valideJusquA` ; `EXPIRE` : à recalculer ; `PAYE` : un contrat existe."
+      enum: [VALIDE, EXPIRE, PAYE]
+    TypePiece:
+      type: string
+      enum: [CARTE_GRISE_RECTO, CARTE_GRISE_VERSO, PIECE_IDENTITE_RECTO, PIECE_IDENTITE_VERSO]
+    FraisOperationDevis:
+      type: object
+      required: [taux, montant]
+      properties:
+        taux: { type: number, minimum: 0, maximum: 100, multipleOf: 0.01, description: 'En pourcentage de la prime nette.' }
+        montant: { type: integer, minimum: 0, description: 'En FCFA, arrondi au franc le plus proche (HALF_UP).' }
+    ReseauVendeur:
+      type: object
+      required: [code, nom]
+      properties:
+        code: { type: string }
+        nom: { type: string }
+    Devis:
+      type: object
+      required: [id, statut, compagnie, vehicule, lignes, dureeMois, dateDebut, dateFin, primeNette, frais, totalFrais,
+        primeTtc, fraisOperation, totalAPayer, valideJusquA, piecesRequises, piecesDeposees, creeLe]
+      properties:
+        id: { type: string, format: uuid }
+        statut: { $ref: '#/components/schemas/StatutDevis' }
+        compagnie: { $ref: '#/components/schemas/CompagnieResume' }
+        vehicule: { $ref: '#/components/schemas/VehiculeSouscription' }
+        lignes:
+          type: array
+          description: Garanties, toutes `ACCORDEE`.
+          items: { $ref: '#/components/schemas/LigneGarantie' }
+        dureeMois: { type: integer }
+        dateDebut: { type: string, format: date }
+        dateFin: { type: string, format: date, description: 'Veille du même jour, `dureeMois` mois plus tard.' }
+        primeNette: { type: integer, minimum: 0, description: 'Total des garanties.' }
+        frais:
+          type: array
+          description: Coût de police, taxes, FGA… de la compagnie.
+          items: { $ref: '#/components/schemas/LigneFrais' }
+        totalFrais: { type: integer, minimum: 0 }
+        primeTtc: { type: integer, minimum: 0, description: 'primeNette + totalFrais.' }
+        fraisOperation: { $ref: '#/components/schemas/FraisOperationDevis' }
+        totalAPayer: { type: integer, minimum: 0, description: 'primeTtc + frais d''opération.' }
+        valideJusquA: { type: string, format: date-time }
+        piecesRequises:
+          type: array
+          items: { $ref: '#/components/schemas/TypePiece' }
+        piecesDeposees:
+          type: array
+          items: { $ref: '#/components/schemas/TypePiece' }
+        reseau:
+          oneOf:
+            - $ref: '#/components/schemas/ReseauVendeur'
+            - type: 'null'
+        contratId: { type: [string, 'null'], format: uuid }
+        creeLe: { type: string, format: date-time }
+    CodeVendeur:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, minLength: 2, maxLength: 30 }
+
+    # ---------- Lot 2 : paiement ----------
+    MoyenPaiement:
+      type: string
+      enum: [WAVE, ORANGE_MONEY, FREE_MONEY, CARTE]
+    PaiementDemande:
+      type: object
+      required: [moyen]
+      properties:
+        moyen: { $ref: '#/components/schemas/MoyenPaiement' }
+        telephonePaiement:
+          $ref: '#/components/schemas/Telephone'
+          description: Numéro du portefeuille Wave, Orange Money ou Free Money ; par défaut celui du client.
+    StatutPaiement:
+      type: string
+      enum: [EN_ATTENTE_CONFIRMATION, CONFIRME, ECHOUE, EXPIRE, REMBOURSE]
+    Paiement:
+      type: object
+      required: [id, devisId, statut, moyen, montant, creeLe, simulateur]
+      properties:
+        id: { type: string, format: uuid }
+        devisId: { type: string, format: uuid }
+        contratId: { type: [string, 'null'], format: uuid }
+        statut: { $ref: '#/components/schemas/StatutPaiement' }
+        moyen: { $ref: '#/components/schemas/MoyenPaiement' }
+        montant: { type: integer, minimum: 0 }
+        telephonePaiement: { $ref: '#/components/schemas/Telephone' }
+        urlPaiement: { type: [string, 'null'], format: uri, description: 'Page de paiement du prestataire (carte).' }
+        creeLe: { type: string, format: date-time }
+        confirmeLe: { type: [string, 'null'], format: date-time }
+        simulateur: { type: boolean, description: 'Vrai si le prestataire est simulé (démonstration).' }
+    NotificationPaiement:
+      type: object
+      required: [reference, paiementId, statut, montant]
+      properties:
+        reference: { type: string, maxLength: 100, description: 'Référence unique de la transaction chez le prestataire.' }
+        paiementId: { type: string, format: uuid }
+        statut: { type: string, enum: [CONFIRME, ECHOUE] }
+        montant: { type: integer, minimum: 0 }
+
+    # ---------- Lot 2 : contrats ----------
+    StatutContrat:
+      type: string
+      enum: [EN_ATTENTE_PAIEMENT, ACTIF, EXPIRE, ANNULE]
+    Assure:
+      type: object
+      required: [prenom, nom, telephone]
+      properties:
+        prenom: { type: string }
+        nom: { type: string }
+        telephone: { $ref: '#/components/schemas/Telephone' }
+    Contrat:
+      type: object
+      required: [id, numero, statut, compagnie, vehicule, lignes, dateDebut, dateFin, totalPaye, assure, attestationDisponible, creeLe]
+      properties:
+        id: { type: string, format: uuid }
+        numero: { type: string, examples: [W24-AUTO-2026-000001] }
+        statut: { $ref: '#/components/schemas/StatutContrat' }
+        compagnie: { $ref: '#/components/schemas/CompagnieResume' }
+        vehicule: { $ref: '#/components/schemas/VehiculeSouscription' }
+        lignes:
+          type: array
+          items: { $ref: '#/components/schemas/LigneGarantie' }
+        dateDebut: { type: string, format: date }
+        dateFin: { type: string, format: date }
+        totalPaye: { type: integer, minimum: 0 }
+        assure: { $ref: '#/components/schemas/Assure' }
+        reseau:
+          oneOf:
+            - $ref: '#/components/schemas/ReseauVendeur'
+            - type: 'null'
+        attestationDisponible: { type: boolean }
+        creeLe: { type: string, format: date-time }
+    PageContrats:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [contenu]
+          properties:
+            contenu:
+              type: array
+              items: { $ref: '#/components/schemas/Contrat' }
+
+    # ---------- Lot 2 : frais d'opération ----------
+    FraisOperation:
+      type: object
+      required: [taux]
+      properties:
+        taux: { type: number, minimum: 0, maximum: 100, multipleOf: 0.01, description: 'En pourcentage de la prime nette (P1).' }

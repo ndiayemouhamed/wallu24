@@ -92,6 +92,15 @@ services:
       WALLOO_S3_CLE_ACCES: ${WALLOO_S3_CLE_ACCES}
       WALLOO_S3_CLE_SECRETE: ${WALLOO_S3_CLE_SECRETE}
       WALLOO_S3_BUCKET: walloo24
+      # Codes d'inscription (questions-ouvertes I4, I5) : journal par défaut, email pendant les essais.
+      WALLOO_CODES_CANAL: ${WALLOO_CODES_CANAL:-journal}
+      WALLOO_CODES_EMAIL_TEST: ${WALLOO_CODES_EMAIL_TEST:-}
+      SPRING_MAIL_HOST: ${SMTP_HOTE:-}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_UTILISATEUR:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_MOT_DE_PASSE:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
       # Adresse réelle du client lue dans X-Forwarded-For posé par Caddy (proxys internes Docker
       # de confiance) : limite de la simulation publique et journal d'audit par visiteur.
       SERVER_FORWARD_HEADERS_STRATEGY: native
