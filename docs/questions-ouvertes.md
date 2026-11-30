@@ -71,6 +71,7 @@ Règle : quand une règle est ambiguë ou « à définir » dans la spec, on ret
 | T8 | Exemple de décomposition (RC 65 513, Vol 31 421, Incendie 55 361…) sans les paramètres du véhicule. | Non utilisé comme test tant que le véhicule, la compagnie et la valeur ne sont pas fournis. Les tests utilisent les barèmes JSON. | Décomposition de la prime | validé (29/11/2026) |
 | T9 | Date de début de garantie. | Au minimum **aujourd'hui** (J), calculé dans le fuseau `Africa/Dakar`. Avant : `422 DATE_DEBUT_INVALIDE`. | Spec | décidé (29/11/2026) |
 | T10 | Une compagnie peut ne pas accorder une garantie. | Règle `granted = false` par couple (compagnie, garantie), sans montant. | Décomposition de la prime | résolu |
+| T11 | Les fichiers `tarif_auto_rc_*.json` ne disent pas leur catégorie. | Barèmes de la **catégorie 1** (le document source est `Table_Tarif_RC_AUTO_Cat1`). Seule CAT1 est donc couverte ; les autres catégories répondent `CATEGORIE_NON_SUPPORTEE` (T3) tant qu'aucun barème n'est fourni. | tarification/Table_Tarif_RC_AUTO_Cat1.docx | à confirmer |
 
 ## Simulation
 
