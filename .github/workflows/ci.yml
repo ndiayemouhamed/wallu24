@@ -55,6 +55,26 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  mobile:
+    name: Application mobile (types, tests, bundle Android)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run api:verifier
+      - run: npm run typecheck
+      - run: npm test -- --ci
+      # Metro doit pouvoir assembler l'application Android (sans SDK Android ni appareil).
+      - run: npm run bundle
+
   compose:
     name: docker compose (configuration et démarrage)
     runs-on: ubuntu-latest
@@ -112,15 +132,23 @@ jobs:
             -d '{"type":"LOGIN_MOT_DE_PASSE","login":"ci.admin","motDePasse":"Mot-de-passe-CI-42"}' \
             | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
           curl -fsS $BO/api/me -H "Authorization: Bearer $JETON" | grep -q '"ADMIN_PLATEFORME"'
+      - name: Application mobile (web) servie par nginx, API relayée sous /api
+        run: |
+          APP=http://127.0.0.1:8082
+          curl -fsS $APP/ | grep -q '<html lang="fr">'
+          curl -fsS $APP/simulation/branche | grep -q '<div id="root">'
+          curl -fsSI $APP/ | grep -qi 'content-security-policy'
+          curl -fsS $APP/api/branches | grep -q '"AUTO"'
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: web-backoffice/package-lock.json
-      - name: Parcours de bout en bout du back office (Playwright)
+      - name: Parcours de bout en bout, back office et application web (Playwright)
         working-directory: web-backoffice
         env:
           BASE_URL: http://127.0.0.1:8081
+          MOBILE_URL: http://127.0.0.1:8082
           E2E_LOGIN: ci.admin
           E2E_MOT_DE_PASSE: Mot-de-passe-CI-42
         run: |
@@ -153,6 +181,7 @@ jobs:
         run: |
           docker build -q -f backend/Dockerfile -t ghcr.io/ndiayemouhamed/wallu24-backend:ci .
           docker build -q -t ghcr.io/ndiayemouhamed/wallu24-backoffice:ci web-backoffice
+          docker build -q -t ghcr.io/ndiayemouhamed/wallu24-mobile-web:ci mobile
       - name: Dossier serveur simulé (/opt/walloo24)
         run: |
           D=$RUNNER_TEMP/walloo24 && mkdir -p $D/postgres-init $D/sauvegardes
@@ -161,6 +190,7 @@ jobs:
           cp docker/postgres/init/* $D/postgres-init/
           cat > $D/.env <<FIN
           DOMAINE_BO=bo.localhost
+          DOMAINE_APP=app.localhost
           DOMAINE_API=api.localhost
           ACME_EMAIL=ci@exemple.sn
           WALLOO_DB_OWNER_USER=walloo_owner
@@ -181,11 +211,13 @@ jobs:
         run: docker compose up --detach --wait --wait-timeout 300
       - name: HTTPS par Caddy, back office et API publique
         run: |
-          R="--resolve bo.localhost:443:127.0.0.1 --resolve api.localhost:443:127.0.0.1 -k -fsS"
+          R="--resolve bo.localhost:443:127.0.0.1 --resolve api.localhost:443:127.0.0.1 --resolve app.localhost:443:127.0.0.1 -k -fsS"
           curl $R https://bo.localhost/ | grep -q '<div id="racine">'
           curl $R -I https://bo.localhost/ | grep -qi 'strict-transport-security'
           curl $R https://bo.localhost/api/actuator/health | grep -q '"status":"UP"'
           curl $R https://api.localhost/actuator/health | grep -q '"status":"UP"'
+          curl $R https://app.localhost/ | grep -q '<div id="root">'
+          curl $R https://app.localhost/api/branches | grep -q '"AUTO"'
           JETON=$(curl $R -X POST https://bo.localhost/api/auth/login -H 'Content-Type: application/json' \
             -d '{"type":"LOGIN_MOT_DE_PASSE","login":"ci.admin","motDePasse":"Mot-de-passe-CI-42"}' \
             | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')

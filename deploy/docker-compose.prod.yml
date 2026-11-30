@@ -14,9 +14,10 @@ services:
     image: caddy:2.10-alpine
     restart: unless-stopped
     <<: *journaux
-    depends_on: [backoffice, backend]
+    depends_on: [backoffice, mobile-web, backend]
     environment:
       DOMAINE_BO: ${DOMAINE_BO:?à définir dans .env}
+      DOMAINE_APP: ${DOMAINE_APP:?à définir dans .env}
       DOMAINE_API: ${DOMAINE_API:?à définir dans .env}
       ACME_EMAIL: ${ACME_EMAIL:?à définir dans .env}
     ports:
@@ -106,6 +107,12 @@ services:
 
   backoffice:
     image: ghcr.io/ndiayemouhamed/wallu24-backoffice:${WALLOO_VERSION}
+    restart: unless-stopped
+    <<: *journaux
+    depends_on: [backend]
+
+  mobile-web:
+    image: ghcr.io/ndiayemouhamed/wallu24-mobile-web:${WALLOO_VERSION}
     restart: unless-stopped
     <<: *journaux
     depends_on: [backend]

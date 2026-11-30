@@ -1,6 +1,7 @@
 # Deux adresses publiques, certificats Let's Encrypt automatiques :
 #  - DOMAINE_BO  : back office (nginx sert l'application et relaie /api vers le backend) ;
-#  - DOMAINE_API : API publique, appelée par l'application mobile.
+#  - DOMAINE_APP : version web de l'application mobile (nginx relaie /api vers le backend) ;
+#  - DOMAINE_API : API publique, appelée par l'application mobile installée.
 {
 	email {$ACME_EMAIL}
 }
@@ -14,6 +15,11 @@
 {$DOMAINE_BO} {
 	import commun
 	reverse_proxy backoffice:8080
+}
+
+{$DOMAINE_APP} {
+	import commun
+	reverse_proxy mobile-web:8080
 }
 
 {$DOMAINE_API} {

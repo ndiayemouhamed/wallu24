@@ -1,4 +1,4 @@
-# Environnement local : PostgreSQL + stockage d'objets S3 + backend + back office web.
+# Environnement local : PostgreSQL + stockage d'objets S3 + backend + back office web + mobile (web).
 # Prérequis : copier .env.example en .env et renseigner les mots de passe.
 name: walloo24
 
@@ -71,6 +71,15 @@ services:
       - backend
     ports:
       - "127.0.0.1:8081:8080"
+
+  # Version web de l'application mobile : http://localhost:8082 (/api relayé vers le backend).
+  mobile-web:
+    build:
+      context: mobile
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8082:8080"
 
 volumes:
   pgdata:
