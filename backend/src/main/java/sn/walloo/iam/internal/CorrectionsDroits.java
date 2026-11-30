@@ -17,6 +17,8 @@ final class CorrectionsDroits {
 
     static final String ROLE_COMPTE_VENDEUR = "ADMINISTRATION_COMPTE_VENDEUR";
     static final String PERMISSION_LANGUES = "48al";
+    static final String ROLE_CREDIT_CLIENT = "COMPTE_CREDIT_CLIENT";
+    static final String ROLE_CREDIT_RESEAU = "COMPTE_CREDIT_RESEAU";
 
     static final List<Correction> CORRECTIONS = List.of(
             new Correction("R2", "Profil CLIENT : ANALYSE_ClIENT (faute de frappe) remplacé par ANALYSE_CLIENT",
@@ -49,7 +51,11 @@ final class CorrectionsDroits {
                                     ROLE_COMPTE_VENDEUR, true, List.of("06v"))),
                             List.of("VENDEUR", "GERANT", "MANAGER_RESEAU"),
                             p -> p.remplacerRole("ADMINISTRATION_COMPTE_UTILISATEUR", ROLE_COMPTE_VENDEUR)
-                                    .avecRole(ROLE_COMPTE_VENDEUR))));
+                                    .avecRole(ROLE_COMPTE_VENDEUR))),
+
+            new Correction("R13", "COMPTE_CREDIT scindé : " + ROLE_CREDIT_CLIENT + " pour le Client, "
+                    + ROLE_CREDIT_RESEAU + " pour les profils réseau",
+                    CorrectionsDroits::scinderCompteCredit));
 
     private CorrectionsDroits() {}
 
@@ -58,6 +64,27 @@ final class CorrectionsDroits {
             ref = correction.application().apply(ref);
         }
         return ref;
+    }
+
+    /**
+     * R13 : le Client ne garde que la gestion de son propre compte (17q, 18c, 18q) ; le réseau
+     * garde l'administration (29q), le crédit et le débit en ligne, et le débit pour un client (32c).
+     * Sans effet si COMPTE_CREDIT n'existe plus.
+     */
+    private static ReferentielDroits scinderCompteCredit(ReferentielDroits ref) {
+        var source = ref.role("COMPTE_CREDIT");
+        if (source.isEmpty()) {
+            return ref;
+        }
+        var categorie = source.get().categorie();
+        ref = ref.ajouterRole(new ReferentielDroits.Role(ROLE_CREDIT_CLIENT, "Gérer son compte de crédit (client)",
+                        categorie, true, List.of("17q", "18c", "18q")))
+                .ajouterRole(new ReferentielDroits.Role(ROLE_CREDIT_RESEAU, "Gérer son compte de crédit (réseau)",
+                        categorie, true, List.of("29q", "18c", "18q", "32c")));
+        ref = ref.modifierProfil("CLIENT", p -> p.remplacerRole("COMPTE_CREDIT", ROLE_CREDIT_CLIENT));
+        ref = pourProfils(ref, List.of("VENDEUR", "GERANT", "MANAGER_RESEAU"),
+                p -> p.remplacerRole("COMPTE_CREDIT", ROLE_CREDIT_RESEAU));
+        return ref.retirerRole("COMPTE_CREDIT");
     }
 
     private static ReferentielDroits pourProfils(ReferentielDroits ref, List<String> profils,

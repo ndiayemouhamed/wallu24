@@ -1,7 +1,7 @@
 -- Référentiel des droits (PLAN T4) : permissions, rôles, profils et leurs liens.
 --
 -- Contenu en lecture seule pour le métier (R1) : il est synchronisé au démarrage depuis
--- docs/rbac/ (embarqué dans le jar), corrections R2 et R5 à R9 appliquées.
+-- docs/rbac/ (embarqué dans le jar), corrections R2, R5 à R9 et R13 appliquées.
 -- Les codes sont les identifiants fonctionnels : ils servent de clé primaire.
 
 CREATE TABLE iam.permission (

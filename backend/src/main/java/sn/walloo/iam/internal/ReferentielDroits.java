@@ -107,6 +107,11 @@ record ReferentielDroits(List<Permission> permissions, List<Role> roles, List<Pr
         return new ReferentielDroits(permissions, liste, profils);
     }
 
+    /** Retire un rôle (sans effet s'il est déjà absent). Les profils qui le citent doivent être corrigés avant. */
+    ReferentielDroits retirerRole(String code) {
+        return new ReferentielDroits(permissions, roles.stream().filter(r -> !r.code().equals(code)).toList(), profils);
+    }
+
     /** Modifie un rôle existant ; échoue s'il est absent (la source a changé : revoir la correction). */
     ReferentielDroits modifierRole(String code, UnaryOperator<Role> modification) {
         exiger(role(code).isPresent(), "rôle", code);

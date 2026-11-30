@@ -215,10 +215,10 @@
 	{
 		"id":6,
 		"code":"PJ",
-		"libelle":"Protection juridique",
+		"libelle":"Défense et recours",
 		"brancheId":1,
 		"description":"Pour couvrir les frais de justice suite à un accident impliquant votre véhicule. Cette garantie couvre, selon les conditions prévues au contrat d’assurance, les frais et honoraires judiciaires que pourrait encourir l'assuré suite à un accident survenu au Sénégal impliquant son véhicule.",
-		"actif":false
+		"actif":true
 	},
 	{
 		"id":7,

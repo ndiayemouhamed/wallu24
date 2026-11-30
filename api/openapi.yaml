@@ -488,8 +488,8 @@ paths:
         Pour chaque garantie demandée, la ligne vaut :
         - `ACCORDEE` avec un `montant` quand la compagnie l'accorde et que la règle de calcul est connue ;
         - `NON_ACCORDEE` quand la compagnie ne l'accorde pas (T10) ;
-        - `NON_DISPONIBLE` quand la règle de calcul n'est pas encore connue (T2), ou pour
-          « Défense et recours » tant que sa garantie n'existe pas au catalogue (C4).
+        - `NON_DISPONIBLE` quand la règle de calcul n'est pas encore connue (T2).
+        « Défense et recours » est la garantie générique `PJ` (C4).
         `totalPrimeGaranties` additionne les lignes `ACCORDEE` ; `complete` indique si toutes
         les garanties demandées le sont. Les taxes et frais paramétrés pour la compagnie
         s'ajoutent dans `frais` ; `totalPrime` = `totalPrimeGaranties` + `totalFrais` (T5).

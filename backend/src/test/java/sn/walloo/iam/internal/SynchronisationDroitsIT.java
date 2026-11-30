@@ -24,7 +24,7 @@ class SynchronisationDroitsIT {
     @Test
     void leDemarrageAChargeLeReferentielCorrige() {
         assertThat(compter("iam.profile")).isEqualTo(9);
-        assertThat(compter("iam.role")).isEqualTo(43);
+        assertThat(compter("iam.role")).isEqualTo(44);
         assertThat(compter("iam.permission")).isEqualTo(136);
         assertThat(compter("iam.role_permission"))
                 .isEqualTo(attendu.roles().stream().mapToLong(r -> r.permissions().size()).sum());
@@ -32,7 +32,7 @@ class SynchronisationDroitsIT {
                 .isEqualTo(attendu.profils().stream().mapToLong(p -> p.roles().size()).sum());
 
         assertThat(lien("iam.profile_role", "profile_code", "CLIENT", "role_code", "ANALYSE_CLIENT")).isTrue();
-        assertThat(lien("iam.role_permission", "role_code", "COMPTE_CREDIT", "permission_code", "32c")).isTrue();
+        assertThat(lien("iam.role_permission", "role_code", "COMPTE_CREDIT_RESEAU", "permission_code", "32c")).isTrue();
         assertThat(jdbc.sql("SELECT count(*) FROM common.audit_event WHERE action = :a")
                 .param("a", SynchronisationDroits.ACTION_AUDIT).query(Long.class).single()).isPositive();
     }
@@ -46,15 +46,15 @@ class SynchronisationDroitsIT {
     void laSynchronisationReparerUneDerive() {
         jdbc.sql("INSERT INTO iam.permission (code, libelle) VALUES ('99zz', 'Permission étrangère')").update();
         jdbc.sql("INSERT INTO iam.role_permission (role_code, permission_code) VALUES ('MANAGER_CONNEXION', '99zz')").update();
-        jdbc.sql("UPDATE iam.role SET libelle = 'Modifié à la main' WHERE code = 'COMPTE_CREDIT'").update();
+        jdbc.sql("UPDATE iam.role SET libelle = 'Modifié à la main' WHERE code = 'MANAGER_CONNEXION'").update();
         jdbc.sql("DELETE FROM iam.profile_role WHERE profile_code = 'CLIENT' AND role_code = 'ANALYSE_CLIENT'").update();
 
         var bilan = ecriture.synchroniser(attendu);
 
         assertThat(bilan.aChange()).isTrue();
         assertThat(jdbc.sql("SELECT count(*) FROM iam.permission WHERE code = '99zz'").query(Long.class).single()).isZero();
-        assertThat(jdbc.sql("SELECT libelle FROM iam.role WHERE code = 'COMPTE_CREDIT'").query(String.class).single())
-                .isEqualTo(attendu.role("COMPTE_CREDIT").orElseThrow().libelle());
+        assertThat(jdbc.sql("SELECT libelle FROM iam.role WHERE code = 'MANAGER_CONNEXION'").query(String.class).single())
+                .isEqualTo(attendu.role("MANAGER_CONNEXION").orElseThrow().libelle());
         assertThat(lien("iam.profile_role", "profile_code", "CLIENT", "role_code", "ANALYSE_CLIENT")).isTrue();
         assertThat(ecriture.synchroniser(attendu)).isEqualTo(new EcritureDroitsJdbc.Bilan(0, 0));
     }

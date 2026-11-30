@@ -8,7 +8,7 @@ import sn.walloo.common.api.ChargeurJsonc;
 
 /**
  * Critère de sortie T4 : le contrôle détecte les défauts de docs/rbac/ tels que reçus,
- * et le référentiel corrigé (R2, R5 à R9) est cohérent : 9 profils, 43 rôles, 136 permissions.
+ * et le référentiel corrigé (R2, R5 à R9, R13) est cohérent : 9 profils, 44 rôles, 136 permissions.
  */
 class ReferentielDroitsTest {
 
@@ -35,7 +35,7 @@ class ReferentielDroitsTest {
         var ref = SynchronisationDroits.referentielCorrige(lecteur);
 
         assertThat(ref.profils()).hasSize(9);
-        assertThat(ref.roles()).hasSize(43);
+        assertThat(ref.roles()).hasSize(44);
         assertThat(ref.permissions()).hasSize(136);
         assertThat(ControleIntegriteDroits.anomalies(ref)).isEmpty();
     }
@@ -80,10 +80,22 @@ class ReferentielDroitsTest {
     }
 
     @Test
-    void r7_le32cEstDansLeCompteCreditEtPlusDansLesDemandesDeService() {
+    void r7_le32cNEstPlusDansLesDemandesDeService() {
+        assertThat(permissions(corrige(), "DEMANDE_SERVICE")).doesNotContain("32c");
+    }
+
+    @Test
+    void r13_leCompteCreditEstScindeEntreClientEtReseau() {
         var ref = corrige();
-        assertThat(permissions(ref, "COMPTE_CREDIT")).contains("32c");
-        assertThat(permissions(ref, "DEMANDE_SERVICE")).doesNotContain("32c");
+        assertThat(ref.role("COMPTE_CREDIT")).isEmpty();
+        assertThat(permissions(ref, CorrectionsDroits.ROLE_CREDIT_CLIENT)).containsExactlyInAnyOrder("17q", "18c", "18q");
+        assertThat(permissions(ref, CorrectionsDroits.ROLE_CREDIT_RESEAU)).containsExactlyInAnyOrder("29q", "18c", "18q", "32c");
+        assertThat(roles(ref, "CLIENT")).contains(CorrectionsDroits.ROLE_CREDIT_CLIENT)
+                .doesNotContain(CorrectionsDroits.ROLE_CREDIT_RESEAU);
+        for (var profil : List.of("VENDEUR", "GERANT", "MANAGER_RESEAU")) {
+            assertThat(roles(ref, profil)).as(profil).contains(CorrectionsDroits.ROLE_CREDIT_RESEAU)
+                    .doesNotContain(CorrectionsDroits.ROLE_CREDIT_CLIENT);
+        }
     }
 
     @Test
