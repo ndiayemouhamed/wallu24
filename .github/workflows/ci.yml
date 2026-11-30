@@ -55,6 +55,26 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  mobile:
+    name: Application mobile (types, tests, bundle Android)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run api:verifier
+      - run: npm run typecheck
+      - run: npm test -- --ci
+      # Metro doit pouvoir assembler l'application Android (sans SDK Android ni appareil).
+      - run: npm run bundle
+
   compose:
     name: docker compose (configuration et démarrage)
     runs-on: ubuntu-latest

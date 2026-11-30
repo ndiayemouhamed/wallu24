@@ -4,7 +4,7 @@ Plateforme de distribution d'assurance. Lot 1 : squelette, IAM, organisation, ca
 
 ## Démarrer en local
 
-Prérequis : Docker avec Compose v2. Pour développer hors Docker : Java 21 et Maven 3.9 (backend), Node 22 (back office).
+Prérequis : Docker avec Compose v2. Pour développer hors Docker : Java 21 et Maven 3.9 (backend), Node 22 (back office, mobile).
 
 ```bash
 cp .env.example .env          # puis remplacer toutes les valeurs « change-moi »
@@ -24,6 +24,20 @@ npm test           # Vitest + Testing Library
 npm run e2e        # Playwright sur la pile docker compose (BASE_URL, par défaut http://127.0.0.1:8081)
 npm run api        # régénère src/api/schema.d.ts après une modification de api/openapi.yaml
 ```
+
+### Développer l'application mobile
+
+Expo (React Native), Android en priorité. Sur le téléphone, installer **Expo Go** puis :
+
+```bash
+cd mobile
+npm ci
+EXPO_PUBLIC_API_URL=http://<IP-du-poste>:8080 npx expo start   # scanner le QR code avec Expo Go
+npm test           # Jest + Testing Library
+npm run api        # régénère src/api/schema.d.ts après une modification de api/openapi.yaml
+```
+
+`EXPO_PUBLIC_API_URL` est l'adresse du backend vue depuis le téléphone (`https://api.<domaine>` en production). Sans backend joignable, l'application affiche « Pas de connexion internet ».
 
 Variables de `.env` :
 
@@ -75,6 +89,7 @@ mvn verify
 | `backend/` | Spring Boot 4.1, Java 21. Un package par module sous `sn.walloo` : `common`, `iam`, `organisation`, `catalogue`, `pricing`, `simulation` |
 | `backend/src/main/resources/db/migration/` | Migrations Flyway, numérotées globalement : `V<n>__<module>_<objet>.sql` |
 | `docker/postgres/init/` | Création du rôle applicatif au premier démarrage du volume |
+| `mobile/` | Application Expo (React Native) : écrans V3 de la simulation, client API typé généré depuis `api/openapi.yaml` |
 | `web-backoffice/` | Back office React, TypeScript, Vite. Client API typé, généré depuis `api/openapi.yaml` ; servi par nginx, qui relaie `/api` vers le backend |
 | `docker-compose.yml` | PostgreSQL 16, stockage S3 (logos), backend (:8080) et back office (:8081) |
 | `api/openapi.yaml` | Contrat de l'API, écrit avant le code (OpenAPI 3.1) |
@@ -129,6 +144,7 @@ Toute erreur est un Problem Details (RFC 9457) avec un `code` stable : voir [`ap
 | T13 (données) | Offres de démonstration des 3 compagnies, frais | fusionné (PR #10) |
 | T11a | Back office : socle, connexion et session, menu selon les droits, nginx et docker compose | PR en cours |
 | T11b | Back office : opérateurs et réseaux, logo, parcours de bout en bout (Playwright) | PR en cours |
-| T12 | Mobile : simulation Auto sans compte (écrans V3 et cas d'erreur) | à faire |
+| T12a | Mobile : socle Expo, accueil, branche, catégorie, voiture | PR en cours |
+| T12b | Mobile : formules, offres des assureurs, écrans d'erreur | à faire |
 
 Chaque PR passe le CI complet : build et tests Maven (unitaires et d'intégration avec Testcontainers), lint du contrat, types, tests et build du back office, démarrage `docker compose`.
