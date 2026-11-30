@@ -4,3 +4,5 @@
 !backend/pom.xml
 !backend/src
 !docs/rbac
+!docs/catalogue/*.json
+!docs/tarification/*.json

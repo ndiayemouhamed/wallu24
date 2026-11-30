@@ -145,6 +145,20 @@
                     <include>*.json</include>
                 </includes>
             </resource>
+            <resource>
+                <directory>../docs/catalogue</directory>
+                <targetPath>referentiel/catalogue</targetPath>
+                <includes>
+                    <include>*.json</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>../docs/tarification</directory>
+                <targetPath>referentiel/tarification</targetPath>
+                <includes>
+                    <include>*.json</include>
+                </includes>
+            </resource>
         </resources>
         <plugins>
             <plugin>
