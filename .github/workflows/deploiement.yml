@@ -99,7 +99,16 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$CLE" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$EMPREINTE" > ~/.ssh/known_hosts
-          printf 'Host prod\n  HostName %s\n  User deploiement\n  StrictHostKeyChecking yes\n' "$HOTE" > ~/.ssh/config
+          printf 'Host prod\n  HostName %s\n  User deploiement\n  StrictHostKeyChecking yes\n  ConnectTimeout 20\n  ConnectionAttempts 3\n  ServerAliveInterval 15\n' "$HOTE" > ~/.ssh/config
+          # Le port 22 peut être injoignable quelques minutes (coupure réseau, ou adresse partagée du
+          # runner GitHub bannie un moment par fail2ban) : on réessaie jusqu'à 12 minutes.
+          for i in $(seq 1 12); do
+            ssh prod true && exit 0
+            echo "Serveur injoignable en SSH (essai $i sur 12), nouvel essai dans 60 s."
+            sleep 60
+          done
+          echo "::error::Serveur injoignable en SSH depuis 12 minutes."
+          exit 1
       - name: Fichiers de déploiement
         if: steps.serveur.outputs.pret == 'oui'
         run: |
