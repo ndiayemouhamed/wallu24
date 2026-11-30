@@ -46,5 +46,20 @@ management:
         enabled: true
 
 walloo:
+  securite:
+    jwt:
+      # Vide : clé aléatoire à chaque démarrage (tests, poste de dev) ; les sessions ne
+      # survivent pas à un redémarrage. docker-compose l'exige (WALLOO_JWT_SECRET).
+      secret: ${WALLOO_JWT_SECRET:}
+      emetteur: walloo24
+    duree-access-token: PT15M        # A5
+    duree-refresh-token: P7D         # A5
+    echecs-avant-blocage: 3          # A2
+    duree-blocage: PT15M             # A2
+    # Premier ADMIN_PLATEFORME, créé au démarrage si les deux valeurs sont renseignées.
+    administrateur-initial:
+      login: ${WALLOO_ADMIN_LOGIN:}
+      mot-de-passe: ${WALLOO_ADMIN_MOT_DE_PASSE:}
+
   # Fuseau de référence pour les règles métier datées (ex. date de début ≥ aujourd'hui).
   fuseau-horaire: Africa/Dakar
