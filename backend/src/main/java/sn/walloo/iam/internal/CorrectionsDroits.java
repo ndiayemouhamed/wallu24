@@ -37,8 +37,13 @@ final class CorrectionsDroits {
                     }),
 
             new Correction("R7", "Permission 32c déplacée de DEMANDE_SERVICE vers COMPTE_CREDIT",
-                    ref -> ref.modifierRole("DEMANDE_SERVICE", r -> r.sansPermission("32c"))
-                            .modifierRole("COMPTE_CREDIT", r -> r.avecPermission("32c"))),
+                    ref -> {
+                        ref = ref.modifierRole("DEMANDE_SERVICE", r -> r.sansPermission("32c"));
+                        // Après R13, COMPTE_CREDIT n'existe plus et COMPTE_CREDIT_RESEAU porte déjà 32c.
+                        return ref.role("COMPTE_CREDIT").isPresent()
+                                ? ref.modifierRole("COMPTE_CREDIT", r -> r.avecPermission("32c"))
+                                : ref;
+                    }),
 
             new Correction("R8", "Permission « Administrer les langues » créée ; 03q retirée de ADMINISTRATION_COMPTES_ADMIN_PL",
                     ref -> ref.ajouterPermission(new ReferentielDroits.Permission(PERMISSION_LANGUES, "Administrer les langues"))
