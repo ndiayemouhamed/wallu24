@@ -43,7 +43,8 @@ export default function Accueil() {
       <ScrollView style={s.carte} contentContainerStyle={[s.contenu, { paddingBottom: marges.bottom + 24 }]}>
         <View style={s.grille}>
           {TUILES.map((t) => (
-            <Pressable key={t.titre} accessibilityRole="button" accessibilityLabel={`${t.titre}. ${t.texte}`} onPress={() => bientot(t.titre)}
+            <Pressable key={t.titre} accessibilityRole="button" accessibilityLabel={`${t.titre}. ${t.texte}`} onPress={() => (t.titre !== 'Mes contrats' ? bientot(t.titre)
+              : moi ? router.push('/contrats') : router.push({ pathname: '/compte/connexion', params: { suite: '/contrats' } }))}
               style={({ pressed }) => [s.tuile, { backgroundColor: t.couleur }, pressed && { opacity: 0.88 }]}>
               <Icone nom={t.icone} taille={34} couleur={C.blanc} />
               <View style={{ gap: 6 }}>

@@ -20,6 +20,13 @@ import CodeRecu from '../app/compte/code';
 import CodeSecret from '../app/compte/code-secret';
 import Connexion from '../app/compte/connexion';
 import MonCompte from '../app/compte/index';
+import NouveauDevis from '../app/souscription/nouveau';
+import DetailDevis from '../app/souscription/devis/[id]';
+import Pieces from '../app/souscription/pieces/[id]';
+import PaiementDevis from '../app/souscription/paiement/[id]';
+import AttentePaiement from '../app/souscription/attente/[id]';
+import MesContrats from '../app/contrats/index';
+import DetailContrat from '../app/contrats/[id]';
 
 export const json = (corps: unknown, status = 200, entetes: Record<string, string> = {}) =>
   new Response(JSON.stringify(corps), { status, headers: { 'Content-Type': 'application/json', ...entetes } });
@@ -27,11 +34,11 @@ export const json = (corps: unknown, status = 200, entetes: Record<string, strin
 type Route = (r: Request) => Response | Promise<Response>;
 /** Faux backend : « GET /branches » → réponse ; enregistre les appels. */
 export function fauxServeur(routes: Record<string, Route>) {
-  const appels: { methode: string; chemin: string; corps?: unknown }[] = [];
+  const appels: { methode: string; chemin: string; corps?: unknown; entetes: Headers }[] = [];
   const fetchFn = (async (entree: RequestInfo | URL, init?: RequestInit) => {
     const r = entree instanceof Request ? entree : new Request(entree, init);
     const chemin = new URL(r.url).pathname;
-    appels.push({ methode: r.method, chemin, corps: r.method === 'GET' ? undefined : await r.clone().json().catch(() => undefined) });
+    appels.push({ methode: r.method, chemin, entetes: r.headers, corps: r.method === 'GET' ? undefined : await r.clone().json().catch(() => undefined) });
     const g = routes[`${r.method} ${chemin}`];
     return g ? g(r) : json({ status: 404, code: 'RESSOURCE_INTROUVABLE' }, 404);
   }) as typeof fetch;
@@ -41,8 +48,9 @@ export function fauxServeur(routes: Record<string, Route>) {
 export const BRANCHES = [{ id: 1, type: 'AUTO', libelle: 'Automobile' }];
 export const COMPAGNIES = [{ code: 'AXA', nom: 'AXA Sénégal' }, { code: 'NSIA', nom: 'NSIA Sénégal' }];
 
-export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Reponses = REPONSES_VIDES) {
-  const api = creerApi('http://test', (r) => fetchFn(r), coffreMemoire());
+/** @param refresh refresh token déjà enregistré : la session s'ouvre au démarrage (client connecté). */
+export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Reponses = REPONSES_VIDES, refresh: string | null = null) {
+  const api = creerApi('http://test', (r) => fetchFn(r), coffreMemoire(refresh));
   function Disposition() {
     return (
       <FournisseurApi api={api}>
@@ -59,6 +67,9 @@ export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Repo
     'simulation/branche': ChoixBranche, 'simulation/categorie': ChoixCategorie, 'simulation/vehicule': Vehicule, 'simulation/formules': Formules,
     'compte/inscription': Inscription, 'compte/code': CodeRecu, 'compte/code-secret': CodeSecret, 'compte/connexion': Connexion, 'compte/index': MonCompte,
     'simulation/offres': Offres, 'simulation/aucune-offre': AucuneOffre, 'simulation/garanties': ChoixGaranties,
+    'souscription/nouveau': NouveauDevis, 'souscription/devis/[id]': DetailDevis, 'souscription/pieces/[id]': Pieces,
+    'souscription/paiement/[id]': PaiementDevis, 'souscription/attente/[id]': AttentePaiement,
+    contrats: MesContrats, 'contrats/[id]': DetailContrat,
   }, { initialUrl });
 }
 
@@ -89,3 +100,35 @@ export function fauxCalcul(r: Request): Promise<Response> {
 
 export const JETONS = { accessToken: 'acces', typeJeton: 'Bearer', expireDans: 900, refreshToken: 'r'.repeat(40), refreshExpireDans: 604800 };
 export const MOI_CLIENT = { id: '00000000-0000-4000-8000-000000000001', telephone: '+221774120815', prenom: 'Karim', nom: 'Sy', profils: ['CLIENT'], permissions: [] };
+
+/** Routes d'un client connecté (rotation du refresh token au démarrage, puis /me). */
+export const CONNECTE = { 'POST /auth/refresh': () => json(JETONS), 'GET /me': () => json(MOI_CLIENT), 'GET /compagnies': () => json([]) };
+
+const RC = { garantie: { code: 'RC', libelle: 'Responsabilité civile' }, statut: 'ACCORDEE', montant: 61294 };
+const VOL = { garantie: { code: 'VOL', libelle: 'Vol' }, statut: 'ACCORDEE', montant: 12600 };
+export const VEHICULE_DEVIS = {
+  categorie: 1, energie: 'ESSENCE', puissanceFiscaleCv: 8, remorque: false, nombrePlaces: 5,
+  valeurNeuve: 8_000_000, valeurDeclaree: 6_000_000, immatriculation: 'DK-4821-BC', annee: 2018,
+};
+export function devis(changement: Record<string, unknown> = {}) {
+  return {
+    id: 'devis-1', statut: 'VALIDE', compagnie: { code: 'AXA', nom: 'AXA Sénégal' }, vehicule: VEHICULE_DEVIS, lignes: [RC, VOL],
+    dureeMois: 12, dateDebut: '2026-12-01', dateFin: '2027-11-30', primeNette: 73894, frais: [], totalFrais: 0, primeTtc: 73894,
+    fraisOperation: { taux: 5, montant: 3695 }, totalAPayer: 77589, valideJusquA: new Date(Date.now() + 25 * 60_000).toISOString(),
+    piecesRequises: ['CARTE_GRISE_RECTO', 'CARTE_GRISE_VERSO', 'PIECE_IDENTITE_RECTO', 'PIECE_IDENTITE_VERSO'], piecesDeposees: [],
+    reseau: null, contratId: null, creeLe: new Date().toISOString(), ...changement,
+  };
+}
+export function paiement(changement: Record<string, unknown> = {}) {
+  return {
+    id: 'paie-1', devisId: 'devis-1', statut: 'EN_ATTENTE_CONFIRMATION', moyen: 'WAVE', montant: 77589, telephonePaiement: '+221774120815',
+    urlPaiement: null, contratId: null, simulateur: true, creeLe: new Date().toISOString(), confirmeLe: null, ...changement,
+  };
+}
+export function contrat(changement: Record<string, unknown> = {}) {
+  return {
+    id: 'contrat-1', numero: 'W24-AUTO-2026-000413', statut: 'ACTIF', compagnie: { code: 'AXA', nom: 'AXA Sénégal' }, vehicule: VEHICULE_DEVIS,
+    lignes: [RC, VOL], dateDebut: '2026-12-01', dateFin: '2027-11-30', totalPaye: 77589,
+    assure: { prenom: 'Karim', nom: 'Sy', telephone: '+221774120815' }, reseau: null, attestationDisponible: true, creeLe: new Date().toISOString(), ...changement,
+  };
+}

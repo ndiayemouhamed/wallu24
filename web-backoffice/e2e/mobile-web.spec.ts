@@ -55,5 +55,28 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   }
   await expect(page.getByRole('heading', { name: 'Les prix des assureurs' })).toBeVisible();
   await page.locator('[data-testid^="offre-"]').first().getByRole('button', { name: /^Choisir/ }).click();
-  await expect(page.getByText('Votre devis')).toBeVisible();
+
+  // Devis (plaque déjà saisie), pièces, paiement Wave simulé, contrat actif et attestation.
+  await expect(page.getByText("Offre d'assurance")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('total-a-payer')).toContainText(/\d F$/);
+  await page.getByTestId('payer').click();
+  await expect(page.getByRole('heading', { name: 'Photos des papiers' })).toBeVisible();
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 0xff, 0xd9]);
+  for (const type of ['CARTE_GRISE_RECTO', 'CARTE_GRISE_VERSO', 'PIECE_IDENTITE_RECTO', 'PIECE_IDENTITE_VERSO']) {
+    const choix = page.waitForEvent('filechooser');
+    await page.getByTestId(`photo-${type}`).click();
+    await (await choix).setFiles({ name: `${type}.jpg`, mimeType: 'image/jpeg', buffer: jpeg });
+    await expect(page.getByTestId(`piece-${type}`)).toContainText('ajoutée');
+  }
+  await page.getByTestId('continuer').click();
+  await page.getByTestId('moyen-WAVE').click();
+  await expect(page.getByTestId('numero-paiement')).toHaveValue(/^77 /);
+  await page.getByTestId('payer').click();
+  await expect(page.getByText('Validez dans Wave')).toBeVisible();
+  await page.getByTestId('simuler-accepter').click();
+  await expect(page.getByRole('heading', { name: 'Vous êtes assuré' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('numero-contrat')).toContainText(/W24-AUTO-\d{4}-\d{6}/);
+  const onglet = page.context().waitForEvent('page');
+  await page.getByTestId('telecharger').click();
+  expect((await onglet).url()).toMatch(/^blob:/);
 });

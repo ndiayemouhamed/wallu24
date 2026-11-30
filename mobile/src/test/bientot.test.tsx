@@ -8,6 +8,6 @@ const serveur = () => fauxServeur(routes).fetchFn;
 
 it('annonce les parties à venir', async () => {
   await rendreApp(serveur());
-  await fireEvent.press(screen.getByText('Mes contrats'));
+  await fireEvent.press(screen.getByText('Mes objets'));
   expect(await screen.findByText(/prochaine version/)).toBeTruthy();
 });
