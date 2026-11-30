@@ -48,7 +48,7 @@ function CarteOffre({ o, connecte }: { o: OffreClassee; connecte: boolean }) {
       )}
       <Pressable accessibilityRole="button" accessibilityLabel={`Choisir ${offre.compagnie.nom}, ${formaterMontant(offre.totalPrime)} francs`}
         onPress={() => (connecte
-          ? router.push({ pathname: '/bientot', params: { titre: 'Votre devis' } })
+          ? router.push({ pathname: '/souscription/nouveau', params: { compagnie: offre.compagnie.code } })
           : router.push({ pathname: '/compte/inscription', params: { suite: '/simulation/offres' } }))}
         style={[s.choisir, moinsChere ? { backgroundColor: C.orange, borderWidth: 0 } : null]}>
         <Icone nom="coche" taille={20} couleur={moinsChere ? C.blanc : C.bleu} epaisseur={2.6} />

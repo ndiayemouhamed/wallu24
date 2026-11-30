@@ -7,6 +7,11 @@ export type Branche = components['schemas']['Branche'];
 export type Compagnie = components['schemas']['CompagnieResume'];
 export type Jetons = components['schemas']['Jetons'];
 export type Moi = components['schemas']['Moi'];
+export type Devis = components['schemas']['Devis'];
+export type TypePiece = components['schemas']['TypePiece'];
+export type Paiement = components['schemas']['Paiement'];
+export type MoyenPaiement = components['schemas']['MoyenPaiement'];
+export type Contrat = components['schemas']['Contrat'];
 
 /**
  * URL de l'API : EXPO_PUBLIC_API_URL (https://api.<domaine> pour l'application installée,
@@ -35,6 +40,11 @@ export class Session {
 
   refreshToken(): Promise<string | null> {
     return this.coffre.lire();
+  }
+
+  /** Jeton d'accès courant, pour un téléchargement fait hors du client (attestation PDF). */
+  jeton(): string | null {
+    return this.accessToken;
   }
 
   connectee(): boolean {

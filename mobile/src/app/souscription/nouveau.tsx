@@ -1,0 +1,74 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ScrollView, TextInput, View } from 'react-native';
+import { appeler, type Panne } from '../../api/client';
+import { useApi } from '../../api/ContexteApi';
+import { useSimulation } from '../../simulation/ContexteSimulation';
+import { ajouterJours, aujourdhui } from '../../simulation/offres';
+import { demandeDevis, garantiesChoisies, immatriculationValide, normaliserImmatriculation } from '../../souscription/outils';
+import { EcranPanne } from '../../ui/EcranPanne';
+import { BoutonPrincipal, EnteteSimple, Pied, Texte } from '../../ui/composants';
+import { Champ, Chargement, Encart, stylesSaisie } from '../../ui/souscription';
+import { C, F } from '../../ui/theme';
+
+/**
+ * Création du devis après « Choisir » une offre. L'immatriculation, facultative pour simuler,
+ * est demandée ici si elle manque (M5) : elle sert au contrôle de double assurance (P5).
+ */
+export default function NouveauDevis() {
+  const { compagnie } = useLocalSearchParams<{ compagnie: string }>();
+  const api = useApi();
+  const { reponses: r, modifier } = useSimulation();
+  const [immat, setImmat] = useState(r.immatriculation);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [panne, setPanne] = useState<Exclude<Panne, { type: 'saisie' }> | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const auto = useRef(immatriculationValide(r.immatriculation));
+
+  const creer = useCallback(async (plaque: string) => {
+    setEnvoi(true);
+    setErreur(null);
+    const dateDebut = r.dateDebut ?? ajouterJours(aujourdhui(), 1);
+    const res = await appeler(() => api.POST('/souscriptions/devis', {
+      body: demandeDevis(r, garantiesChoisies(r), r.dureeMois, dateDebut, compagnie, plaque),
+    }));
+    setEnvoi(false);
+    if (res.ok) {
+      modifier({ immatriculation: normaliserImmatriculation(plaque) });
+      router.replace(`/souscription/devis/${res.donnees.id}`);
+    } else if (res.panne.type === 'saisie') {
+      auto.current = false;
+      const p = res.panne.probleme;
+      setErreur(p.code === 'VEHICULE_DEJA_ASSURE' ? 'Ce véhicule est déjà assuré sur cette période.' : (p.erreurs?.[0]?.message ? `${p.detail ?? ''} (${p.erreurs[0].message})` : p.detail ?? 'Une réponse est à vérifier.'));
+    } else {
+      auto.current = false;
+      setPanne(res.panne);
+    }
+  }, [api, compagnie, modifier, r]);
+
+  useEffect(() => { if (auto.current) creer(r.immatriculation); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (panne) return <EcranPanne panne={panne} surReessayer={() => { setPanne(null); creer(immat); }} surRevenir={() => router.back()} />;
+  if (auto.current) return <Chargement libelle="Préparation de votre devis" />;
+
+  const valide = immatriculationValide(immat);
+  return (
+    <View style={{ flex: 1, backgroundColor: C.blanc }}>
+      <EnteteSimple titre="Votre devis" surRetour={() => router.back()} />
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+        <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Quelle est la plaque du véhicule ?</Texte>
+        <Champ libelle="N° d'immatriculation ou de châssis" erreur={erreur}>
+          <TextInput testID="immatriculation" accessibilityLabel="Numéro d'immatriculation ou de châssis" value={immat} autoCapitalize="characters"
+            autoCorrect={false} maxLength={30} placeholder="DK-1234-AB" placeholderTextColor="#9A9DA6"
+            onChangeText={(t) => { setImmat(t.toUpperCase()); setErreur(null); }} style={stylesSaisie.saisie} />
+        </Champ>
+        <Encart icone="bouclier">
+          <Texte style={{ fontSize: 13, lineHeight: 18, color: C.gris }}>Elle figure sur l'attestation et évite d'assurer deux fois le même véhicule.</Texte>
+        </Encart>
+      </ScrollView>
+      <Pied>
+        <BoutonPrincipal testID="voir-devis" libelle={envoi ? 'Un instant…' : 'Voir mon devis'} icone="fleche" desactive={!valide || envoi} surAppui={() => creer(immat)} />
+      </Pied>
+    </View>
+  );
+}

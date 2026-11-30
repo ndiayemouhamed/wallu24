@@ -6,6 +6,8 @@ const MOBILE = process.env.MOBILE_URL ?? 'http://127.0.0.1:8082';
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) => {
+  page.on('console', (m) => { if (m.type() === 'error') console.log(`[navigateur] ${m.text()}`); });
+  page.on('pageerror', (e) => console.log(`[navigateur] ${e.message}`));
   await page.goto(MOBILE);
   await expect(page.getByText('Mes simulations')).toBeVisible();
   await page.getByTestId('simuler').click();
@@ -16,7 +18,8 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Votre voiture' })).toBeVisible();
   await page.getByTestId('voir-prix').click();
   await expect(page.getByText('4 réponses à corriger')).toBeVisible();
-  await page.getByTestId('immatriculation').fill('DK-1234-AB');
+  // Plaque unique : un essai relancé ne bute pas sur « véhicule déjà assuré ».
+  await page.getByTestId('immatriculation').fill(`DK-${String(Date.now()).slice(-6)}-AB`);
   await page.getByTestId('annee').fill('2019');
   // Hybride essence : tarifé avec le barème hybride de chaque compagnie.
   await page.getByTestId('carburant-HYBRIDE').click();
@@ -55,5 +58,33 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   }
   await expect(page.getByRole('heading', { name: 'Les prix des assureurs' })).toBeVisible();
   await page.locator('[data-testid^="offre-"]').first().getByRole('button', { name: /^Choisir/ }).click();
-  await expect(page.getByText('Votre devis')).toBeVisible();
+
+  // Devis (plaque déjà saisie), pièces, paiement Wave simulé, contrat actif et attestation.
+  await expect(page.getByText("Offre d'assurance")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('total-a-payer')).toContainText(/\d F$/);
+  await page.getByTestId('payer').click();
+  await expect(page.getByRole('heading', { name: 'Photos des papiers' })).toBeVisible();
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 0xff, 0xd9]);
+  for (const type of ['CARTE_GRISE_RECTO', 'CARTE_GRISE_VERSO', 'PIECE_IDENTITE_RECTO', 'PIECE_IDENTITE_VERSO']) {
+    const choix = page.waitForEvent('filechooser');
+    await page.getByTestId(`photo-${type}`).click();
+    const envoi = page.waitForResponse((r) => r.url().includes(`/pieces/${type}`), { timeout: 10_000 });
+    await (await choix).setFiles({ name: `${type}.jpg`, mimeType: 'image/jpeg', buffer: jpeg });
+    const reponse = await envoi;
+    expect(reponse.status(), await reponse.text()).toBe(204);
+    await expect(page.getByTestId(`piece-${type}`)).toContainText('ajoutée');
+  }
+  await page.getByTestId('continuer').click();
+  await page.getByTestId('moyen-WAVE').click();
+  await expect(page.getByTestId('numero-paiement')).toHaveValue(/^77 /);
+  await page.getByTestId('confirmer-paiement').click();
+  await expect(page.getByText('Validez dans Wave')).toBeVisible();
+  await page.getByTestId('simuler-accepter').click();
+  await expect(page.getByRole('heading', { name: 'Vous êtes assuré' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('numero-contrat')).toContainText(/W24-AUTO-\d{4}-\d{6}/);
+  const pdf = page.waitForResponse((r) => r.url().includes('/attestation'));
+  await page.getByTestId('telecharger').click();
+  const reponse = await pdf;
+  expect(reponse.status()).toBe(200);
+  expect(reponse.headers()['content-type']).toBe('application/pdf');
 });

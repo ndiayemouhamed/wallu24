@@ -93,3 +93,9 @@ walloo:
 
   # Fuseau de référence pour les règles métier datées (ex. date de début ≥ aujourd'hui).
   fuseau-horaire: Africa/Dakar
+
+server:
+  tomcat:
+    # Une pièce refusée car trop lourde (413) est lue jusqu'au bout pour que le client reçoive la
+    # réponse au lieu d'une connexion coupée (la limite de 5 Mo est vérifiée par l'application, P31).
+    max-swallow-size: 6MB
