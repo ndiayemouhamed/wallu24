@@ -48,9 +48,11 @@ class ServiceDevis {
     private final Horloge horloge;
     private final JournalAudit journal;
     private final JsonMapper json;
+    private final org.springframework.jdbc.core.simple.JdbcClient jdbcClient;
 
     ServiceDevis(SimulateurAuto simulateur, FraisOperation fraisOperation, Reseaux reseaux, DevisJdbc jdbc,
-                 UtilisateurCourant utilisateurs, Horloge horloge, JournalAudit journal, JsonMapper json) {
+                 UtilisateurCourant utilisateurs, Horloge horloge, JournalAudit journal, JsonMapper json,
+                 org.springframework.jdbc.core.simple.JdbcClient jdbcClient) {
         this.simulateur = simulateur;
         this.fraisOperation = fraisOperation;
         this.reseaux = reseaux;
@@ -59,6 +61,7 @@ class ServiceDevis {
         this.horloge = horloge;
         this.journal = journal;
         this.json = json;
+        this.jdbcClient = jdbcClient;
     }
 
     @Transactional
@@ -126,12 +129,19 @@ class ServiceDevis {
         return jdbc.recentsDuClient(client().compteId(), horloge.maintenant().minus(CONSERVATION)).stream().map(this::devis).toList();
     }
 
-    private Utilisateur client() {
+    Utilisateur client() {
         var u = utilisateurs.exiger();
         if (!u.profils().contains(PROFIL_CLIENT)) {
             throw new ErreurMetier(CodeErreur.ACCES_REFUSE, "Seul un compte client peut souscrire.");
         }
         return u;
+    }
+
+    /** Pièces déjà déposées, dans l'ordre de {@link TypePiece}. */
+    List<TypePiece> piecesDeposees(UUID devisId) {
+        var types = jdbcClient.sql("SELECT type FROM souscription.piece WHERE devis_id = :d").param("d", devisId)
+                .query(String.class).list();
+        return java.util.Arrays.stream(TypePiece.values()).filter(t -> types.contains(t.name())).toList();
     }
 
     /** « dk-1234 ab » → « DK1234AB » : une même plaque écrite de deux façons est reconnue (P5). */
@@ -145,7 +155,7 @@ class ServiceDevis {
         return new Devis(l.id(), statut, new Compagnie(l.compagnieCode(), l.compagnieNom()), json.readTree(l.vehicule()),
                 json.readTree(l.lignes()), l.dureeMois(), l.dateDebut(), l.dateFin(), l.primeNette(), json.readTree(l.frais()),
                 l.totalFrais(), l.primeTtc(), new FraisOperationDevis(l.tauxFraisOperation(), l.fraisOperation()),
-                l.totalAPayer(), l.valideJusquA(), PIECES_REQUISES, List.of(),
+                l.totalAPayer(), l.valideJusquA(), PIECES_REQUISES, piecesDeposees(l.id()),
                 l.reseauCode() == null ? null : new ReseauVendeur(l.reseauCode(), l.reseauNom()), l.contratId(), l.creeLe());
     }
 }
