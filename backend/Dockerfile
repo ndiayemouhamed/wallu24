@@ -1,9 +1,11 @@
 # syntax=docker/dockerfile:1
+# Contexte de build : racine du dépôt (docker-compose.yml), pour embarquer les référentiels de docs/.
 FROM maven:3.9-eclipse-temurin-21 AS build
-WORKDIR /src
-COPY pom.xml .
+WORKDIR /src/backend
+COPY backend/pom.xml .
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp dependency:go-offline
-COPY src ./src
+COPY docs/rbac /src/docs/rbac
+COPY backend/src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -DskipTests package \
  && cp target/walloo24-backend-*.jar /app.jar
 
