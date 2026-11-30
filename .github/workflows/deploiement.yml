@@ -106,6 +106,9 @@ jobs:
           scp deploy/docker-compose.prod.yml prod:/opt/walloo24/docker-compose.yml
           scp deploy/Caddyfile deploy/sauvegarder.sh prod:/opt/walloo24/
           scp docker/postgres/init/* prod:/opt/walloo24/postgres-init/
+          # scp ne garde pas les droits : le conteneur PostgreSQL (utilisateur postgres) doit lire
+          # les scripts d'initialisation, et le cron doit pouvoir lancer la sauvegarde.
+          ssh prod "chmod 755 /opt/walloo24/postgres-init /opt/walloo24/postgres-init/* /opt/walloo24/sauvegarder.sh"
       - name: Mise à jour des conteneurs
         if: steps.serveur.outputs.pret == 'oui'
         env:

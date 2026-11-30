@@ -188,6 +188,10 @@ jobs:
           cp deploy/docker-compose.prod.yml $D/docker-compose.yml
           cp deploy/Caddyfile deploy/sauvegarder.sh $D/
           cp docker/postgres/init/* $D/postgres-init/
+          # Comme sur le serveur : fichiers copiés sans leurs droits (scp), dossier fermé aux autres,
+          # puis les droits que pose le workflow Déploiement.
+          chmod 644 $D/sauvegarder.sh $D/postgres-init/* && chmod 750 $D/postgres-init
+          chmod 755 $D/postgres-init $D/postgres-init/* $D/sauvegarder.sh
           cat > $D/.env <<FIN
           DOMAINE_BO=bo.localhost
           DOMAINE_APP=app.localhost
