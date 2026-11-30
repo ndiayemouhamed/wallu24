@@ -141,3 +141,66 @@ jobs:
         run: docker compose logs backend backoffice
       - if: always()
         run: docker compose down --volumes
+
+  production:
+    name: Pile de production (Caddy, HTTPS, sauvegarde)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scripts du serveur (shellcheck)
+        run: shellcheck deploy/*.sh
+      - name: Images, comme le workflow Déploiement
+        run: |
+          docker build -q -f backend/Dockerfile -t ghcr.io/ndiayemouhamed/wallu24-backend:ci .
+          docker build -q -t ghcr.io/ndiayemouhamed/wallu24-backoffice:ci web-backoffice
+      - name: Dossier serveur simulé (/opt/walloo24)
+        run: |
+          D=$RUNNER_TEMP/walloo24 && mkdir -p $D/postgres-init $D/sauvegardes
+          cp deploy/docker-compose.prod.yml $D/docker-compose.yml
+          cp deploy/Caddyfile deploy/sauvegarder.sh $D/
+          cp docker/postgres/init/* $D/postgres-init/
+          cat > $D/.env <<FIN
+          DOMAINE_BO=bo.localhost
+          DOMAINE_API=api.localhost
+          ACME_EMAIL=ci@exemple.sn
+          WALLOO_DB_OWNER_USER=walloo_owner
+          WALLOO_DB_OWNER_PASSWORD=proprietaire-ci-0123456789
+          WALLOO_DB_APP_USER=walloo_app
+          WALLOO_DB_APP_PASSWORD=application-ci-0123456789
+          WALLOO_JWT_SECRET=cle-de-signature-ci-de-plus-de-32-caracteres
+          WALLOO_ADMIN_LOGIN=ci.admin
+          WALLOO_ADMIN_MOT_DE_PASSE=Mot-de-passe-CI-42
+          WALLOO_S3_CLE_ACCES=walloo
+          WALLOO_S3_CLE_SECRETE=stockage-ci-0123456789
+          WALLOO_VERSION=ci
+          FIN
+          sed -i 's/^ *//' $D/.env
+          echo "D=$D" >> "$GITHUB_ENV"
+      - name: Démarrage
+        working-directory: ${{ env.D }}
+        run: docker compose up --detach --wait --wait-timeout 300
+      - name: HTTPS par Caddy, back office et API publique
+        run: |
+          R="--resolve bo.localhost:443:127.0.0.1 --resolve api.localhost:443:127.0.0.1 -k -fsS"
+          curl $R https://bo.localhost/ | grep -q '<div id="racine">'
+          curl $R -I https://bo.localhost/ | grep -qi 'strict-transport-security'
+          curl $R https://bo.localhost/api/actuator/health | grep -q '"status":"UP"'
+          curl $R https://api.localhost/actuator/health | grep -q '"status":"UP"'
+          JETON=$(curl $R -X POST https://bo.localhost/api/auth/login -H 'Content-Type: application/json' \
+            -d '{"type":"LOGIN_MOT_DE_PASSE","login":"ci.admin","motDePasse":"Mot-de-passe-CI-42"}' \
+            | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+          curl $R https://api.localhost/me -H "Authorization: Bearer $JETON" | grep -q '"ADMIN_PLATEFORME"'
+      - name: Sauvegarde
+        working-directory: ${{ env.D }}
+        run: |
+          WALLOO_DOSSIER=$D ./sauvegarder.sh
+          ls -l sauvegardes
+          test -s sauvegardes/base-*.dump
+          test -s sauvegardes/objets-*.tgz
+      - name: Journaux en cas d'échec
+        if: failure()
+        working-directory: ${{ env.D }}
+        run: docker compose ps -a && docker compose logs
+      - if: always()
+        working-directory: ${{ env.D }}
+        run: docker compose down --volumes || true

@@ -38,6 +38,10 @@ Au démarrage, l'application charge les référentiels de `docs/` (droits, catal
 
 Les offres des compagnies (garanties accordées, barèmes RC, règles des garanties, taxes et frais) sont des **données fictives de démonstration** : AXA, NSIA et ALLIANZ accordent les 6 garanties Auto, avec des frais calqués sur `Decomposition_prime_AUTO.docx`. Les assureurs saisiront les leurs dans le back office.
 
+### Mise en ligne
+
+Un VPS OVH fait tout tourner (Caddy en HTTPS, back office, backend, base, stockage) ; GitHub le met à jour après chaque fusion sur `main`. Procédure pas à pas : [docs/deploiement.md](docs/deploiement.md).
+
 ### Essayer l'API
 
 ```bash
@@ -79,6 +83,7 @@ mvn verify
 | `docker-compose.yml` | PostgreSQL 16, stockage S3 (logos), backend (:8080) et back office (:8081) |
 | `api/openapi.yaml` | Contrat de l'API, écrit avant le code (OpenAPI 3.1) |
 | `api/codes-erreur.md` | Codes d'erreur stables et leur statut HTTP |
+| `deploy/`, `.github/workflows/deploiement.yml` | Production : compose, Caddyfile, installation du serveur, sauvegarde, déploiement automatique |
 | `.github/workflows/ci.yml` | Build Maven complet, lint du contrat, types, tests et build du back office, puis `docker compose up` et essais de bout en bout (API et back office) |
 | `docs/` | Documents de référence, plan, ADR, questions ouvertes. Les sources ne sont corrigées que sur décision du métier (C1, C4, C5) ; les autres défauts sont corrigés à la lecture et notés dans `questions-ouvertes.md` |
 
@@ -127,8 +132,8 @@ Toute erreur est un Problem Details (RFC 9457) avec un `code` stable : voir [`ap
 | T9 | Garanties hors RC, prorata, frais par compagnie | fusionné (PR #7) |
 | T10 | `POST /simulations/auto`, limiteur de débit | fusionné (PR #8) |
 | T13 (données) | Offres de démonstration des 3 compagnies, frais | fusionné (PR #10) |
-| T11a | Back office : socle, connexion et session, menu selon les droits, nginx et docker compose | PR en cours |
-| T11b | Back office : opérateurs et réseaux, logo, parcours de bout en bout (Playwright) | PR en cours |
+| T11a | Back office : socle, connexion et session, menu selon les droits, nginx et docker compose | fusionné (PR #14) |
+| T11b | Back office : opérateurs et réseaux, logo, parcours de bout en bout (Playwright) | fusionné (PR #16) |
 | T12 | Mobile : simulation Auto sans compte (écrans V3 et cas d'erreur) | à faire |
 
 Chaque PR passe le CI complet : build et tests Maven (unitaires et d'intégration avec Testcontainers), lint du contrat, types, tests et build du back office, démarrage `docker compose`.

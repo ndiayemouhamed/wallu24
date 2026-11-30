@@ -1,0 +1,117 @@
+# Production sur un serveur unique (VPS OVH) : copié en /opt/walloo24/docker-compose.yml par
+# le workflow « Déploiement ». Les images sont construites par GitHub (ghcr.io) : le serveur
+# ne compile rien. Seul Caddy est exposé (80 et 443) ; il obtient et renouvelle les certificats.
+# Variables : /opt/walloo24/.env, créé par installer-serveur.sh (voir docs/deploiement.md).
+name: walloo24
+
+x-journaux: &journaux
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    <<: *journaux
+    depends_on: [backoffice, backend]
+    environment:
+      DOMAINE_BO: ${DOMAINE_BO:?à définir dans .env}
+      DOMAINE_API: ${DOMAINE_API:?à définir dans .env}
+      ACME_EMAIL: ${ACME_EMAIL:?à définir dans .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-donnees:/data
+      - caddy-config:/config
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    <<: *journaux
+    environment:
+      POSTGRES_DB: walloo
+      POSTGRES_USER: ${WALLOO_DB_OWNER_USER:?à définir dans .env}
+      POSTGRES_PASSWORD: ${WALLOO_DB_OWNER_PASSWORD:?à définir dans .env}
+      WALLOO_DB_APP_USER: ${WALLOO_DB_APP_USER:?à définir dans .env}
+      WALLOO_DB_APP_PASSWORD: ${WALLOO_DB_APP_PASSWORD:?à définir dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d walloo"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Le volume nommé appartient à root : on le donne une fois à l'utilisateur non root de MinIO.
+  stockage-droits:
+    image: busybox:1.37
+    command: ["chown", "-R", "65532:65532", "/data"]
+    volumes:
+      - objets:/data
+
+  stockage:
+    image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
+    <<: *journaux
+    command: ["server", "/data"]
+    depends_on:
+      stockage-droits:
+        condition: service_completed_successfully
+    environment:
+      MINIO_ROOT_USER: ${WALLOO_S3_CLE_ACCES:?à définir dans .env}
+      MINIO_ROOT_PASSWORD: ${WALLOO_S3_CLE_SECRETE:?à définir dans .env}
+    volumes:
+      - objets:/data
+
+  backend:
+    image: ghcr.io/ndiayemouhamed/wallu24-backend:${WALLOO_VERSION:?fixée par le déploiement}
+    restart: unless-stopped
+    <<: *journaux
+    depends_on:
+      postgres:
+        condition: service_healthy
+      stockage:
+        condition: service_started
+    environment:
+      WALLOO_DB_URL: jdbc:postgresql://postgres:5432/walloo
+      WALLOO_DB_APP_USER: ${WALLOO_DB_APP_USER}
+      WALLOO_DB_APP_PASSWORD: ${WALLOO_DB_APP_PASSWORD}
+      SPRING_FLYWAY_USER: ${WALLOO_DB_OWNER_USER}
+      SPRING_FLYWAY_PASSWORD: ${WALLOO_DB_OWNER_PASSWORD}
+      WALLOO_JWT_SECRET: ${WALLOO_JWT_SECRET:?à définir dans .env}
+      WALLOO_ADMIN_LOGIN: ${WALLOO_ADMIN_LOGIN:-}
+      WALLOO_ADMIN_MOT_DE_PASSE: ${WALLOO_ADMIN_MOT_DE_PASSE:-}
+      WALLOO_STOCKAGE_TYPE: s3
+      WALLOO_S3_ENDPOINT: http://stockage:9000
+      WALLOO_S3_CLE_ACCES: ${WALLOO_S3_CLE_ACCES}
+      WALLOO_S3_CLE_SECRETE: ${WALLOO_S3_CLE_SECRETE}
+      WALLOO_S3_BUCKET: walloo24
+      # Adresse réelle du client lue dans X-Forwarded-For posé par Caddy (proxys internes Docker
+      # de confiance) : limite de la simulation publique et journal d'audit par visiteur.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    deploy:
+      resources:
+        limits: { memory: 2g }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 6
+
+  backoffice:
+    image: ghcr.io/ndiayemouhamed/wallu24-backoffice:${WALLOO_VERSION}
+    restart: unless-stopped
+    <<: *journaux
+    depends_on: [backend]
+
+volumes:
+  pgdata:
+  objets:
+  caddy-donnees:
+  caddy-config:
