@@ -93,4 +93,7 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await expect(page.getByText('Mes simulations')).toBeVisible();
   await page.getByRole('button', { name: /^Mes contrats/ }).click();
   await expect(page.getByText('En cours · 1')).toBeVisible();
+  await page.getByTestId('accueil').click();
+  await page.getByRole('button', { name: /^Mes simulations/ }).click();
+  await expect(page.getByText('Payé · contrat actif')).toBeVisible();
 });

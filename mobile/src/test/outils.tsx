@@ -27,6 +27,7 @@ import PaiementDevis from '../app/souscription/paiement/[id]';
 import AttentePaiement from '../app/souscription/attente/[id]';
 import MesContrats from '../app/contrats/index';
 import DetailContrat from '../app/contrats/[id]';
+import MesSimulations from '../app/simulations';
 
 export const json = (corps: unknown, status = 200, entetes: Record<string, string> = {}) =>
   new Response(JSON.stringify(corps), { status, headers: { 'Content-Type': 'application/json', ...entetes } });
@@ -69,7 +70,7 @@ export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Repo
     'simulation/offres': Offres, 'simulation/aucune-offre': AucuneOffre, 'simulation/garanties': ChoixGaranties,
     'souscription/nouveau': NouveauDevis, 'souscription/devis/[id]': DetailDevis, 'souscription/pieces/[id]': Pieces,
     'souscription/paiement/[id]': PaiementDevis, 'souscription/attente/[id]': AttentePaiement,
-    contrats: MesContrats, 'contrats/[id]': DetailContrat,
+    contrats: MesContrats, 'contrats/[id]': DetailContrat, simulations: MesSimulations,
   }, { initialUrl });
 }
 

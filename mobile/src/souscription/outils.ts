@@ -152,3 +152,9 @@ export async function ouvrirAttestation(api: Api, contrat: Contrat, partager: bo
     return false;
   }
 }
+
+/** Nom de la formule d'un devis d'après ses garanties (« Confort »), sinon « Sur mesure ». */
+export function nomFormule(codes: readonly string[]): string {
+  const tri = [...codes].sort().join();
+  return FORMULES.find((f) => [...f.garanties].sort().join() === tri)?.nom ?? 'Sur mesure';
+}
