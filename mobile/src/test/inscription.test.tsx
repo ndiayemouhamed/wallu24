@@ -47,3 +47,23 @@ it("crée un compte : identité, code reçu par e-mail, code secret, puis retour
   expect(appels.find((a) => a.chemin.endsWith('/finalisation'))?.corps).toMatchObject({ pin: '482915' });
   expect(await screen.findByText('Karim SY')).toBeTruthy();
 });
+
+it('mode essai : le code est affiché et se remplit en un geste', async () => {
+  const id = '22222222-2222-4222-8222-222222222222';
+  const { fetchFn, appels } = fauxServeur({
+    'GET /compagnies': () => json([]),
+    'POST /inscriptions': () => json({ id, telephone: '+221774120815', canal: 'DEMO', destination: '+221 77 ••• •• 15',
+      expireDans: 600, renvoiDans: 60, renvoisRestants: 3, codeDemo: '731842' }, 201),
+    [`POST /inscriptions/${id}/verification`]: () => new Response(null, { status: 204 }),
+  });
+  const r = await rendreApp(fetchFn, '/compte/inscription');
+  await fireEvent.changeText(screen.getByTestId('nom'), 'Diop');
+  await fireEvent.changeText(screen.getByTestId('prenom'), 'Awa');
+  await fireEvent.changeText(screen.getByTestId('telephone'), '774120815');
+  await fireEvent.press(screen.getByTestId('sinscrire'));
+  expect(await screen.findByText('731842')).toBeTruthy();
+  expect(screen.getByTestId('destination')).toHaveTextContent("Mode essai : aucun code n'est envoyé au +221 77 ••• •• 15");
+  await fireEvent.press(screen.getByTestId('remplir-demo'));
+  await waitFor(() => expect(r.getPathname()).toBe('/compte/code-secret'));
+  expect(appels.find((a) => a.chemin.endsWith('/verification'))?.corps).toEqual({ code: '731842' });
+});

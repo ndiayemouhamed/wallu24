@@ -85,6 +85,7 @@ jobs:
           cp .env.example .env
           echo "WALLOO_ADMIN_LOGIN=ci.admin" >> .env
           echo "WALLOO_ADMIN_MOT_DE_PASSE=Mot-de-passe-CI-42" >> .env
+          echo "WALLOO_CODES_CANAL=demo" >> .env
       - run: docker compose config --quiet
       - run: docker compose up --build --detach --wait --wait-timeout 300
       - name: /actuator/health répond UP

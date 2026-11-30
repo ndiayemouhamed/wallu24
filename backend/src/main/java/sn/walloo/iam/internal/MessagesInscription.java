@@ -27,7 +27,9 @@ final class MessagesInscription {
 
     /** {@code canal} et {@code destination} : où le code est parti, pour l'écran « Code reçu » (I5). */
     record Inscription(UUID id, String telephone, String canal, String destination, long expireDans, long renvoiDans,
-                       int renvoisRestants) {}
+                       int renvoisRestants,
+                       @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                       String codeDemo) {}
 
     record CodeSmsRequete(@NotBlank @Pattern(regexp = "^[0-9]{6}$", message = "doit contenir 6 chiffres") String code) {}
 

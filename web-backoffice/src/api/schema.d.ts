@@ -792,11 +792,12 @@ export interface components {
             id: string;
             telephone: components["schemas"]["Telephone"];
             /**
-             * @description Par où le code est parti (questions-ouvertes I4, I5). `JOURNAL` : aucun canal branché,
-             *     le code est dans le journal du serveur (essais seulement).
+             * @description Par où le code est parti (questions-ouvertes I4 à I6). `JOURNAL` : aucun canal branché,
+             *     le code est dans le journal du serveur. `DEMO` : rien n'est envoyé, le code est dans
+             *     `codeDemo` (essais seulement).
              * @enum {string}
              */
-            canal: "WHATSAPP" | "SMS" | "EMAIL" | "JOURNAL";
+            canal: "WHATSAPP" | "SMS" | "EMAIL" | "JOURNAL" | "DEMO";
             /** @description Destination masquée, à afficher : « +221 77 ••• •• 15 », « k•••@gmail.com ». */
             destination: string;
             /** @description Secondes avant l'expiration du code (600 à l'envoi). */
@@ -804,6 +805,8 @@ export interface components {
             /** @description Secondes avant de pouvoir demander un nouveau code (60 à l'envoi). */
             renvoiDans: number;
             renvoisRestants: number;
+            /** @description Présent seulement quand `canal` vaut `DEMO` (essais, I6) ; jamais à l'ouverture au public. */
+            codeDemo?: string;
         };
         CodeSmsRequete: {
             code: string;

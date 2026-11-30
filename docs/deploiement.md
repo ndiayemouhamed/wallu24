@@ -83,7 +83,14 @@ sur `https://bo.<domaine>` et l'application sur `https://app.<domaine>`. Les dé
   ```
 - **Voir les journaux** : `cd /opt/walloo24 && docker compose logs --tail 100 backend`.
 
-## Codes d'inscription par e-mail (Gmail), pendant les essais
+## Codes d'inscription pendant les essais
+
+**Le plus simple, mode démonstration** : ajouter `WALLOO_CODES_CANAL=demo` à `/opt/walloo24/.env`, puis
+`cd /opt/walloo24 && docker compose up -d backend`. L'application affiche alors le code sur l'écran
+« Code reçu », avec un bouton « Remplir ». Rien n'est envoyé : n'importe qui peut créer un compte avec
+n'importe quel numéro. À retirer avant l'ouverture au public.
+
+### Par e-mail (Gmail)
 
 Par défaut, les codes d'inscription sont écrits dans le journal du serveur
 (`docker compose logs backend | grep "Code non envoyé"`). Pour les recevoir par e-mail :
