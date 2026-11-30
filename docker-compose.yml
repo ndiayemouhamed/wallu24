@@ -1,5 +1,4 @@
-# Environnement local : PostgreSQL + stockage d'objets S3 + backend.
-# Le back office web (T11) sera ajouté ici quand il existera.
+# Environnement local : PostgreSQL + stockage d'objets S3 + backend + back office web.
 # Prérequis : copier .env.example en .env et renseigner les mots de passe.
 name: walloo24
 
@@ -62,6 +61,16 @@ services:
       WALLOO_S3_BUCKET: ${WALLOO_S3_BUCKET:-walloo24}
     ports:
       - "127.0.0.1:8080:8080"
+
+  # Back office web (T11), servi par nginx : http://localhost:8081.
+  # /api est relayé vers le backend, le navigateur ne parle qu'à une origine.
+  backoffice:
+    build:
+      context: web-backoffice
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8081:8080"
 
 volumes:
   pgdata:

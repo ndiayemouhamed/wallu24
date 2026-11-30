@@ -35,6 +35,26 @@ jobs:
           node-version: "22"
       - run: npx --yes @redocly/cli@2 lint api/openapi.yaml
 
+  backoffice:
+    name: Back office web (types, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-backoffice
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web-backoffice/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # Les types du client sont générés depuis api/openapi.yaml : ils doivent être à jour.
+      - run: npm run api:verifier
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
   compose:
     name: docker compose (configuration et démarrage)
     runs-on: ubuntu-latest
@@ -81,8 +101,19 @@ jobs:
             --data-binary @logo.png
           curl -fsS $API/operateurs/$ID/logo -H "Authorization: Bearer $JETON" -o relu.png
           cmp logo.png relu.png
-      - name: Journaux du backend en cas d'échec
+      - name: Back office servi par nginx, API relayée sous /api
+        run: |
+          BO=http://127.0.0.1:8081
+          curl -fsS $BO/ | grep -q '<div id="racine">'
+          curl -fsS $BO/operateurs | grep -q '<div id="racine">'
+          curl -fsSI $BO/ | grep -qi 'content-security-policy'
+          curl -fsS $BO/api/actuator/health | grep -q '"status":"UP"'
+          JETON=$(curl -fsS -X POST $BO/api/auth/login -H 'Content-Type: application/json' \
+            -d '{"type":"LOGIN_MOT_DE_PASSE","login":"ci.admin","motDePasse":"Mot-de-passe-CI-42"}' \
+            | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+          curl -fsS $BO/api/me -H "Authorization: Bearer $JETON" | grep -q '"ADMIN_PLATEFORME"'
+      - name: Journaux en cas d'échec
         if: failure()
-        run: docker compose logs backend
+        run: docker compose logs backend backoffice
       - if: always()
         run: docker compose down --volumes
