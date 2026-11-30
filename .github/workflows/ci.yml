@@ -216,6 +216,11 @@ jobs:
       - name: HTTPS par Caddy, back office et API publique
         run: |
           R="--resolve bo.localhost:443:127.0.0.1 --resolve api.localhost:443:127.0.0.1 --resolve app.localhost:443:127.0.0.1 -k -fsS"
+          # Caddy émet ses certificats locaux juste après le démarrage, et réessaie au bout de 60 s
+          # si l'un échoue : on attend que les trois adresses répondent en HTTPS (2 minutes au plus).
+          for h in bo app api; do
+            for i in $(seq 1 24); do curl -ks --resolve $h.localhost:443:127.0.0.1 -o /dev/null https://$h.localhost/ && break; sleep 5; done
+          done
           curl $R https://bo.localhost/ | grep -q '<div id="racine">'
           curl $R -I https://bo.localhost/ | grep -qi 'strict-transport-security'
           curl $R https://bo.localhost/api/actuator/health | grep -q '"status":"UP"'
