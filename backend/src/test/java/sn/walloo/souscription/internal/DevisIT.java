@@ -164,7 +164,45 @@ class DevisIT {
         assertThat(lire(invalide).get("erreurs").get(0).get("champ").asString()).isEqualTo("vehicule.immatriculation");
     }
 
+    @Test
+    void piecesJustificativesDeposeesControleesEtRetirees() throws Exception {
+        var d = lire(envoyer("POST", "/souscriptions/devis", client, demande("AXA", "DK-" + suffixe + "-P", demain, null, "RC")));
+        var chemin = "/souscriptions/devis/" + d.get("id").asString() + "/pieces/";
+        var jpeg = new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};
+        var pdf = "%PDF-1.7 carte grise".getBytes();
+
+        assertThat(binaire("PUT", chemin + "CARTE_GRISE_RECTO", client, jpeg, "image/jpeg").statusCode()).isEqualTo(204);
+        assertThat(binaire("PUT", chemin + "CARTE_GRISE_VERSO", client, pdf, "application/pdf").statusCode()).isEqualTo(204);
+        assertThat(binaire("PUT", chemin + "CARTE_GRISE_RECTO", client, jpeg, "image/jpeg").statusCode()).isEqualTo(204); // remplace
+        var deposees = lire(envoyer("GET", "/souscriptions/devis/" + d.get("id").asString(), client, null)).get("piecesDeposees");
+        assertThat(deposees.size()).isEqualTo(2);
+        assertThat(deposees.get(0).asString()).isEqualTo("CARTE_GRISE_RECTO");
+
+        var deguise = binaire("PUT", chemin + "PIECE_IDENTITE_RECTO", client, "pas une image".getBytes(), "image/png");
+        assertThat(deguise.statusCode()).isEqualTo(415);
+        assertThat(binaire("PUT", chemin + "PIECE_IDENTITE_RECTO", client, jpeg, "image/gif").statusCode()).isEqualTo(415);
+        var tropLourd = new byte[5 * 1024 * 1024 + 1];
+        tropLourd[0] = (byte) 0xFF; tropLourd[1] = (byte) 0xD8; tropLourd[2] = (byte) 0xFF;
+        assertThat(binaire("PUT", chemin + "PIECE_IDENTITE_RECTO", client, tropLourd, "image/jpeg").statusCode()).isEqualTo(413);
+        assertThat(binaire("PUT", chemin + "PIECE_IDENTITE_RECTO", autreClient, jpeg, "image/jpeg").statusCode()).isEqualTo(404);
+
+        assertThat(envoyer("DELETE", chemin + "CARTE_GRISE_VERSO", client, null).statusCode()).isEqualTo(204);
+        assertThat(lire(envoyer("GET", "/souscriptions/devis/" + d.get("id").asString(), client, null)).get("piecesDeposees").size()).isEqualTo(1);
+
+        jdbc.sql("UPDATE souscription.devis SET valide_jusqua = now() - interval '1 second' WHERE id = :id")
+                .param("id", UUID.fromString(d.get("id").asString())).update();
+        var expire = binaire("PUT", chemin + "PIECE_IDENTITE_RECTO", client, jpeg, "image/jpeg");
+        assertThat(expire.statusCode()).isEqualTo(422);
+        assertThat(lire(expire).get("code").asString()).isEqualTo("DEVIS_EXPIRE");
+    }
+
     // ---------- Outils ----------
+
+    private HttpResponse<String> binaire(String methode, String chemin, String jeton, byte[] contenu, String type) throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + chemin)).header("Content-Type", type)
+                .header("Authorization", "Bearer " + jeton).method(methode, HttpRequest.BodyPublishers.ofByteArray(contenu)).build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
 
     private Map<String, Object> vehicule(String immatriculation) {
         var v = new HashMap<String, Object>();
