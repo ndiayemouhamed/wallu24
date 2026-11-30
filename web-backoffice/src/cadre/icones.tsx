@@ -13,6 +13,12 @@ const TRACES = {
   oeil: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   alerte: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7.5V13M12 16.5v.01',
   sortie: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
+  coche: 'M5 12.5 10 17l9-10',
+  plus: 'M12 5v14M5 12h14',
+  loupe: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4',
+  retour: 'M15 6l-6 6 6 6',
+  envoi: 'M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15',
+  corbeille: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
 } as const;
 
 export type NomIcone = keyof typeof TRACES;
