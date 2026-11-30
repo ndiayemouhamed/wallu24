@@ -9,9 +9,11 @@ const offre = (code: string, total: number, complete = true) => ({
 const res = (...offres: ReturnType<typeof offre>[]): Resultat => ({ calculeLe: '', dateDebut: '2026-12-01', dureeMois: 12, devise: 'XOF', offres });
 
 describe('Offres', () => {
-  it('construit la requête avec une seule valeur et 5 places', () => {
-    const q = construireRequete({ ...REPONSES_VIDES, categorie: 1, energie: 'DIESEL', cv: 9, valeur: '6 000 000', remorque: true }, ['RC', 'VOL'], 3, '2026-12-01');
-    expect(q).toEqual({ vehicule: { categorie: 1, energie: 'DIESEL', puissanceFiscaleCv: 9, remorque: true, nombrePlaces: 5, valeurNeuve: 6_000_000, valeurDeclaree: 6_000_000 },
+  it('construit la requête : hybride, places, valeur neuve et valeur déclarée', () => {
+    const r = { ...REPONSES_VIDES, categorie: 1, carburant: 'HYBRIDE' as const, moteurHybride: 'DIESEL' as const, cv: 9, places: 7,
+      valeurNeuve: '9\u202f000\u202f000', valeurDeclaree: '6\u202f000\u202f000', remorque: true, immatriculation: 'DK-1234-AB', annee: '2019' };
+    expect(construireRequete(r, ['RC', 'VOL'], 3, '2026-12-01')).toEqual({
+      vehicule: { categorie: 1, energie: 'HYBRIDE_DIESEL', puissanceFiscaleCv: 9, remorque: true, nombrePlaces: 7, valeurNeuve: 9_000_000, valeurDeclaree: 6_000_000 },
       garanties: ['RC', 'VOL'], dureeMois: 3, dateDebut: '2026-12-01' });
   });
   it('donne le prix de départ parmi les offres complètes', () => {

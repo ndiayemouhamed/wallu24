@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSimulation } from '../../simulation/ContexteSimulation';
 import { ajouterJours, aujourdhui, construireRequete, dateLongue, DUREES, FORMULES, prixDepart } from '../../simulation/offres';
-import { formaterMontant } from '../../simulation/regles';
+import { formaterMontant, libelleCarburant, signatureTarif } from '../../simulation/regles';
 import { useTarifs } from '../../simulation/useTarifs';
 import { EcranPanne } from '../../ui/EcranPanne';
 import { LIBELLES, Pastille } from '../../ui/Garantie';
@@ -27,7 +27,7 @@ export default function Formules() {
   const dateDebut = r.dateDebut ?? ajouterJours(jour, 1);
   const requetes = useMemo(() => Object.fromEntries(FORMULES.map((f) => [f.code, construireRequete(r, f.garanties, r.dureeMois, dateDebut)])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [r.categorie, r.energie, r.cv, r.valeur, r.remorque, r.dureeMois, dateDebut]);
+    [signatureTarif(r), r.dureeMois, dateDebut]);
   const { resultats, panne, chargement, recharger } = useTarifs(requetes);
 
   const aucune = !chargement && !panne && FORMULES.every((f) => resultats[f.code]?.offres.length === 0);
@@ -36,7 +36,7 @@ export default function Formules() {
 
   if (panne && panne.type !== 'saisie') {
     return <EcranPanne panne={panne} surReessayer={recharger} surRevenir={() => router.back()}
-      resume={`${r.energie === 'DIESEL' ? 'Gazole' : r.energie === 'ELECTRIQUE' ? 'Électrique' : 'Essence'} · ${r.cv} CV · ${r.valeur} F`} />;
+      resume={`${libelleCarburant(r)} · ${r.cv} CV · ${r.valeurDeclaree} F`} />;
   }
   const formule = r.formule === 'PERSO' ? 'CONFORT' : r.formule;
 

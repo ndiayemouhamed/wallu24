@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSimulation } from '../../simulation/ContexteSimulation';
 import { ajouterJours, aujourdhui, classerOffres, construireRequete, FORMULES, type OffreClassee } from '../../simulation/offres';
-import { formaterMontant } from '../../simulation/regles';
+import { formaterMontant, signatureTarif } from '../../simulation/regles';
 import { useTarifs } from '../../simulation/useTarifs';
 import { EcranPanne } from '../../ui/EcranPanne';
 import { Pastille } from '../../ui/Garantie';
@@ -63,7 +63,7 @@ export default function Offres() {
   const garanties = formule ? formule.garanties : r.garantiesPerso;
   const requetes = useMemo(() => ({ offres: construireRequete(r, garanties, r.dureeMois, dateDebut) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [r.categorie, r.energie, r.cv, r.valeur, r.remorque, r.dureeMois, dateDebut, garanties.join()]);
+    [signatureTarif(r), r.dureeMois, dateDebut, garanties.join()]);
   const { resultats, panne, chargement, recharger } = useTarifs(requetes);
   const resultat = resultats.offres;
   const classees = useMemo(() => (resultat ? classerOffres(resultat) : []), [resultat]);

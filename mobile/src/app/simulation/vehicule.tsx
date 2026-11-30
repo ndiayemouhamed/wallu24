@@ -1,25 +1,61 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { CATEGORIES } from '../../simulation/categories';
 import { useSimulation } from '../../simulation/ContexteSimulation';
-import { bornerCv, CV_MAX, CV_MIN, ENERGIES, formaterSaisie, nombreErreurs, verifierVehicule, type ErreursVehicule } from '../../simulation/regles';
+import {
+  bornerCv, bornerPlaces, CARBURANTS, CV_MAX, CV_MIN, formaterImmatriculation, formaterSaisie, nombreErreurs, PLACES_MAX, PLACES_MIN,
+  verifierVehicule, type ErreursVehicule, type Reponses,
+} from '../../simulation/regles';
 import { Icone, TRACES } from '../../ui/Icone';
 import { BarreEtapes, BoutonPrincipal, MessageErreur, Pied, Texte, TitreSection, Tuile } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
-import { CATEGORIES } from '../../simulation/categories';
 
-function Pompe({ goutte }: { goutte: string | null }) {
-  if (!goutte) return <Icone nom="eclair" taille={44} couleur="#0B7A9B" epaisseur={1.6} />;
+function Pompe({ goutte, taille = 44 }: { goutte: string; taille?: number }) {
   return (
-    <View style={{ width: 44, height: 44 }}>
-      <Svg width={44} height={44} viewBox="0 0 24 24" fill="none"><Path d={TRACES.pompe} stroke={C.bleu} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" /></Svg>
+    <View style={{ width: taille, height: taille }}>
+      <Svg width={taille} height={taille} viewBox="0 0 24 24" fill="none"><Path d={TRACES.pompe} stroke={C.bleu} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" /></Svg>
       <View style={[s.goutte, { backgroundColor: goutte }]} />
     </View>
   );
 }
+function IconeCarburant({ code }: { code: (typeof CARBURANTS)[number]['code'] }) {
+  if (code === 'ELECTRIQUE') return <Icone nom="eclair" taille={44} couleur="#0B7A9B" epaisseur={1.6} />;
+  if (code === 'HYBRIDE') return <View style={{ flexDirection: 'row' }}><Pompe goutte="#2E9E44" taille={34} /><Icone nom="eclair" taille={30} couleur="#0B7A9B" epaisseur={1.7} /></View>;
+  return <Pompe goutte={CARBURANTS.find((c) => c.code === code)!.goutte!} />;
+}
 
-/** Étape 1 sur 3 : la voiture (V3 illustrée). */
+/** Bouton − / valeur / + (puissance, places). */
+function Compteur({ id, valeur, unite, min, max, surChangement }: { id: string; valeur: number; unite: string; min: number; max: number; surChangement: (n: number) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Pressable testID={`${id}-moins`} accessibilityRole="button" accessibilityLabel="Moins" disabled={valeur <= min} onPress={() => surChangement(valeur - 1)} style={[s.pas, valeur <= min && { opacity: 0.4 }]}>
+        <Texte style={s.pasTexte}>−</Texte>
+      </Pressable>
+      <Texte testID={id} accessibilityLiveRegion="polite" accessibilityLabel={`${valeur} ${unite}`} style={s.compte}>{valeur}</Texte>
+      <Pressable testID={`${id}-plus`} accessibilityRole="button" accessibilityLabel="Plus" disabled={valeur >= max} onPress={() => surChangement(valeur + 1)} style={[s.pas, valeur >= max && { opacity: 0.4 }]}>
+        <Texte style={s.pasTexte}>+</Texte>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Champ de saisie V3 : grand, fond doux, encadré en rouge quand il est à corriger. */
+function Champ({ id, libelle, aide, erreur, suffixe, children }: { id: string; libelle: string; aide?: string; erreur?: string; suffixe?: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Texte style={{ fontSize: 14, fontFamily: F.gras }}>{libelle}</Texte>
+      <View style={[s.champ, !!erreur && s.champErreur]} nativeID={id}>
+        {children}
+        {suffixe && <Texte style={{ fontSize: 15, fontFamily: F.gras, color: C.gris }}>{suffixe}</Texte>}
+      </View>
+      {erreur ? <MessageErreur>{erreur}</MessageErreur> : aide ? <Texte style={{ fontSize: 12, color: C.gris }}>{aide}</Texte> : null}
+    </View>
+  );
+}
+
+/** Étape 1 sur 3 : la voiture (V3 illustrée, champs du Figma H05). */
 export default function Vehicule() {
   const { reponses: r, modifier } = useSimulation();
   const [erreurs, setErreurs] = useState<ErreursVehicule>({});
@@ -27,10 +63,14 @@ export default function Vehicule() {
   const categorie = CATEGORIES.find((c) => c.numero === r.categorie) ?? CATEGORIES[0];
   const n = nombreErreurs(erreurs);
 
-  const changer = (c: Parameters<typeof modifier>[0]) => {
+  const changer = (c: Partial<Reponses>) => {
     modifier(c);
-    if ('energie' in c) setErreurs((e) => ({ ...e, energie: undefined }));
-    if ('valeur' in c) setErreurs((e) => ({ ...e, valeur: undefined }));
+    setErreurs((e) => {
+      const suite = { ...e };
+      for (const k of Object.keys(c)) delete suite[k as keyof ErreursVehicule];
+      if ('carburant' in c) delete suite.moteurHybride;
+      return suite;
+    });
   };
   const voirLesPrix = () => {
     const e = verifierVehicule(r);
@@ -62,31 +102,53 @@ export default function Vehicule() {
           </View>
         </View>
 
-        <TitreSection icone="pompe">Carburant</TitreSection>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Carburant" style={[s.rangee, erreurs.energie && s.groupeErreur]}>
-          {ENERGIES.map((e) => (
-            <Tuile key={e.code} testID={`energie-${e.code}`} libelle={e.libelle} choisie={r.energie === e.code} erreur={!!erreurs.energie} surAppui={() => changer({ energie: e.code })}>
-              <Pompe goutte={e.goutte} />
-            </Tuile>
-          ))}
-        </View>
-        {erreurs.energie && <MessageErreur>{erreurs.energie}</MessageErreur>}
-        <View style={s.aide}>
-          <Texte style={{ fontSize: 13, lineHeight: 19 }}>
-            <Texte style={{ fontSize: 13, fontFamily: F.gras }}>Voiture hybride ? </Texte>Choisissez <Texte style={{ fontSize: 13, fontFamily: F.gras }}>Essence</Texte> ou <Texte style={{ fontSize: 13, fontFamily: F.gras }}>Gazole</Texte>, selon son moteur.
-          </Texte>
+        <TitreSection icone="auto">La voiture</TitreSection>
+        <Champ id="immat" libelle="N° d'immatriculation ou de châssis" aide="Facultatif : utile pour l'attestation.">
+          <TextInput testID="immatriculation" accessibilityLabel="Numéro d'immatriculation ou de châssis, facultatif" autoCapitalize="characters" autoCorrect={false}
+            placeholder="DK-1234-AB" placeholderTextColor="#9A9DA6" value={r.immatriculation} onChangeText={(t) => changer({ immatriculation: formaterImmatriculation(t) })} style={s.champTexte} />
+        </Champ>
+        <Champ id="annee" libelle="Année du véhicule *" erreur={erreurs.annee} aide="Sur la carte grise : date de première mise en circulation.">
+          <TextInput testID="annee" accessibilityLabel="Année du véhicule" inputMode="numeric" keyboardType="number-pad" maxLength={4} placeholder="2018" placeholderTextColor="#9A9DA6"
+            value={r.annee} onChangeText={(t) => changer({ annee: t.replace(/\D/g, '').slice(0, 4) })} style={s.champTexte} />
+          <Icone nom="calendrier" taille={22} couleur={C.gris} epaisseur={2} />
+        </Champ>
+        <View style={{ gap: 6 }}>
+          <Texte style={{ fontSize: 14, fontFamily: F.gras }}>Nombre de places assises *</Texte>
+          <Compteur id="places" valeur={r.places} unite="places" min={PLACES_MIN} max={PLACES_MAX} surChangement={(p) => changer({ places: bornerPlaces(p) })} />
         </View>
 
-        <TitreSection icone="eclair">Puissance (CV)</TitreSection>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Pressable testID="cv-moins" accessibilityRole="button" accessibilityLabel="Moins" disabled={r.cv <= CV_MIN} onPress={() => changer({ cv: bornerCv(r.cv - 1) })} style={[s.pas, r.cv <= CV_MIN && { opacity: 0.4 }]}>
-            <Texte style={s.pasTexte}>−</Texte>
-          </Pressable>
-          <Texte testID="cv" accessibilityLiveRegion="polite" accessibilityLabel={`${r.cv} chevaux`} style={s.cv}>{r.cv}</Texte>
-          <Pressable testID="cv-plus" accessibilityRole="button" accessibilityLabel="Plus" disabled={r.cv >= CV_MAX} onPress={() => changer({ cv: bornerCv(r.cv + 1) })} style={[s.pas, r.cv >= CV_MAX && { opacity: 0.4 }]}>
-            <Texte style={s.pasTexte}>+</Texte>
-          </Pressable>
+        <TitreSection icone="pompe">Carburant</TitreSection>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Carburant" style={[s.grille, erreurs.carburant && s.groupeErreur]}>
+          {[CARBURANTS.slice(0, 2), CARBURANTS.slice(2)].map((rangee, i) => (
+            <View key={i} style={s.rangee}>
+              {rangee.map((c) => (
+                <Tuile key={c.code} testID={`carburant-${c.code}`} libelle={c.libelle} choisie={r.carburant === c.code} erreur={!!erreurs.carburant}
+                  surAppui={() => changer({ carburant: c.code, ...(c.code === 'HYBRIDE' ? {} : { moteurHybride: null }) })}>
+                  <IconeCarburant code={c.code} />
+                </Tuile>
+              ))}
+            </View>
+          ))}
         </View>
+        {erreurs.carburant && <MessageErreur>{erreurs.carburant}</MessageErreur>}
+        {r.carburant === 'HYBRIDE' && (
+          <View style={[s.encart, erreurs.moteurHybride && { borderWidth: 2, borderColor: C.rouge }]}>
+            <Texte style={{ fontSize: 14, fontFamily: F.gras }}>Le moteur de votre hybride *</Texte>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Moteur de la voiture hybride" style={s.rangee}>
+              {(['ESSENCE', 'DIESEL'] as const).map((m) => (
+                <Pressable key={m} testID={`moteur-${m}`} accessibilityRole="radio" accessibilityState={{ checked: r.moteurHybride === m }}
+                  onPress={() => changer({ moteurHybride: m })} style={[s.puce, r.moteurHybride === m && s.puceChoisie]}>
+                  <Pompe goutte={m === 'ESSENCE' ? '#2E9E44' : '#1A1E1D'} taille={28} />
+                  <Texte style={{ fontFamily: F.gras, fontSize: 15, color: r.moteurHybride === m ? C.blanc : C.encre }}>{m === 'ESSENCE' ? 'Essence' : 'Gazole'}</Texte>
+                </Pressable>
+              ))}
+            </View>
+            {erreurs.moteurHybride && <MessageErreur>{erreurs.moteurHybride}</MessageErreur>}
+          </View>
+        )}
+
+        <TitreSection icone="eclair">Puissance (CV)</TitreSection>
+        <Compteur id="cv" valeur={r.cv} unite="chevaux" min={CV_MIN} max={CV_MAX} surChangement={(cv) => changer({ cv: bornerCv(cv) })} />
         <View style={s.carteGrise} accessible accessibilityLabel="Sur la carte grise, ligne Puissance fiscale, le nombre avant CV.">
           <View style={s.carteGriseDessin}>
             <View style={[s.trait, { width: '70%' }]} /><View style={[s.trait, { width: '90%' }]} />
@@ -98,12 +160,14 @@ export default function Vehicule() {
         </View>
 
         <TitreSection icone="billet">Valeur de la voiture</TitreSection>
-        <View style={[s.champ, erreurs.valeur && s.champErreur]}>
-          <TextInput testID="valeur" accessibilityLabel="Valeur de la voiture en francs CFA" inputMode="numeric" keyboardType="number-pad" placeholder="0" placeholderTextColor="#9A9DA6"
-            value={r.valeur} onChangeText={(t) => changer({ valeur: formaterSaisie(t) })} style={s.champTexte} maxLength={14} returnKeyType="done" />
-          <Texte style={{ fontSize: 15, fontFamily: F.gras, color: C.gris }}>F CFA</Texte>
-        </View>
-        {erreurs.valeur && <MessageErreur>{erreurs.valeur}</MessageErreur>}
+        <Champ id="valeur-neuve" libelle="Valeur neuve *" erreur={erreurs.valeurNeuve} aide="Le prix de cette voiture achetée neuve." suffixe="F CFA">
+          <TextInput testID="valeur-neuve" accessibilityLabel="Valeur neuve en francs CFA" inputMode="numeric" keyboardType="number-pad" placeholder="0" placeholderTextColor="#9A9DA6"
+            value={r.valeurNeuve} onChangeText={(t) => changer({ valeurNeuve: formaterSaisie(t) })} style={s.champMontant} maxLength={14} />
+        </Champ>
+        <Champ id="valeur-declaree" libelle="Valeur déclarée *" erreur={erreurs.valeurDeclaree} aide="Ce que vaut la voiture aujourd'hui." suffixe="F CFA">
+          <TextInput testID="valeur-declaree" accessibilityLabel="Valeur déclarée en francs CFA" inputMode="numeric" keyboardType="number-pad" placeholder="0" placeholderTextColor="#9A9DA6"
+            value={r.valeurDeclaree} onChangeText={(t) => changer({ valeurDeclaree: formaterSaisie(t) })} style={s.champMontant} maxLength={14} />
+        </Champ>
 
         <TitreSection icone="remorque">Remorque</TitreSection>
         <View accessibilityRole="radiogroup" accessibilityLabel="Remorque" style={s.rangee}>
@@ -121,17 +185,21 @@ const s = StyleSheet.create({
   bandeau: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: C.rougeFond },
   bandeauIcone: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.rouge, alignItems: 'center', justifyContent: 'center' },
   grandPicto: { width: 64, height: 64, borderRadius: 18, backgroundColor: C.bleu, alignItems: 'center', justifyContent: 'center' },
+  grille: { gap: 10 },
   rangee: { flexDirection: 'row', gap: 10 },
   groupeErreur: { padding: 8, borderRadius: 18, borderWidth: 2, borderColor: C.rouge },
   goutte: { position: 'absolute', right: -2, bottom: 2, width: 16, height: 16, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomRightRadius: 8, transform: [{ rotate: '-45deg' }], borderWidth: 2, borderColor: C.blanc },
-  aide: { padding: 12, borderRadius: 14, backgroundColor: C.doux },
+  encart: { gap: 10, padding: 14, borderRadius: 16, backgroundColor: C.doux },
+  puce: { flex: 1, minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: C.ligne, backgroundColor: C.blanc, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  puceChoisie: { backgroundColor: C.bleu, borderColor: C.bleu },
   pas: { width: 60, height: 60, borderRadius: 18, backgroundColor: C.lavande, alignItems: 'center', justifyContent: 'center' },
   pasTexte: { fontSize: 30, fontFamily: F.tresGras, color: C.bleu },
-  cv: { flex: 1, textAlign: 'center', fontSize: 34, fontFamily: F.tresGras, color: C.bleu },
+  compte: { flex: 1, textAlign: 'center', fontSize: 34, fontFamily: F.tresGras, color: C.bleu },
   carteGrise: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: C.lavande },
   carteGriseDessin: { width: 96, height: 62, borderRadius: 8, backgroundColor: C.blanc, borderWidth: 1, borderColor: '#C9CCD8', padding: 6, gap: 4 },
   trait: { height: 5, borderRadius: 3, backgroundColor: '#D5D7DE' },
-  champ: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingHorizontal: 16, borderRadius: 16, backgroundColor: C.doux },
+  champ: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingHorizontal: 16, borderRadius: 16, backgroundColor: C.doux },
   champErreur: { backgroundColor: C.rougeChamp, borderWidth: 2, borderColor: C.rouge },
-  champTexte: { flex: 1, fontSize: 22, fontFamily: F.tresGras, color: C.encre, paddingVertical: 12 },
+  champTexte: { flex: 1, fontSize: 18, fontFamily: F.gras, color: C.encre, paddingVertical: 12 },
+  champMontant: { flex: 1, fontSize: 22, fontFamily: F.tresGras, color: C.encre, paddingVertical: 12 },
 });

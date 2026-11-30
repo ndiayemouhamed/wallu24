@@ -53,7 +53,10 @@ export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Repo
 }
 
 /** Réponses d'une voiture prête à être tarifée (étape 1 remplie). */
-export const VOITURE: Reponses = { ...REPONSES_VIDES, brancheId: 1, categorie: 1, energie: 'ESSENCE', cv: 8, valeur: '6\u202f000\u202f000' };
+export const VOITURE: Reponses = {
+  ...REPONSES_VIDES, brancheId: 1, categorie: 1, annee: '2018', carburant: 'ESSENCE', cv: 8,
+  valeurNeuve: '8\u202f000\u202f000', valeurDeclaree: '6\u202f000\u202f000',
+};
 
 const LIB: Record<string, string> = { RC: 'Responsabilité civile', VOL: 'Vol', BDG: 'Bris de glace', INC: 'Incendie', PJ: 'Défense et recours' };
 /**
