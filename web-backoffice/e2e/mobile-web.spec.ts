@@ -13,7 +13,7 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await page.getByRole('button', { name: /^Auto \/ Moto/ }).click();
   await page.getByRole('button', { name: /^Particuliers \/ Tourisme/ }).click();
 
-  await expect(page.getByText('Votre voiture')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Votre voiture' })).toBeVisible();
   await page.getByTestId('voir-prix').click();
   await expect(page.getByText('2 réponses à corriger')).toBeVisible();
   await page.getByTestId('energie-ESSENCE').click();
@@ -24,7 +24,7 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await expect(page.getByTestId('prix-ESSENTIEL')).toContainText(/\d F$/);
   await page.getByTestId('comparer').click();
 
-  await expect(page.getByText('Les prix des assureurs')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Les prix des assureurs' })).toBeVisible();
   const offres = page.locator('[data-testid^="offre-"]');
   await expect(offres.first()).toBeVisible({ timeout: 20_000 });
   expect(await offres.count()).toBeGreaterThanOrEqual(1);
