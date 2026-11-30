@@ -6,6 +6,8 @@ const MOBILE = process.env.MOBILE_URL ?? 'http://127.0.0.1:8082';
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) => {
+  page.on('console', (m) => { if (m.type() === 'error') console.log(`[navigateur] ${m.text()}`); });
+  page.on('pageerror', (e) => console.log(`[navigateur] ${e.message}`));
   await page.goto(MOBILE);
   await expect(page.getByText('Mes simulations')).toBeVisible();
   await page.getByTestId('simuler').click();
@@ -65,7 +67,10 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   for (const type of ['CARTE_GRISE_RECTO', 'CARTE_GRISE_VERSO', 'PIECE_IDENTITE_RECTO', 'PIECE_IDENTITE_VERSO']) {
     const choix = page.waitForEvent('filechooser');
     await page.getByTestId(`photo-${type}`).click();
+    const envoi = page.waitForResponse((r) => r.url().includes(`/pieces/${type}`), { timeout: 10_000 });
     await (await choix).setFiles({ name: `${type}.jpg`, mimeType: 'image/jpeg', buffer: jpeg });
+    const reponse = await envoi;
+    expect(reponse.status(), await reponse.text()).toBe(204);
     await expect(page.getByTestId(`piece-${type}`)).toContainText('ajoutée');
   }
   await page.getByTestId('continuer').click();
