@@ -14,7 +14,7 @@ spring:
   # Un schéma par module ; la table d'historique Flyway reste dans "public".
   flyway:
     default-schema: public
-    schemas: public,common,iam,organisation,catalogue,pricing
+    schemas: public,common,iam,organisation,catalogue,pricing,souscription
     create-schemas: true
     locations: classpath:db/migration
     # Crochets obligatoires : sans eux, Spring Boot retire le « _ » des clés de Map.
