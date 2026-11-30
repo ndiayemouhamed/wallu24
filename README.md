@@ -12,7 +12,7 @@ docker compose up --build
 curl http://localhost:8080/actuator/health   # {"status":"UP",...}
 ```
 
-Back office : http://localhost:8081, avec le compte `WALLOO_ADMIN_LOGIN` / `WALLOO_ADMIN_MOT_DE_PASSE` du `.env`.
+Back office : http://localhost:8081, avec le compte `WALLOO_ADMIN_LOGIN` / `WALLOO_ADMIN_MOT_DE_PASSE` du `.env`. Application mobile, version web : http://localhost:8082.
 
 ### Développer le back office
 
@@ -54,7 +54,7 @@ Les offres des compagnies (garanties accordées, barèmes RC, règles des garant
 
 ### Mise en ligne
 
-Un VPS OVH fait tout tourner (Caddy en HTTPS, back office, backend, base, stockage) ; GitHub le met à jour après chaque fusion sur `main`. Procédure pas à pas : [docs/deploiement.md](docs/deploiement.md).
+Un VPS OVH fait tout tourner (Caddy en HTTPS, back office, application mobile en version web sur `app.<domaine>`, backend, base, stockage) ; GitHub le met à jour après chaque fusion sur `main`. Procédure pas à pas : [docs/deploiement.md](docs/deploiement.md).
 
 ### Essayer l'API
 
@@ -95,7 +95,7 @@ mvn verify
 | `docker/postgres/init/` | Création du rôle applicatif au premier démarrage du volume |
 | `mobile/` | Application Expo (React Native) : écrans V3 de la simulation, client API typé généré depuis `api/openapi.yaml` |
 | `web-backoffice/` | Back office React, TypeScript, Vite. Client API typé, généré depuis `api/openapi.yaml` ; servi par nginx, qui relaie `/api` vers le backend |
-| `docker-compose.yml` | PostgreSQL 16, stockage S3 (logos), backend (:8080) et back office (:8081) |
+| `docker-compose.yml` | PostgreSQL 16, stockage S3 (logos), backend (:8080), back office (:8081) et application mobile en version web (:8082) |
 | `api/openapi.yaml` | Contrat de l'API, écrit avant le code (OpenAPI 3.1) |
 | `api/codes-erreur.md` | Codes d'erreur stables et leur statut HTTP |
 | `deploy/`, `.github/workflows/deploiement.yml` | Production : compose, Caddyfile, installation du serveur, sauvegarde, déploiement automatique |

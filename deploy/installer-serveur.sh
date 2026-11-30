@@ -51,6 +51,7 @@ if [ ! -f "$DOSSIER/.env" ]; then
   cat > "$DOSSIER/.env" <<FIN
 # Généré par installer-serveur.sh le $(date +%F). Ne jamais copier ce fichier ailleurs.
 DOMAINE_BO=bo.$DOMAINE
+DOMAINE_APP=app.$DOMAINE
 DOMAINE_API=api.$DOMAINE
 ACME_EMAIL=$EMAIL
 WALLOO_DB_OWNER_USER=walloo_owner
@@ -88,13 +89,14 @@ SERVEUR_CLE_SSH
 $(cat "$cle/id")
 
 ================================================================================
- DNS : deux enregistrements A vers $ip : bo.$DOMAINE et api.$DOMAINE
+ DNS : trois enregistrements A vers $ip : bo.$DOMAINE, app.$DOMAINE et api.$DOMAINE
 FIN
 if [ -n "$mot_de_passe_admin" ]; then
   cat <<FIN
  Back office : https://bo.$DOMAINE
    login        : $LOGIN_ADMIN
    mot de passe : $mot_de_passe_admin   (affiché une seule fois : notez-le)
+ Application (version web) : https://app.$DOMAINE
 FIN
 fi
 echo "================================================================================"

@@ -1,12 +1,13 @@
 # Mise en ligne sur un VPS OVH
 
-Un seul serveur fait tout tourner : Caddy (HTTPS), back office, backend, PostgreSQL et stockage des logos.
+Un seul serveur fait tout tourner : Caddy (HTTPS), back office, application mobile en version web, backend, PostgreSQL et stockage des logos.
 Les images sont construites par GitHub ; après chaque fusion sur `main` dont la CI est verte, le workflow
 **Déploiement** met le serveur à jour tout seul. Personne n'a besoin de se connecter au serveur ensuite.
 
 | Adresse | Rôle |
 |---|---|
 | `https://bo.<domaine>` | Back office |
+| `https://app.<domaine>` | Application mobile, version web : s'ouvre dans le navigateur du téléphone, sans installation |
 | `https://api.<domaine>` | API publique (application mobile) |
 
 ## Ce qu'il faut une seule fois (environ 15 minutes)
@@ -25,6 +26,7 @@ Espace client OVH > *Web Cloud* > *Noms de domaine* > le domaine > *Zone DNS* > 
 | Sous-domaine | Cible |
 |---|---|
 | `bo` | adresse IP du serveur |
+| `app` | adresse IP du serveur |
 | `api` | adresse IP du serveur |
 
 La prise en compte prend de quelques minutes à quelques heures.
@@ -65,7 +67,7 @@ Dans cet environnement, **Add environment secret**, trois fois, avec les valeurs
 ### 5. Premier déploiement
 
 GitHub > **Actions** > **Déploiement** > **Run workflow**. Environ 5 minutes plus tard, le back office répond
-sur `https://bo.<domaine>`. Les déploiements suivants sont automatiques.
+sur `https://bo.<domaine>` et l'application sur `https://app.<domaine>`. Les déploiements suivants sont automatiques.
 
 ## Au quotidien
 

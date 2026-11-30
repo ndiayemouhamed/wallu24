@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurApi } from '../api/ContexteApi';
 import { FournisseurSimulation } from '../simulation/ContexteSimulation';
@@ -19,7 +20,10 @@ export default function Racine() {
       <FournisseurApi>
         <FournisseurSimulation>
           <StatusBar style="light" />
-          <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
+          {/* Sur un grand écran (version web), l'application garde une largeur de téléphone. */}
+          <View style={Platform.OS === 'web' ? { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center' } : { flex: 1 }}>
+            <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
+          </View>
         </FournisseurSimulation>
       </FournisseurApi>
     </SafeAreaProvider>

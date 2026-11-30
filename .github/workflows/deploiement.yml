@@ -56,6 +56,15 @@ jobs:
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=backoffice
           cache-to: type=gha,scope=backoffice,mode=max
+      - name: Application mobile (version web)
+        uses: docker/build-push-action@v6
+        with:
+          context: mobile
+          push: true
+          tags: ${{ env.REGISTRE }}/wallu24-mobile-web:${{ env.VERSION }},${{ env.REGISTRE }}/wallu24-mobile-web:main
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=mobile-web
+          cache-to: type=gha,scope=mobile-web,mode=max
 
   production:
     name: Mise à jour du serveur
@@ -108,6 +117,8 @@ jobs:
           ssh prod "set -euo pipefail
             cd /opt/walloo24
             sed -i '/^WALLOO_VERSION=/d' .env && echo 'WALLOO_VERSION=$VERSION' >> .env
+            # Serveurs installés avant la version web : app.<domaine> déduit de bo.<domaine>.
+            grep -q '^DOMAINE_APP=' .env || sed -n 's/^DOMAINE_BO=bo\./DOMAINE_APP=app./p' .env >> .env
             docker compose pull --quiet
             docker compose up --detach --wait --wait-timeout 300 --remove-orphans
             docker image prune --force
@@ -117,11 +128,14 @@ jobs:
         run: |
           BO=$(ssh prod "grep '^DOMAINE_BO=' /opt/walloo24/.env | cut -d= -f2")
           API=$(ssh prod "grep '^DOMAINE_API=' /opt/walloo24/.env | cut -d= -f2")
+          APP=$(ssh prod "grep '^DOMAINE_APP=' /opt/walloo24/.env | cut -d= -f2")
           for i in $(seq 1 30); do curl -fsS "https://$BO/api/actuator/health" | grep -q '"status":"UP"' && break; sleep 5; done
           curl -fsS "https://$BO/api/actuator/health" | grep -q '"status":"UP"'
           curl -fsS "https://$API/actuator/health" | grep -q '"status":"UP"'
           curl -fsS "https://$BO/" | grep -q '<div id="racine">'
-          echo "Version $VERSION en ligne : https://$BO"
+          curl -fsS "https://$APP/" | grep -q '<div id="root">'
+          curl -fsS "https://$APP/api/branches" | grep -q '"AUTO"'
+          echo "Version $VERSION en ligne : https://$BO et https://$APP"
       - name: Journaux en cas d'échec
         if: failure() && steps.serveur.outputs.pret == 'oui'
         run: ssh prod "cd /opt/walloo24 && docker compose ps && docker compose logs --tail 200"

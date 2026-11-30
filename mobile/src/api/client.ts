@@ -5,7 +5,10 @@ export type Probleme = components['schemas']['Probleme'];
 export type Branche = components['schemas']['Branche'];
 export type Compagnie = components['schemas']['CompagnieResume'];
 
-/** URL de l'API : EXPO_PUBLIC_API_URL (https://api.<domaine> en production), sinon le backend local. */
+/**
+ * URL de l'API : EXPO_PUBLIC_API_URL (https://api.<domaine> pour l'application installée,
+ * /api pour la version web servie par nginx), sinon le backend local.
+ */
 export const URL_API = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
 export function creerClient(baseUrl = URL_API, fetchFn: typeof fetch = (...a) => fetch(...a)) {
