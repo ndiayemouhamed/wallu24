@@ -51,6 +51,9 @@ management:
 
 walloo:
   # Paiements (L2-T4) : simulateur tant que les comptes marchands ne sont pas ouverts (P29).
+  # Attestation PDF : mention « démonstration, sans valeur » tant que tarifs et paiements sont fictifs.
+  attestation:
+    demonstration: ${WALLOO_ATTESTATION_DEMONSTRATION:true}
   paiement:
     mode: ${WALLOO_PAIEMENT_MODE:simulateur}
     secret-simulateur: ${WALLOO_PAIEMENT_SECRET_SIMULATEUR:}
