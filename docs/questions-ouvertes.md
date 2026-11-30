@@ -90,6 +90,22 @@ Règle : quand une règle est ambiguë ou « à définir » dans la spec, on ret
 | S6 | Champs marqués obligatoires pour la simulation mais sans effet sur les règles connues (date de 1re mise en circulation, genre, marque, carrosserie, cylindrée, poids, usage, visite technique). | **Demandés, facultatifs**, sans effet sur la prime : date de 1re mise en circulation, genre, marque, carrosserie, cylindrée, poids, usage, fin de validité de la visite technique. Valeur neuve et valeur déclarée restent obligatoires. | Les données de la simulation | décidé (29/11/2026) |
 | S7 | Une compagnie sans barème pour une garantie demandée. | L'offre est renvoyée avec la ligne `NON_DISPONIBLE`, `complete = false`, et un total limité aux lignes accordées. | — | validé (29/11/2026) |
 
+## Souscription et paiement (lot 2)
+
+Voir `PLAN-lot2.md`.
+
+| # | Question | Hypothèse retenue | Source | Statut |
+|---|---|---|---|---|
+| P1 | Frais de transaction : qui les paie et comment ? | **Payés par le client**, en plus de la prime TTC, en **pourcentage de la prime** (démonstration : 3 %). Taux fixé par l'opérateur, hérité par les nœuds du réseau, modifiable nœud par nœud (spec). Arrondi `HALF_UP` à l'entier. Affichés au client sous le nom « frais de service ». | Spec, organisation et réseau | décidé (30/11/2026) |
+| P2 | Commission du réseau. | Commission = frais de transaction × taux de rémunération du réseau (`tauxRemuneration`), **créditée sur le compte de crédit du réseau dès la confirmation du paiement**, reprise si le contrat est annulé. Le reste des frais revient à l'opérateur. Vente directe dans l'application : pas de commission. | Spec, « Recevoir les frais de transaction de son activité dans son compte de crédit » | à confirmer |
+| P3 | Moyens de paiement. | **Wave, Orange Money, carte bancaire, compte de crédit du vendeur.** La liste montrée dépend du paramétrage par nœud d'organisation (RGP1-0022). Le compte de crédit n'apparaît que pour un vendeur. | Spec, RGP1-0022 | décidé (30/11/2026) |
+| P4 | Validation du contrat après paiement (la spec prévoit une validation opérateur puis compagnie). | **Automatique** : contrat actif et attestation dès la confirmation du paiement. Contrôles a posteriori ; annulation possible par le back office. | Spec, statut « En cours de validation » | décidé (30/11/2026) |
+| P5 | Un véhicule assuré deux fois sur la même période. | Refus `VEHICULE_DEJA_ASSURE` si l'immatriculation a une opération active ou programmée dont les dates chevauchent, quelle que soit la compagnie (spec). Vérifié avant le paiement et de nouveau à la confirmation. | Spec, règle d'unicité objet / opération | à confirmer |
+| P6 | Prix payé si les tarifs changent entre la simulation et le paiement. | Le récapitulatif **fige l'offre dans un devis valable 30 minutes** ; le client paie ce montant. Après expiration, nouveau calcul. | — | à confirmer |
+| P7 | Paiement confirmé après l'expiration du devis, ou deux fois. | Notification idempotente (référence du prestataire). Un paiement confirmé après expiration active quand même le contrat au prix payé. Un second paiement pour le même devis est remboursé. | — | à confirmer |
+| P8 | Annulation et remboursement. | Par le back office seulement dans ce lot. Remboursement intégral si l'annulation a lieu avant la date d'effet ; après, à définir avec les compagnies. | — | à confirmer |
+| P9 | Code promo (spec : remise promotionnelle et exceptionnelle). | **Hors lot 2** : le champ n'est pas affiché tant que les règles de remise (qui la finance, cumul, plafond) ne sont pas définies. | Spec, récapitulatif | à confirmer |
+
 ## Hors périmètre de ce lot (rappel)
 
 Paiement, compte crédit, contrats, documents et GED, notifications réelles, force de vente, services et prestataires, marketing, reporting, import et export, données personnelles (pièces d'identité), hors-ligne mobile.
