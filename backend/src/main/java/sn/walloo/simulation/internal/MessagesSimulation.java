@@ -1,0 +1,52 @@
+package sn.walloo.simulation.internal;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import sn.walloo.pricing.api.Energie;
+
+/** Corps de POST /simulations/auto (schémas SimulationAutoRequete et SimulationAutoResultat). */
+final class MessagesSimulation {
+
+    private MessagesSimulation() {}
+
+    /** Les champs S6 sont acceptés mais n'entrent dans aucun calcul : ils ne sont pas lus. */
+    record Vehicule(
+            @NotNull @Min(1) @Max(5) Integer categorie,
+            @NotNull Energie energie,
+            @NotNull @Min(value = 1, message = "doit être au moins 1 CV") Integer puissanceFiscaleCv,
+            @NotNull Boolean remorque,
+            @NotNull @Min(1) @Max(100) Integer nombrePlaces,
+            @NotNull @PositiveOrZero Long valeurNeuve,
+            @NotNull @PositiveOrZero Long valeurDeclaree) {}
+
+    record Requete(
+            @NotNull @Valid Vehicule vehicule,
+            @NotEmpty @Size(max = 20) List<@NotNull String> garanties,
+            @NotNull @Min(1) @Max(12) Integer dureeMois,
+            @NotNull LocalDate dateDebut,
+            @Size(max = 20) List<@NotNull String> compagnies) {}
+
+    enum StatutLigne { ACCORDEE, NON_ACCORDEE, NON_DISPONIBLE }
+
+    record GarantieRef(String code, String libelle) {}
+
+    record Ligne(GarantieRef garantie, StatutLigne statut, @JsonInclude(JsonInclude.Include.NON_NULL) Long montant) {}
+
+    record Frais(String code, String libelle, long montant) {}
+
+    record CompagnieRef(String code, String nom) {}
+
+    record Offre(CompagnieRef compagnie, List<Ligne> lignes, long totalPrimeGaranties, List<Frais> frais,
+                 long totalFrais, long totalPrime, boolean complete) {}
+
+    record Resultat(Instant calculeLe, LocalDate dateDebut, int dureeMois, String devise, List<Offre> offres) {}
+}
