@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { appeler, type Branche, type Panne } from '../../api/client';
 import { useApi } from '../../api/ContexteApi';
+import { useSimulation } from '../../simulation/ContexteSimulation';
 import { EcranPanne } from '../../ui/EcranPanne';
 import type { NomPicto } from '../../ui/Icone';
 import { BoutonSecondaire, CarteBlanche, EnteteBleu, LigneChoix, Onglets } from '../../ui/composants';
@@ -19,6 +20,7 @@ const SOUS = "Des produits d'assurance adaptés à vos besoins";
 /** H01 : choix de la branche. Une branche n'est active que si l'API la propose (C3) et que l'app sait la simuler. */
 export default function ChoixBranche() {
   const api = useApi();
+  const { modifier } = useSimulation();
   const [branches, setBranches] = useState<Branche[] | null>(null);
   const [panne, setPanne] = useState<Panne | null>(null);
   const charger = useCallback(() => {
@@ -34,8 +36,10 @@ export default function ChoixBranche() {
       <CarteBlanche pied={<BoutonSecondaire libelle="RETOUR" icone="retour" surAppui={() => router.back()} />}>
         <Onglets actif={0} />
         {!branches ? <ActivityIndicator color={C.bleu} style={{ marginTop: 32 }} accessibilityLabel="Chargement" /> : TYPES.map((t) => {
-          const actif = !!t.route && branches.some((b) => b.type === t.type);
-          return <LigneChoix key={t.type} picto={t.picto} titre={t.titre} sousTitre={SOUS} actif={actif} surAppui={() => t.route && router.push(t.route)} />;
+          const branche = branches.find((b) => b.type === t.type);
+          const actif = !!t.route && !!branche;
+          return <LigneChoix key={t.type} picto={t.picto} titre={t.titre} sousTitre={SOUS} actif={actif}
+            surAppui={() => { if (!t.route || !branche) return; modifier({ brancheId: branche.id }); router.push(t.route); }} />;
         })}
       </CarteBlanche>
     </View>

@@ -1,23 +1,138 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSimulation } from '../../simulation/ContexteSimulation';
-import { ENERGIES } from '../../simulation/regles';
-import { BarreEtapes, BoutonSecondaire, Pied, Texte } from '../../ui/composants';
+import { ajouterJours, aujourdhui, construireRequete, dateLongue, DUREES, FORMULES, prixDepart } from '../../simulation/offres';
+import { formaterMontant } from '../../simulation/regles';
+import { useTarifs } from '../../simulation/useTarifs';
+import { EcranPanne } from '../../ui/EcranPanne';
+import { LIBELLES, Pastille } from '../../ui/Garantie';
+import { Icone } from '../../ui/Icone';
+import { BarreEtapes, BoutonPrincipal, MessageErreur, Pied, Texte } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
 
-/** Étape 2 : formules et prix (T12b). Provisoire : rappel des réponses. */
-export default function Formules() {
-  const { reponses: r } = useSimulation();
-  const energie = ENERGIES.find((e) => e.code === r.energie)?.libelle ?? '';
+function Niveau({ n }: { n: number }) {
   return (
-    <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <BarreEtapes etape={2} libelle="Étape 2 sur 3 : votre formule" surRetour={() => router.back()} />
-      <View style={{ flex: 1, padding: 20, gap: 12 }}>
-        <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Choisissez votre protection</Texte>
-        <Texte testID="resume" style={{ fontFamily: F.gras }}>{`${energie} · ${r.cv} CV · ${r.valeur} F${r.remorque ? ' · avec remorque' : ''}`}</Texte>
-        <Texte style={{ color: C.gris }}>Les prix des assureurs arrivent dans la prochaine version.</Texte>
-      </View>
-      <Pied><BoutonSecondaire libelle="Revenir à mes réponses" icone="retour" surAppui={() => router.back()} /></Pied>
+    <View style={{ flexDirection: 'row', gap: 2 }} accessible accessibilityLabel={`Niveau ${n} sur 3`}>
+      {[0, 1, 2].map((i) => <Icone key={i} nom="bouclier" taille={18} couleur={i < n ? C.bleu : '#D5D7DE'} epaisseur={2.2} />)}
     </View>
   );
 }
+
+/** Étape 2 sur 3 : durée, date de début et formule, avec le prix de départ de chaque formule. */
+export default function Formules() {
+  const { reponses: r, modifier } = useSimulation();
+  const [choixDate, setChoixDate] = useState(false);
+  const jour = aujourdhui();
+  const dateDebut = r.dateDebut ?? ajouterJours(jour, 1);
+  const requetes = useMemo(() => Object.fromEntries(FORMULES.map((f) => [f.code, construireRequete(r, f.garanties, r.dureeMois, dateDebut)])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [r.categorie, r.energie, r.cv, r.valeur, r.remorque, r.dureeMois, dateDebut]);
+  const { resultats, panne, chargement, recharger } = useTarifs(requetes);
+
+  const aucune = !chargement && !panne && FORMULES.every((f) => resultats[f.code]?.offres.length === 0);
+  const nonSupportee = panne?.type === 'saisie' && panne.probleme.code === 'CATEGORIE_NON_SUPPORTEE';
+  useEffect(() => { if (aucune || nonSupportee) router.replace('/simulation/aucune-offre'); }, [aucune, nonSupportee]);
+
+  if (panne && panne.type !== 'saisie') {
+    return <EcranPanne panne={panne} surReessayer={recharger} surRevenir={() => router.back()}
+      resume={`${r.energie === 'DIESEL' ? 'Gazole' : r.energie === 'ELECTRIQUE' ? 'Électrique' : 'Essence'} · ${r.cv} CV · ${r.valeur} F`} />;
+  }
+  const formule = r.formule === 'PERSO' ? 'CONFORT' : r.formule;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.blanc }}>
+      <BarreEtapes etape={2} libelle="Étape 2 sur 3 : votre formule" surRetour={() => router.back()} />
+      <ScrollView contentContainerStyle={s.contenu}>
+        <Texte accessibilityRole="header" style={s.titre}>Choisissez votre protection</Texte>
+
+        <Texte style={s.sousTitre}>Pour combien de temps ?</Texte>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Durée" style={{ flexDirection: 'row', gap: 8 }}>
+          {DUREES.map((d) => {
+            const choisie = r.dureeMois === d;
+            return (
+              <Pressable key={d} testID={`duree-${d}`} accessibilityRole="radio" accessibilityState={{ checked: choisie }} onPress={() => modifier({ dureeMois: d })}
+                style={[s.puce, choisie && s.puceChoisie]}>
+                <Texte style={{ fontFamily: F.tresGras, fontSize: 15, color: choisie ? C.blanc : C.encre }}>{`${d} mois`}</Texte>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
+          <Texte style={{ fontSize: 14, color: C.gris }}>{`À partir du ${dateLongue(dateDebut)} · `}</Texte>
+          <Pressable accessibilityRole="button" accessibilityLabel="Changer la date de début" onPress={() => setChoixDate(!choixDate)} hitSlop={10}>
+            <Texte style={{ fontSize: 14, fontFamily: F.gras, color: C.bleu, textDecorationLine: 'underline' }}>changer</Texte>
+          </Pressable>
+        </View>
+        {choixDate && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Date de début">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
+              const d = ajouterJours(jour, n);
+              const choisie = d === dateDebut;
+              const [jourSemaine, num] = dateLongue(d).split(' ');
+              return (
+                <Pressable key={d} accessibilityRole="radio" accessibilityState={{ checked: choisie }} accessibilityLabel={n === 0 ? "Aujourd'hui" : dateLongue(d)}
+                  onPress={() => { modifier({ dateDebut: d }); setChoixDate(false); }} style={[s.jour, choisie && s.puceChoisie]}>
+                  <Texte style={{ fontSize: 12, color: choisie ? C.blanc : C.gris }}>{n === 0 ? "aujourd'hui" : jourSemaine.slice(0, 3)}</Texte>
+                  <Texte style={{ fontSize: 20, fontFamily: F.tresGras, color: choisie ? C.blanc : C.encre }}>{num}</Texte>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+
+        {panne?.type === 'saisie' && !nonSupportee && <MessageErreur>{panne.probleme.detail ?? 'Une réponse est à vérifier.'}</MessageErreur>}
+
+        <View accessibilityRole="radiogroup" accessibilityLabel="Formule" style={{ gap: 12 }}>
+          {FORMULES.map((f) => {
+            const choisie = formule === f.code;
+            const prix = prixDepart(resultats[f.code]);
+            return (
+              <Pressable key={f.code} testID={`formule-${f.code}`} accessibilityRole="radio" accessibilityState={{ checked: choisie }}
+                accessibilityLabel={`${f.nom}, ${prix === null ? 'prix en cours de calcul' : `dès ${formaterMontant(prix)} francs`}`}
+                onPress={() => modifier({ formule: f.code })} style={[s.carte, choisie && s.carteChoisie]}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                  <View style={{ gap: 6 }}>
+                    <Texte style={{ fontSize: 19, fontFamily: F.tresGras, color: C.bleu }}>{f.nom}</Texte>
+                    <Niveau n={f.niveau} />
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Texte style={{ fontSize: 12, color: C.gris }}>dès</Texte>
+                    {prix === null ? <ActivityIndicator color={C.bleu} /> : <Texte testID={`prix-${f.code}`} style={{ fontSize: 22, fontFamily: F.tresGras }}>{`${formaterMontant(prix)} F`}</Texte>}
+                  </View>
+                </View>
+                <View style={{ gap: 8 }}>
+                  {f.garanties.map((g) => (
+                    <View key={g} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Pastille code={g} />
+                      <Texte style={{ fontSize: 13, fontFamily: F.demi }}>{LIBELLES[g] ?? g}</Texte>
+                    </View>
+                  ))}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/simulation/garanties')} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Texte style={{ fontSize: 14, fontFamily: F.gras, color: C.bleu, textDecorationLine: 'underline' }}>Choisir moi-même les garanties</Texte>
+        </Pressable>
+      </ScrollView>
+      <Pied>
+        <BoutonPrincipal testID="comparer" libelle="Comparer" icone="fleche" desactive={chargement || !!panne}
+          surAppui={() => { modifier({ formule }); router.push('/simulation/offres'); }} />
+      </Pied>
+    </View>
+  );
+}
+
+
+const s = StyleSheet.create({
+  contenu: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24, gap: 14 },
+  titre: { fontSize: 24, fontFamily: F.tresGras, color: C.bleu },
+  sousTitre: { fontSize: 16, fontFamily: F.tresGras, color: C.bleu },
+  puce: { flex: 1, height: 52, borderRadius: 14, borderWidth: 1, borderColor: C.ligne, alignItems: 'center', justifyContent: 'center' },
+  puceChoisie: { backgroundColor: C.bleu, borderColor: C.bleu },
+  jour: { width: 64, height: 68, borderRadius: 14, borderWidth: 1, borderColor: C.ligne, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  carte: { padding: 16, borderRadius: 20, borderWidth: 1, borderColor: C.ligne, backgroundColor: C.blanc, gap: 12 },
+  carteChoisie: { borderWidth: 3, borderColor: C.bleu, backgroundColor: C.lavande },
+});

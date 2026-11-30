@@ -1,10 +1,13 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Resultat } from './offres';
 import { REPONSES_VIDES, type Reponses } from './regles';
 
 type Valeur = {
   reponses: Reponses;
   modifier: (changement: Partial<Reponses>) => void;
   recommencer: () => void;
+  /** Résultats déjà calculés, par requête : changer de durée puis revenir ne rappelle pas l'API. */
+  cache: Map<string, Resultat>;
 };
 const Contexte = createContext<Valeur | null>(null);
 
@@ -12,8 +15,9 @@ const Contexte = createContext<Valeur | null>(null);
 export function FournisseurSimulation({ children, initial = REPONSES_VIDES }: { children: ReactNode; initial?: Reponses }) {
   const [reponses, setReponses] = useState<Reponses>(initial);
   const modifier = useCallback((c: Partial<Reponses>) => setReponses((r) => ({ ...r, ...c })), []);
-  const recommencer = useCallback(() => setReponses(REPONSES_VIDES), []);
-  const valeur = useMemo(() => ({ reponses, modifier, recommencer }), [reponses, modifier, recommencer]);
+  const cache = useRef(new Map<string, Resultat>()).current;
+  const recommencer = useCallback(() => { setReponses(REPONSES_VIDES); cache.clear(); }, [cache]);
+  const valeur = useMemo(() => ({ reponses, modifier, recommencer, cache }), [reponses, modifier, recommencer, cache]);
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }
 

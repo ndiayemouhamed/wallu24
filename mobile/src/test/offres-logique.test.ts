@@ -1,0 +1,34 @@
+import { ajouterJours, aujourdhui, classerOffres, construireRequete, dateCourte, dateLongue, prixDepart, type Resultat } from '../simulation/offres';
+import { REPONSES_VIDES } from '../simulation/regles';
+
+const offre = (code: string, total: number, complete = true) => ({
+  compagnie: { code, nom: code }, lignes: [{ garantie: { code: 'RC', libelle: 'RC' }, statut: 'ACCORDEE' as const, montant: total },
+    ...(complete ? [] : [{ garantie: { code: 'BDG', libelle: 'Bris de glace' }, statut: 'NON_ACCORDEE' as const }])],
+  totalPrimeGaranties: total, frais: [], totalFrais: 0, totalPrime: total, complete,
+});
+const res = (...offres: ReturnType<typeof offre>[]): Resultat => ({ calculeLe: '', dateDebut: '2026-12-01', dureeMois: 12, devise: 'XOF', offres });
+
+describe('Offres', () => {
+  it('construit la requête avec une seule valeur et 5 places', () => {
+    const q = construireRequete({ ...REPONSES_VIDES, categorie: 1, energie: 'DIESEL', cv: 9, valeur: '6 000 000', remorque: true }, ['RC', 'VOL'], 3, '2026-12-01');
+    expect(q).toEqual({ vehicule: { categorie: 1, energie: 'DIESEL', puissanceFiscaleCv: 9, remorque: true, nombrePlaces: 5, valeurNeuve: 6_000_000, valeurDeclaree: 6_000_000 },
+      garanties: ['RC', 'VOL'], dureeMois: 3, dateDebut: '2026-12-01' });
+  });
+  it('donne le prix de départ parmi les offres complètes', () => {
+    expect(prixDepart(res(offre('A', 120), offre('B', 90, false), offre('C', 110)))).toBe(110);
+    expect(prixDepart(res(offre('B', 90, false)))).toBe(90);
+    expect(prixDepart(res())).toBeNull();
+  });
+  it('classe les complètes d\'abord et marque la moins chère', () => {
+    const c = classerOffres(res(offre('A', 120), offre('B', 90, false), offre('C', 110)));
+    expect(c.map((o) => o.offre.compagnie.code)).toEqual(['C', 'A', 'B']);
+    expect(c.map((o) => o.moinsChere)).toEqual([true, false, false]);
+    expect(c[2].manquantes).toEqual([{ code: 'BDG', libelle: 'Bris de glace' }]);
+  });
+  it('calcule les dates en heure de Dakar', () => {
+    expect(aujourdhui(new Date('2026-11-30T23:30:00Z'))).toBe('2026-11-30');
+    expect(ajouterJours('2026-11-30', 1)).toBe('2026-12-01');
+    expect(dateCourte('2026-12-01')).toBe('01/12/2026');
+    expect(dateLongue('2026-12-01')).toBe('mardi 1 décembre');
+  });
+});

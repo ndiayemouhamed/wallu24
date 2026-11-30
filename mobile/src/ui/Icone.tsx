@@ -21,6 +21,10 @@ export const TRACES = {
   contrats: 'M7 4l-3 3 3 3M4 7h10a3 3 0 0 1 3 3M17 20l3-3-3-3M20 17H10a3 3 0 0 1-3-3',
   objets: 'M4 8h16v12H4zM3 4h18v4H3zM10 12h4',
   personne: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4.5 20.5c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5',
+  bouclier: 'M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-2.5ZM9 12l2 2 4-4',
+  pouce: 'M7 10v10H4V10zM7 10l4-7c1.5 0 2.5 1 2.5 2.5V9h5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7',
+  attention: 'M12 4 2.8 19.5h18.4L12 4ZM12 10v4.5M12 17.2v.01',
+  calendrier: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4',
   horloge: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2',
 } as const;
 export type NomIcone = keyof typeof TRACES;

@@ -145,6 +145,6 @@ Toute erreur est un Problem Details (RFC 9457) avec un `code` stable : voir [`ap
 | T11a | Back office : socle, connexion et session, menu selon les droits, nginx et docker compose | fusionné (PR #14) |
 | T11b | Back office : opérateurs et réseaux, logo, parcours de bout en bout (Playwright) | fusionné (PR #16) |
 | T12a | Mobile : socle Expo, accueil, branche, catégorie, voiture | PR en cours |
-| T12b | Mobile : formules, offres des assureurs, écrans d'erreur | à faire |
+| T12b | Mobile : durée et formules, prix des assureurs, offre incomplète, aucune offre, garanties au choix | PR en cours |
 
 Chaque PR passe le CI complet : build et tests Maven (unitaires et d'intégration avec Testcontainers), lint du contrat, types, tests et build du back office, démarrage `docker compose`.

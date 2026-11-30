@@ -9,6 +9,10 @@ import ChoixBranche from '../app/simulation/branche';
 import ChoixCategorie from '../app/simulation/categorie';
 import Vehicule from '../app/simulation/vehicule';
 import Formules from '../app/simulation/formules';
+import Offres from '../app/simulation/offres';
+import AucuneOffre from '../app/simulation/aucune-offre';
+import ChoixGaranties from '../app/simulation/garanties';
+import { REPONSES_VIDES, type Reponses } from '../simulation/regles';
 
 export const json = (corps: unknown, status = 200, entetes: Record<string, string> = {}) =>
   new Response(JSON.stringify(corps), { status, headers: { 'Content-Type': 'application/json', ...entetes } });
@@ -30,12 +34,12 @@ export function fauxServeur(routes: Record<string, Route>) {
 export const BRANCHES = [{ id: 1, type: 'AUTO', libelle: 'Automobile' }];
 export const COMPAGNIES = [{ code: 'AXA', nom: 'AXA Sénégal' }, { code: 'NSIA', nom: 'NSIA Sénégal' }];
 
-export function rendreApp(fetchFn: typeof fetch, initialUrl = '/') {
+export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Reponses = REPONSES_VIDES) {
   const client = creerClient('http://test', fetchFn);
   function Disposition() {
     return (
       <FournisseurApi client={client}>
-        <FournisseurSimulation>
+        <FournisseurSimulation initial={initial}>
           <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
         </FournisseurSimulation>
       </FournisseurApi>
@@ -44,5 +48,28 @@ export function rendreApp(fetchFn: typeof fetch, initialUrl = '/') {
   return renderRouter({
     _layout: Disposition, index: Accueil, bientot: Bientot,
     'simulation/branche': ChoixBranche, 'simulation/categorie': ChoixCategorie, 'simulation/vehicule': Vehicule, 'simulation/formules': Formules,
+    'simulation/offres': Offres, 'simulation/aucune-offre': AucuneOffre, 'simulation/garanties': ChoixGaranties,
   }, { initialUrl });
+}
+
+/** Réponses d'une voiture prête à être tarifée (étape 1 remplie). */
+export const VOITURE: Reponses = { ...REPONSES_VIDES, brancheId: 1, categorie: 1, energie: 'ESSENCE', cv: 8, valeur: '6\u202f000\u202f000' };
+
+const LIB: Record<string, string> = { RC: 'Responsabilité civile', VOL: 'Vol', BDG: 'Bris de glace', INC: 'Incendie', PJ: 'Défense et recours' };
+/**
+ * Faux calcul : prime = 1 000 F par garantie et par mois × coefficient de la compagnie ;
+ * NSIA n'accorde pas le bris de glace (offre incomplète).
+ */
+export function fauxCalcul(r: Request): Promise<Response> {
+  return r.clone().json().then((q: { garanties: string[]; dureeMois: number; dateDebut: string }) => {
+    const coef: Record<string, number> = { ALLIANZ: 1, AXA: 1.1, NSIA: 1.2 };
+    const offres = Object.entries(coef).map(([code, k]) => {
+      const lignes = q.garanties.map((g) => (code === 'NSIA' && g === 'BDG'
+        ? { garantie: { code: g, libelle: LIB[g] }, statut: 'NON_ACCORDEE' }
+        : { garantie: { code: g, libelle: LIB[g] }, statut: 'ACCORDEE', montant: Math.round(1000 * q.dureeMois * k) }));
+      const total = lignes.reduce((t, l) => t + (l.montant ?? 0), 0);
+      return { compagnie: { code, nom: code === 'ALLIANZ' ? 'Allianz' : code }, lignes, totalPrimeGaranties: total, frais: [], totalFrais: 0, totalPrime: total, complete: lignes.every((l) => l.statut === 'ACCORDEE') };
+    });
+    return json({ calculeLe: '2026-11-30T10:00:00Z', dateDebut: q.dateDebut, dureeMois: q.dureeMois, devise: 'XOF', offres });
+  });
 }

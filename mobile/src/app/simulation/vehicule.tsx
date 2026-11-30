@@ -7,7 +7,7 @@ import { bornerCv, CV_MAX, CV_MIN, ENERGIES, formaterSaisie, nombreErreurs, veri
 import { Icone, TRACES } from '../../ui/Icone';
 import { BarreEtapes, BoutonPrincipal, MessageErreur, Pied, Texte, TitreSection, Tuile } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
-import { CATEGORIES } from './categorie';
+import { CATEGORIES } from '../../simulation/categories';
 
 function Pompe({ goutte }: { goutte: string | null }) {
   if (!goutte) return <Icone nom="eclair" taille={44} couleur="#0B7A9B" epaisseur={1.6} />;

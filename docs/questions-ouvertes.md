@@ -91,6 +91,15 @@ Règle : quand une règle est ambiguë ou « à définir » dans la spec, on ret
 | S6 | Champs marqués obligatoires pour la simulation mais sans effet sur les règles connues (date de 1re mise en circulation, genre, marque, carrosserie, cylindrée, poids, usage, visite technique). | **Demandés, facultatifs**, sans effet sur la prime : date de 1re mise en circulation, genre, marque, carrosserie, cylindrée, poids, usage, fin de validité de la visite technique. Valeur neuve et valeur déclarée restent obligatoires. | Les données de la simulation | décidé (29/11/2026) |
 | S7 | Une compagnie sans barème pour une garantie demandée. | L'offre est renvoyée avec la ligne `NON_DISPONIBLE`, `complete = false`, et un total limité aux lignes accordées. | — | validé (29/11/2026) |
 
+## Application mobile (T12)
+
+| # | Question | Hypothèse retenue | Source | Statut |
+|---|---|---|---|---|
+| M1 | L'écran V3 « Votre voiture » ne demande qu'une valeur ; l'API attend une valeur à neuf et une valeur déclarée, ainsi qu'un nombre de places. | La valeur saisie sert **aux deux** (valeur à neuf = valeur déclarée). Nombre de places : **5** par défaut, sans effet sur la prime (S6). Les deux champs pourront être séparés si un assureur tarifie différemment. | Maquette V3, Les données de la simulation | à confirmer |
+| M2 | Date de début de la couverture. | **Demain** par défaut (« À partir du … »), modifiable sur les 8 prochains jours (aujourd'hui compris) ; l'API refuse une date passée (T9). | Maquette V3 (Formules) | à confirmer |
+| M3 | Prix « dès … F » de chaque formule. | Le **total à payer le plus bas** parmi les offres **complètes** de la formule ; s'il n'y en a aucune, le plus bas de toutes. Une simulation par formule (3 appels), mise en cache : revenir à une durée déjà vue ne rappelle pas l'API. | Maquette V3 (Formules), P11 | à confirmer |
+| M4 | Limite de 10 simulations par minute et par adresse (S1) face aux 3 appels par changement de durée. | Gardée telle quelle : l'écran « Patientez un instant » affiche le compte à rebours. À revoir si les clients la touchent souvent (journal 429). | S1, maquette V3 (Err-Attente) | à confirmer |
+
 ## Souscription et paiement (lot 2)
 
 Voir `PLAN-lot2.md`.

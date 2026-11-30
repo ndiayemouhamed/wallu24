@@ -15,13 +15,22 @@ export const CV_DEFAUT = 8;
 export const VALEUR_MAX = 1_000_000_000;
 
 export type Reponses = {
+  brancheId: number | null;
   categorie: number | null;
   energie: Energie | null;
   cv: number;
   valeur: string;
   remorque: boolean;
+  /** Étape 2 : durée en mois, date de début (AAAA-MM-JJ, null = demain), formule ou garanties choisies. */
+  dureeMois: number;
+  dateDebut: string | null;
+  formule: 'ESSENTIEL' | 'CONFORT' | 'SERENITE' | 'PERSO';
+  garantiesPerso: string[];
 };
-export const REPONSES_VIDES: Reponses = { categorie: null, energie: null, cv: CV_DEFAUT, valeur: '', remorque: false };
+export const REPONSES_VIDES: Reponses = {
+  brancheId: null, categorie: null, energie: null, cv: CV_DEFAUT, valeur: '', remorque: false,
+  dureeMois: 12, dateDebut: null, formule: 'CONFORT', garantiesPerso: ['RC'],
+};
 
 /** « 6 000 000 », « 6.000.000 F » → 6000000 ; null si ce n'est pas un montant. */
 export function lireMontant(saisie: string): number | null {
