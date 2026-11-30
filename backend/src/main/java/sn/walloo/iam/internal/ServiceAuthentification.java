@@ -170,7 +170,8 @@ class ServiceAuthentification {
     Moi moi(UUID compteId) {
         var compte = comptes.parId(compteId)
                 .orElseThrow(() -> new ErreurMetier(CodeErreur.NON_AUTHENTIFIE, "Compte introuvable."));
-        return new Moi(compte.id(), compte.operateurId(), compte.telephone(), compte.login(),
+        var identite = comptes.identiteClient(compte.id()).orElse(new String[] {null, null});
+        return new Moi(compte.id(), compte.operateurId(), compte.telephone(), compte.login(), identite[0], identite[1],
                 comptes.profils(compte.id()), comptes.permissions(compte.id()));
     }
 

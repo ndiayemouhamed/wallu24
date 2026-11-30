@@ -861,6 +861,10 @@ export interface components {
             operateurId?: string | null;
             telephone?: components["schemas"]["Telephone"];
             login?: string | null;
+            /** @description Compte client (inscription) ; absent sinon. */
+            prenom?: string | null;
+            /** @description Compte client (inscription) ; absent sinon. */
+            nom?: string | null;
             /** @description Types de profil (docs/rbac/profiles.json), ex. ADMIN_OPERATEUR. */
             profils: string[];
             /** @description Codes de permission effectifs (docs/rbac/permissions.json), ex. 01a. */

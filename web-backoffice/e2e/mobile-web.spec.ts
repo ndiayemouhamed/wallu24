@@ -34,4 +34,15 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await expect(offres.first()).toBeVisible({ timeout: 20_000 });
   expect(await offres.count()).toBeGreaterThanOrEqual(1);
   await expect(page.getByText('Moins cher')).toBeVisible();
+
+  // Lot 2 : « Choisir » une offre sans compte ouvre l'inscription, puis l'écran du code.
+  await page.locator('[data-testid^="offre-"]').first().getByRole('button', { name: /^Choisir/ }).click();
+  await expect(page.getByRole('heading', { name: 'Nouveau compte' })).toBeVisible();
+  const numero = `77${String(Date.now()).slice(-7)}`;
+  await page.getByTestId('nom').fill('Diop');
+  await page.getByTestId('prenom').fill('Awa');
+  await page.getByTestId('telephone').fill(numero);
+  await page.getByTestId('sinscrire').click();
+  await expect(page.getByRole('heading', { name: 'Code reçu' })).toBeVisible();
+  await expect(page.getByTestId('destination')).toContainText('+221 77');
 });

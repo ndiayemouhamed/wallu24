@@ -1,15 +1,20 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { creerClient, type ClientApi } from './client';
+import { creerApi, type Api, type ClientApi } from './client';
 
-const Contexte = createContext<ClientApi | null>(null);
+const Contexte = createContext<Api | null>(null);
 
-export function FournisseurApi({ client, children }: { client?: ClientApi; children: ReactNode }) {
-  const valeur = useMemo(() => client ?? creerClient(), [client]);
+export function FournisseurApi({ api, children }: { api?: Api; children: ReactNode }) {
+  const valeur = useMemo(() => api ?? creerApi(), [api]);
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }
 
-export function useApi(): ClientApi {
+export function useApiComplete(): Api {
   const c = useContext(Contexte);
   if (!c) throw new Error('useApi hors de FournisseurApi');
   return c;
+}
+
+/** Client typé de l'API (jeton ajouté automatiquement quand le client est connecté). */
+export function useApi(): ClientApi {
+  return useApiComplete().client;
 }

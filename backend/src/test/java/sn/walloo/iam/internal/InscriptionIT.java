@@ -97,6 +97,8 @@ class InscriptionIT {
         var moi = lire(get("/me", lire(fin).get("accessToken").asString()));
         assertThat(moi.get("telephone").asString()).isEqualTo(telephone);
         assertThat(moi.get("profils").get(0).asString()).isEqualTo("CLIENT");
+        assertThat(moi.get("prenom").asString()).isEqualTo("Karim");
+        assertThat(moi.get("nom").asString()).isEqualTo("Sy");
         assertThat(jdbc.sql("SELECT nom || ' ' || prenom FROM iam.client c JOIN iam.account a ON a.id = c.account_id WHERE a.telephone = :t")
                 .param("t", telephone).query(String.class).single()).isEqualTo("Sy Karim");
 
