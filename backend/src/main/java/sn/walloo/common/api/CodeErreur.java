@@ -28,6 +28,15 @@ public enum CodeErreur {
     GARANTIE_INCONNUE(422, "Garantie inconnue"),
     GARANTIE_RC_OBLIGATOIRE(422, "Responsabilité civile obligatoire"),
     COMPAGNIE_INCONNUE(422, "Compagnie inconnue"),
+    CODE_VERIFICATION_INVALIDE(422, "Code de vérification invalide"),
+    OFFRE_INCOMPLETE(422, "Offre incomplète"),
+    DEVIS_EXPIRE(422, "Devis expiré"),
+    PIECE_MANQUANTE(422, "Pièce manquante"),
+    MOYEN_PAIEMENT_NON_AUTORISE(422, "Moyen de paiement non autorisé"),
+    CODE_VENDEUR_INVALIDE(422, "Code vendeur invalide"),
+    VEHICULE_DEJA_ASSURE(409, "Véhicule déjà assuré"),
+    PAIEMENT_DEJA_CONFIRME(409, "Paiement déjà confirmé"),
+    SIGNATURE_INVALIDE(401, "Signature invalide"),
     TROP_DE_REQUETES(429, "Trop de requêtes"),
     ERREUR_INTERNE(500, "Erreur interne");
 

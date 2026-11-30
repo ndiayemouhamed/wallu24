@@ -331,6 +331,386 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commencer l'inscription d'un client (code envoyé par SMS)
+         * @description Public. Envoie un code à 6 chiffres par SMS au numéro donné ; il est valable 10 minutes
+         *     et accepte 3 essais (P16, A1). Un numéro qui a déjà un compte répond
+         *     `409 VALEUR_DEJA_UTILISEE` (champ `telephone`) : le client doit se connecter.
+         *
+         *     **Démonstration** : tant qu'aucun fournisseur de SMS n'est branché
+         *     (`WALLOO_SMS_MODE=simulateur`), la réponse contient `codeDemo` ; jamais en production.
+         */
+        post: operations["demanderInscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inscriptions/{inscriptionId}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inscriptionId: components["parameters"]["InscriptionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vérifier le code reçu par SMS
+         * @description Code faux, expiré ou après 3 essais : `422 CODE_VERIFICATION_INVALIDE` ; après le
+         *     3e essai, il faut redemander un code.
+         */
+        post: operations["verifierInscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inscriptions/{inscriptionId}/finalisation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inscriptionId: components["parameters"]["InscriptionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Créer le compte client et ouvrir la session
+         * @description Après la vérification du numéro (sinon `422 CODE_VERIFICATION_INVALIDE`). Crée un compte
+         *     au profil `CLIENT` avec le code secret à 6 chiffres (P16), puis renvoie les jetons : le
+         *     client est connecté.
+         */
+        post: operations["finaliserInscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/souscriptions/devis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes devis (« Mes simulations »)
+         * @description Devis du client connecté des 15 derniers jours, du plus récent au plus ancien (P18).
+         */
+        get: operations["listerMesDevis"];
+        put?: never;
+        /**
+         * Figer l'offre choisie dans un devis valable 30 minutes
+         * @description Profil `CLIENT`. Le serveur recalcule l'offre de la compagnie choisie (mêmes règles que
+         *     `POST /simulations/auto`), ajoute les frais d'opération (P1) et fige le tout pendant
+         *     30 minutes (P6). Le client paie ce montant.
+         *
+         *     - L'offre doit être complète : sinon `422 OFFRE_INCOMPLETE` (S7).
+         *     - Un véhicule déjà couvert sur une période qui chevauche : `409 VEHICULE_DEJA_ASSURE` (P5).
+         *     - Les erreurs de la simulation (`CATEGORIE_NON_SUPPORTEE`, `DATE_DEBUT_INVALIDE`…) s'appliquent.
+         */
+        post: operations["creerDevis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/souscriptions/devis/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Un devis du client connecté */
+        get: operations["lireDevis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/souscriptions/devis/{id}/pieces/{typePiece}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                typePiece: components["schemas"]["TypePiece"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Déposer une pièce justificative (photo ou PDF)
+         * @description Corps brut : JPEG, PNG ou PDF, 5 Mo au plus (sinon `415 TYPE_MEDIA_NON_SUPPORTE` ou
+         *     `413 FICHIER_TROP_VOLUMINEUX`). Remplace la pièce déjà déposée du même type.
+         *     Un devis expiré ou payé répond `422 DEVIS_EXPIRE` ou `409 PAIEMENT_DEJA_CONFIRME`.
+         */
+        put: operations["deposerPiece"];
+        post?: never;
+        /** Retirer une pièce déposée */
+        delete: operations["retirerPiece"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/souscriptions/devis/{id}/code-vendeur": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rattacher la vente au réseau d'un vendeur
+         * @description Le code vendeur est, dans ce lot, le **code du réseau** affiché en point de vente
+         *     (P22, questions-ouvertes P26). Un code inconnu ou d'un réseau inactif répond
+         *     `422 CODE_VENDEUR_INVALIDE`. Le taux des frais d'opération devient celui du réseau :
+         *     les montants du devis sont recalculés, sa durée de validité est inchangée.
+         */
+        put: operations["saisirCodeVendeur"];
+        post?: never;
+        /** Retirer le code vendeur */
+        delete: operations["retirerCodeVendeur"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/moyens-paiement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Moyens de paiement proposés
+         * @description Public. Wave, Orange Money, Free Money et carte bancaire (P3), dans l'ordre d'affichage.
+         */
+        get: operations["listerMoyensPaiement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/souscriptions/devis/{id}/paiements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lancer le paiement d'un devis
+         * @description Profil `CLIENT`. En-tête `Idempotency-Key` obligatoire : le même en-tête renvoie le même
+         *     paiement (double appui sur « Payer »). Contrôles avant d'appeler le prestataire :
+         *     devis valide (`422 DEVIS_EXPIRE`), toutes les pièces exigées déposées
+         *     (`422 PIECE_MANQUANTE`, liste dans `erreurs`), moyen proposé
+         *     (`422 MOYEN_PAIEMENT_NON_AUTORISE`), véhicule non couvert (`409 VEHICULE_DEJA_ASSURE`),
+         *     devis non déjà payé (`409 PAIEMENT_DEJA_CONFIRME`).
+         *
+         *     Crée le contrat au statut `EN_ATTENTE_PAIEMENT`. Le client valide ensuite sur son
+         *     téléphone (Wave, Orange Money, Free Money) ou sur la page de paiement (carte) ; le mobile
+         *     suit le statut avec `GET /paiements/{id}`.
+         */
+        post: operations["payerDevis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/paiements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Statut d'un paiement du client connecté */
+        get: operations["lirePaiement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/paiements/notifications/{prestataire}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prestataire: components["schemas"]["MoyenPaiement"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Notification du prestataire de paiement
+         * @description Appelée par le prestataire, pas par les clients. Signature HMAC-SHA256 du corps brut dans
+         *     l'en-tête `X-Walloo-Signature` (hexadécimal), avec le secret du prestataire ; sinon
+         *     `401 SIGNATURE_INVALIDE`. Idempotente par `reference` : une notification rejouée ne crée
+         *     ni second contrat ni seconde commission (P7). Un paiement confirmé après l'expiration du
+         *     devis active quand même le contrat au prix payé (P7).
+         */
+        post: operations["recevoirNotificationPaiement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/simulateur/paiements/{id}/{issue}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                issue: "accepter" | "refuser";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Démonstration — accepter ou refuser un paiement simulé
+         * @description N'existe que lorsque le simulateur de prestataire est actif (`WALLOO_PAIEMENT_MODE=simulateur`) ;
+         *     sinon `404`. Le client connecté joue le rôle du prestataire : le serveur s'envoie la même
+         *     notification signée qu'un vrai prestataire.
+         */
+        post: operations["simulerIssuePaiement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contrats
+         * @description Un client voit ses contrats ; un compte de back office, ceux de son opérateur ; la
+         *     plateforme, tous. Tri : plus récents d'abord.
+         */
+        get: operations["listerContrats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Un contrat */
+        get: operations["lireContrat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/{id}/attestation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Attestation d'assurance (PDF)
+         * @description Disponible dès que le contrat est actif ; avant, `404`.
+         */
+        get: operations["telechargerAttestation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operateurs/{id}/frais-operation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Taux des frais d'opération de l'opérateur */
+        get: operations["lireFraisOperation"];
+        /**
+         * Fixer le taux des frais d'opération
+         * @description Plateforme ou administrateur de l'opérateur. Pourcentage de la prime nette payé par le
+         *     client (P1), hérité par les réseaux de l'opérateur. S'applique aux devis créés ensuite.
+         */
+        put: operations["modifierFraisOperation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -365,7 +745,7 @@ export interface components {
          * @description Code d'erreur stable. Statut HTTP associé dans api/codes-erreur.md.
          * @enum {string}
          */
-        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_VERIFICATION_INVALIDE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
         LoginRequete: components["schemas"]["LoginTelephone"] | components["schemas"]["LoginBackOffice"];
         /** @description Mobile (A1). PIN d'au moins 6 chiffres. */
         LoginTelephone: {
@@ -672,6 +1052,180 @@ export interface components {
             devise: "XOF";
             offres: components["schemas"]["Offre"][];
         };
+        InscriptionDemande: {
+            telephone: components["schemas"]["Telephone"];
+        };
+        Inscription: {
+            /** Format: uuid */
+            id: string;
+            telephone: components["schemas"]["Telephone"];
+            /**
+             * Format: date-time
+             * @description Fin de validité du code (10 minutes).
+             */
+            expireLe: string;
+            /** @description Démonstration seulement (simulateur de SMS) ; absent en production. */
+            codeDemo?: string;
+        };
+        CodeVerification: {
+            code: string;
+        };
+        InscriptionFinalisation: {
+            prenom: string;
+            nom: string;
+            /** @description Code secret à 6 chiffres (P16). Les suites évidentes (123456, 000000…) sont refusées. */
+            pin: string;
+            appareil?: components["schemas"]["Appareil"];
+        };
+        /** @description Champs de la simulation, plus l'identification du véhicule (M5). */
+        VehiculeSouscription: components["schemas"]["VehiculeSimulation"] & {
+            /** @description Immatriculation ou numéro de châssis, en majuscules. Sert au contrôle de double assurance (P5). */
+            immatriculation: string;
+            /** @description Année du véhicule. */
+            annee: number;
+        };
+        DevisDemande: {
+            vehicule: components["schemas"]["VehiculeSouscription"];
+            garanties: string[];
+            dureeMois: number;
+            /** Format: date */
+            dateDebut: string;
+            /** @description Code de la compagnie choisie. */
+            compagnie: string;
+            /** @description Facultatif ; voir PUT /souscriptions/devis/{id}/code-vendeur. */
+            codeVendeur?: string;
+        };
+        /**
+         * @description `VALIDE` : payable jusqu'à `valideJusquA` ; `EXPIRE` : à recalculer ; `PAYE` : un contrat existe.
+         * @enum {string}
+         */
+        StatutDevis: "VALIDE" | "EXPIRE" | "PAYE";
+        /** @enum {string} */
+        TypePiece: "CARTE_GRISE_RECTO" | "CARTE_GRISE_VERSO" | "PIECE_IDENTITE_RECTO" | "PIECE_IDENTITE_VERSO";
+        FraisOperationDevis: {
+            /** @description En pourcentage de la prime nette. */
+            taux: number;
+            /** @description En FCFA, arrondi au franc le plus proche (HALF_UP). */
+            montant: number;
+        };
+        ReseauVendeur: {
+            code: string;
+            nom: string;
+        };
+        Devis: {
+            /** Format: uuid */
+            id: string;
+            statut: components["schemas"]["StatutDevis"];
+            compagnie: components["schemas"]["CompagnieResume"];
+            vehicule: components["schemas"]["VehiculeSouscription"];
+            /** @description Garanties, toutes `ACCORDEE`. */
+            lignes: components["schemas"]["LigneGarantie"][];
+            dureeMois: number;
+            /** Format: date */
+            dateDebut: string;
+            /**
+             * Format: date
+             * @description Veille du même jour, `dureeMois` mois plus tard.
+             */
+            dateFin: string;
+            /** @description Total des garanties. */
+            primeNette: number;
+            /** @description Coût de police, taxes, FGA… de la compagnie. */
+            frais: components["schemas"]["LigneFrais"][];
+            totalFrais: number;
+            /** @description primeNette + totalFrais. */
+            primeTtc: number;
+            fraisOperation: components["schemas"]["FraisOperationDevis"];
+            /** @description primeTtc + frais d'opération. */
+            totalAPayer: number;
+            /** Format: date-time */
+            valideJusquA: string;
+            piecesRequises: components["schemas"]["TypePiece"][];
+            piecesDeposees: components["schemas"]["TypePiece"][];
+            reseau?: components["schemas"]["ReseauVendeur"] | null;
+            /** Format: uuid */
+            contratId?: string | null;
+            /** Format: date-time */
+            creeLe: string;
+        };
+        CodeVendeur: {
+            code: string;
+        };
+        /** @enum {string} */
+        MoyenPaiement: "WAVE" | "ORANGE_MONEY" | "FREE_MONEY" | "CARTE";
+        PaiementDemande: {
+            moyen: components["schemas"]["MoyenPaiement"];
+            /** @description Numéro du portefeuille Wave, Orange Money ou Free Money ; par défaut celui du client. */
+            telephonePaiement?: components["schemas"]["Telephone"];
+        };
+        /** @enum {string} */
+        StatutPaiement: "EN_ATTENTE_CONFIRMATION" | "CONFIRME" | "ECHOUE" | "EXPIRE" | "REMBOURSE";
+        Paiement: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            devisId: string;
+            /** Format: uuid */
+            contratId?: string | null;
+            statut: components["schemas"]["StatutPaiement"];
+            moyen: components["schemas"]["MoyenPaiement"];
+            montant: number;
+            telephonePaiement?: components["schemas"]["Telephone"];
+            /**
+             * Format: uri
+             * @description Page de paiement du prestataire (carte).
+             */
+            urlPaiement?: string | null;
+            /** Format: date-time */
+            creeLe: string;
+            /** Format: date-time */
+            confirmeLe?: string | null;
+            /** @description Vrai si le prestataire est simulé (démonstration). */
+            simulateur: boolean;
+        };
+        NotificationPaiement: {
+            /** @description Référence unique de la transaction chez le prestataire. */
+            reference: string;
+            /** Format: uuid */
+            paiementId: string;
+            /** @enum {string} */
+            statut: "CONFIRME" | "ECHOUE";
+            montant: number;
+        };
+        /** @enum {string} */
+        StatutContrat: "EN_ATTENTE_PAIEMENT" | "ACTIF" | "EXPIRE" | "ANNULE";
+        Assure: {
+            prenom: string;
+            nom: string;
+            telephone: components["schemas"]["Telephone"];
+        };
+        Contrat: {
+            /** Format: uuid */
+            id: string;
+            /** @example W24-AUTO-2026-000001 */
+            numero: string;
+            statut: components["schemas"]["StatutContrat"];
+            compagnie: components["schemas"]["CompagnieResume"];
+            vehicule: components["schemas"]["VehiculeSouscription"];
+            lignes: components["schemas"]["LigneGarantie"][];
+            /** Format: date */
+            dateDebut: string;
+            /** Format: date */
+            dateFin: string;
+            totalPaye: number;
+            assure: components["schemas"]["Assure"];
+            reseau?: components["schemas"]["ReseauVendeur"] | null;
+            attestationDisponible: boolean;
+            /** Format: date-time */
+            creeLe: string;
+        };
+        PageContrats: components["schemas"]["PageInfo"] & {
+            contenu: components["schemas"]["Contrat"][];
+        };
+        FraisOperation: {
+            /** @description En pourcentage de la prime nette (P1). */
+            taux: number;
+        };
     };
     responses: {
         /** @description Requête illisible ou champs invalides (`REQUETE_INVALIDE`, `VALIDATION_ECHOUEE`). */
@@ -747,7 +1301,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Probleme"];
             };
         };
-        /** @description Valeur unique déjà utilisée (`VALEUR_DEJA_UTILISEE`, champ dans `erreurs`) ou version périmée (`CONFLIT_VERSION`). */
+        /** @description Valeur unique déjà utilisée (`VALEUR_DEJA_UTILISEE`, champ dans `erreurs`), version périmée (`CONFLIT_VERSION`), véhicule déjà assuré (`VEHICULE_DEJA_ASSURE`) ou devis déjà payé (`PAIEMENT_DEJA_CONFIRME`). */
         Conflit: {
             headers: {
                 [name: string]: unknown;
@@ -774,7 +1328,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Probleme"];
             };
         };
-        /** @description Requête bien formée mais hors périmètre ou contraire à une règle métier (codes de simulation). */
+        /** @description Requête bien formée mais hors périmètre ou contraire à une règle métier (codes de simulation et de souscription). */
         RegleMetier: {
             headers: {
                 [name: string]: unknown;
@@ -820,6 +1374,7 @@ export interface components {
     };
     parameters: {
         Id: string;
+        InscriptionId: string;
         /** @description Numéro de page, à partir de 0. */
         Page: number;
         Taille: number;
@@ -1444,6 +1999,567 @@ export interface operations {
             400: components["responses"]["Validation"];
             422: components["responses"]["RegleMetier"];
             429: components["responses"]["TropDeRequetes"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    demanderInscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InscriptionDemande"];
+            };
+        };
+        responses: {
+            /** @description Code envoyé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inscription"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            409: components["responses"]["Conflit"];
+            429: components["responses"]["TropDeRequetes"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    verifierInscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inscriptionId: components["parameters"]["InscriptionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeVerification"];
+            };
+        };
+        responses: {
+            /** @description Numéro vérifié */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            404: components["responses"]["Introuvable"];
+            422: components["responses"]["RegleMetier"];
+            429: components["responses"]["TropDeRequetes"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    finaliserInscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inscriptionId: components["parameters"]["InscriptionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InscriptionFinalisation"];
+            };
+        };
+        responses: {
+            /** @description Compte créé, session ouverte */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Jetons"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerMesDevis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Devis"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    creerDevis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevisDemande"];
+            };
+        };
+        responses: {
+            /** @description Devis créé */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Devis"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            409: components["responses"]["Conflit"];
+            422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireDevis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Devis"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    deposerPiece: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                typePiece: components["schemas"]["TypePiece"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description Pièce enregistrée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            413: components["responses"]["FichierTropVolumineux"];
+            415: components["responses"]["TypeMediaNonSupporte"];
+            422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    retirerPiece: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                typePiece: components["schemas"]["TypePiece"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pièce retirée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    saisirCodeVendeur: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeVendeur"];
+            };
+        };
+        responses: {
+            /** @description Devis mis à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Devis"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    retirerCodeVendeur: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devis mis à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Devis"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerMoyensPaiement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moyens */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoyenPaiement"][];
+                };
+            };
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    payerDevis: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaiementDemande"];
+            };
+        };
+        responses: {
+            /** @description Même `Idempotency-Key` déjà reçue ; paiement existant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paiement"];
+                };
+            };
+            /** @description Paiement lancé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paiement"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lirePaiement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paiement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paiement"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    recevoirNotificationPaiement: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Walloo-Signature": string;
+            };
+            path: {
+                prestataire: components["schemas"]["MoyenPaiement"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPaiement"];
+            };
+        };
+        responses: {
+            /** @description Notification traitée (ou déjà traitée) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    simulerIssuePaiement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                issue: "accepter" | "refuser";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notification simulée envoyée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerContrats: {
+        parameters: {
+            query?: {
+                /** @description Numéro de page, à partir de 0. */
+                page?: components["parameters"]["Page"];
+                taille?: components["parameters"]["Taille"];
+                statut?: components["schemas"]["StatutContrat"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contrats */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageContrats"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireContrat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contrat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contrat"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    telechargerAttestation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attestation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireFraisOperation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Taux */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FraisOperation"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierFraisOperation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FraisOperation"];
+            };
+        };
+        responses: {
+            /** @description Taux enregistré */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FraisOperation"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
             default: components["responses"]["ErreurInterne"];
         };
     };

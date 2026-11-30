@@ -25,6 +25,15 @@ Toute erreur est renvoyée au format RFC 9457 (`application/problem+json`) avec,
 | `GARANTIE_INCONNUE` | 422 | Garantie inconnue | Code de garantie absent du catalogue de la branche |
 | `GARANTIE_RC_OBLIGATOIRE` | 422 | Responsabilité civile obligatoire | La liste des garanties demandées ne contient pas `RC` (S5) |
 | `COMPAGNIE_INCONNUE` | 422 | Compagnie inconnue | Code de compagnie inconnu ou inactif dans le filtre `compagnies` |
+| `CODE_VERIFICATION_INVALIDE` | 422 | Code de vérification invalide | Code SMS faux, expiré (10 minutes) ou après 3 essais ; ou finalisation d'une inscription non vérifiée |
+| `OFFRE_INCOMPLETE` | 422 | Offre incomplète | La compagnie choisie n'accorde pas toutes les garanties demandées (S7) : pas de devis |
+| `DEVIS_EXPIRE` | 422 | Devis expiré | Devis de plus de 30 minutes (P6) : refaire le calcul |
+| `PIECE_MANQUANTE` | 422 | Pièce manquante | Paiement demandé alors qu'une pièce exigée n'est pas déposée (P12) ; types manquants dans `erreurs` |
+| `MOYEN_PAIEMENT_NON_AUTORISE` | 422 | Moyen de paiement non autorisé | Moyen non proposé pour cette vente (P3) |
+| `CODE_VENDEUR_INVALIDE` | 422 | Code vendeur invalide | Code vendeur inconnu ou réseau inactif (P22) |
+| `VEHICULE_DEJA_ASSURE` | 409 | Véhicule déjà assuré | Le véhicule a déjà un contrat actif ou programmé sur une période qui chevauche (P5) |
+| `PAIEMENT_DEJA_CONFIRME` | 409 | Paiement déjà confirmé | Le devis est déjà payé : un contrat existe |
+| `SIGNATURE_INVALIDE` | 401 | Signature invalide | Notification de prestataire sans signature HMAC valide |
 | `TROP_DE_REQUETES` | 429 | Trop de requêtes | Limite de débit atteinte ; en-tête `Retry-After` |
 | `ERREUR_INTERNE` | 500 | Erreur interne | Erreur inattendue ; aucun détail technique renvoyé, trace dans les journaux |
 
