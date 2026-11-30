@@ -39,5 +39,15 @@
 		"description":"Description CA",
 		"slogan":"Slogan CA",
 		"actif":true
+	},
+	{
+		"id":5,
+		"codeBranche":"ALLIANZ-AUTO",
+		"brancheId":1,
+		"CA":"ALLIANZ",
+		"libelle":"Auto Allianz",
+		"description":"Assurance automobile Allianz (données de démonstration)",
+		"slogan":"Roulez serein",
+		"actif":true
 	}
 ]

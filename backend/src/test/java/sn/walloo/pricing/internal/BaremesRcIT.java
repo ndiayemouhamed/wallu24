@@ -16,7 +16,7 @@ import sn.walloo.pricing.api.Energie;
 import sn.walloo.support.PostgresTestcontainer;
 
 /**
- * Critère de sortie T8 : les barèmes chargés en base restituent chacune des 1 000 lignes des
+ * Critère de sortie T8 : les barèmes chargés en base restituent chacune des lignes des
  * fichiers sources sans écart. Le test relit directement les JSON de docs/tarification.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -30,10 +30,10 @@ class BaremesRcIT {
     @Autowired BaremesRc baremes;
 
     @Test
-    void lesMilleLignesSontRestitueesSansEcart() throws Exception {
+    void chaqueLigneDesFichiersEstRestitueeSansEcart() throws Exception {
         var chargeur = new ChargeurJsonc();
         int verifiees = 0;
-        for (var fichier : new String[] {"tarif_auto_rc_nsia.json", "tarif_auto_rc_axa.json"}) {
+        for (var fichier : new String[] {"tarif_auto_rc_nsia.json", "tarif_auto_rc_axa.json", "tarif_auto_rc_allianz.json"}) {
             var lignes = chargeur.lire(fichier, Files.readString(TARIFICATION.resolve(fichier)));
             for (var l : lignes) {
                 var attendu = l.get("tarif").asInt();
@@ -44,7 +44,7 @@ class BaremesRcIT {
                 verifiees++;
             }
         }
-        assertThat(verifiees).isEqualTo(1000);
+        assertThat(verifiees).isEqualTo(1500);
     }
 
     @Test
@@ -57,7 +57,7 @@ class BaremesRcIT {
 
     @Test
     void sansBaremeOuPuissanceInvalide() {
-        assertThat(baremes.primeAnnuelle("ALLIANZ", "CAT1", Energie.ESSENCE, 5, false)).isEqualTo(OptionalInt.empty());
+        assertThat(baremes.primeAnnuelle("INCONNUE", "CAT1", Energie.ESSENCE, 5, false)).isEqualTo(OptionalInt.empty());
         assertThat(baremes.primeAnnuelle("AXA", "CAT2", Energie.ESSENCE, 5, false)).isEmpty();
         assertThat(baremes.categorieCouverte("CAT1")).isTrue();
         assertThat(baremes.categorieCouverte("CAT2")).isFalse();

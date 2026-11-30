@@ -26,8 +26,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Critère de sortie T10 : POST /simulations/auto de bout en bout, sans compte (S1), avec le
- * détail par compagnie et les erreurs du contrat. Données : celles de docs/ (AXA accorde RC et
- * Vol ; NSIA accorde Vol et Bris de glace ; Allianz n'accorde rien).
+ * détail par compagnie et les erreurs du contrat. Données de démonstration de docs/ : chaque
+ * compagnie accorde les 6 garanties Auto et a des frais (C10, T5).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "walloo.securite.administrateur-initial.login=admin.initial",
@@ -39,6 +39,7 @@ class SimulationIT {
     @Autowired JsonMapper json;
     @Autowired BaremesRc baremes;
     @Autowired LimiteurSimulations limiteur;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -48,7 +49,7 @@ class SimulationIT {
     }
 
     @Test
-    void uneOffreParCompagnieAvecLeDetail() throws Exception {
+    void uneOffreCompleteParCompagnieAvecLeDetailEtLesFrais() throws Exception {
         var r = simuler(requete());
 
         assertThat(r.statusCode()).isEqualTo(200);
@@ -59,27 +60,50 @@ class SimulationIT {
         var offres = resultat.get("offres");
         assertThat(codesCompagnies(offres)).containsExactly("ALLIANZ", "AXA", "NSIA");
 
-        var rcAxa = baremes.primeAnnuelle("AXA", "CAT1", Energie.ESSENCE, 8, false).getAsInt();
-        var axa = offres.get(1);
-        assertLigne(axa.get("lignes").get(0), "RC", "ACCORDEE", (long) rcAxa);
-        assertLigne(axa.get("lignes").get(1), "VOL", "ACCORDEE", 12_600L);
-        assertLigne(axa.get("lignes").get(2), "BDG", "NON_ACCORDEE", null);
-        assertThat(axa.get("lignes").get(0).get("garantie").get("libelle").asString()).isEqualTo("Responsabilité civile");
-        assertThat(axa.get("totalPrimeGaranties").asLong()).isEqualTo(rcAxa + 12_600L);
-        assertThat(axa.get("frais").size()).isZero();
-        assertThat(axa.get("totalFrais").asLong()).isZero();
-        assertThat(axa.get("totalPrime").asLong()).isEqualTo(rcAxa + 12_600L);
-        assertThat(axa.get("complete").asBoolean()).isFalse();
+        for (int i = 0; i < 3; i++) {
+            var offre = offres.get(i);
+            var compagnie = offre.get("compagnie").get("code").asString();
+            var rc = baremes.primeAnnuelle(compagnie, "CAT1", Energie.ESSENCE, 8, false).getAsInt();
+            assertLigne(offre.get("lignes").get(0), "RC", "ACCORDEE", (long) rc);
+            assertLigne(offre.get("lignes").get(1), "VOL", "ACCORDEE", 12_600L);   // 0,21 % de 6 M
+            assertLigne(offre.get("lignes").get(2), "BDG", "ACCORDEE", 15_000L);   // 8 CV
+            assertThat(offre.get("totalPrimeGaranties").asLong()).as(compagnie).isEqualTo(rc + 12_600L + 15_000L);
+            assertThat(offre.get("complete").asBoolean()).as(compagnie).isTrue();
 
-        var nsia = offres.get(2);
-        assertLigne(nsia.get("lignes").get(0), "RC", "NON_ACCORDEE", null);
-        assertLigne(nsia.get("lignes").get(1), "VOL", "ACCORDEE", 12_600L);
-        assertLigne(nsia.get("lignes").get(2), "BDG", "ACCORDEE", 15_000L);
+            // Frais de démonstration (frais_compagnies.json) : coût d'acte, taxe 10 % (CUMUL), FGA 2,5 % (RC).
+            var frais = offre.get("frais");
+            assertThat(frais.size()).as(compagnie).isEqualTo(3);
+            long totalFrais = 0;
+            for (var f : frais) {
+                totalFrais += f.get("montant").asLong();
+            }
+            assertThat(frais.get(2).get("code").asString()).isEqualTo("FGA");
+            assertThat(frais.get(2).get("montant").asLong()).as(compagnie + " FGA")
+                    .isEqualTo(new java.math.BigDecimal("0.025").multiply(java.math.BigDecimal.valueOf(rc))
+                            .setScale(0, java.math.RoundingMode.HALF_UP).longValueExact());
+            assertThat(offre.get("totalFrais").asLong()).isEqualTo(totalFrais);
+            assertThat(offre.get("totalPrime").asLong()).isEqualTo(rc + 12_600L + 15_000L + totalFrais);
+        }
+        assertThat(offres.get(1).get("lignes").get(0).get("garantie").get("libelle").asString()).isEqualTo("Responsabilité civile");
+        assertThat(offres.get(1).get("frais").get(0).get("montant").asLong()).isEqualTo(15_000);   // coût d'acte AXA
+        assertThat(offres.get(2).get("frais").get(0).get("montant").asLong()).isEqualTo(12_000);   // coût d'acte NSIA
+    }
 
-        var allianz = offres.get(0);
-        assertThat(allianz.get("totalPrime").asLong()).isZero();
-        for (var l : allianz.get("lignes")) {
-            assertThat(l.get("statut").asString()).isEqualTo("NON_ACCORDEE");
+    @Test
+    void garantieNonAccordeeParUneCompagnie() throws Exception {
+        jdbc.sql("UPDATE catalogue.compagnie_garantie SET actif = false WHERE code = 'NSIA-BDG'").update();
+        try {
+            var corps = requete();
+            corps.put("compagnies", List.of("NSIA"));
+
+            var nsia = lire(simuler(corps)).get("offres").get(0);
+
+            assertLigne(nsia.get("lignes").get(2), "BDG", "NON_ACCORDEE", null);
+            assertThat(nsia.get("complete").asBoolean()).isFalse();
+            var rc = baremes.primeAnnuelle("NSIA", "CAT1", Energie.ESSENCE, 8, false).getAsInt();
+            assertThat(nsia.get("totalPrimeGaranties").asLong()).isEqualTo(rc + 12_600L);
+        } finally {
+            jdbc.sql("UPDATE catalogue.compagnie_garantie SET actif = true WHERE code = 'NSIA-BDG'").update();
         }
     }
 

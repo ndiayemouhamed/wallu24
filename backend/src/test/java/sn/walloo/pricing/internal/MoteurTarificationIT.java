@@ -36,7 +36,7 @@ class MoteurTarificationIT {
     }
 
     @Test
-    void offreAnnuelleSansFrais() {
+    void offreAnnuelleAvecLesFraisDeDemonstration() {
         var rc = baremes.primeAnnuelle("AXA", "CAT1", Energie.ESSENCE, 8, false).getAsInt();
 
         var r = moteur.calculer("AXA", VEHICULE, List.of("RC", "VOL", "INC", "BDG", "ASR", "PJ"), 12);
@@ -48,9 +48,15 @@ class MoteurTarificationIT {
                 new Ligne("BDG", Statut.CALCULEE, 15_000L),     // 8 CV
                 new Ligne("ASR", Statut.CALCULEE, 30_000L),     // 3 % de 1 M (plafond)
                 new Ligne("PJ", Statut.CALCULEE, 4_800L));
-        assertThat(r.totalGaranties()).isEqualTo(rc + 12_600 + 22_200 + 15_000 + 30_000 + 4_800);
-        assertThat(r.frais()).isEmpty();
-        assertThat(r.total()).isEqualTo(r.totalGaranties());
+        long garanties = rc + 12_600 + 22_200 + 15_000 + 30_000 + 4_800;
+        assertThat(r.totalGaranties()).isEqualTo(garanties);
+
+        // Frais de démonstration AXA (frais_compagnies.json) : coût d'acte 15 000, taxe 10 % (CUMUL), FGA 2,5 % (RC).
+        long taxe = pourcent(garanties + 15_000, "10");
+        long fga = pourcent(rc, "2.5");
+        assertThat(r.frais()).extracting(MoteurTarification.Frais::code).containsExactly("COUT_ACTE", "TAXE_ENREGISTREMENT", "FGA");
+        assertThat(r.frais()).extracting(MoteurTarification.Frais::montant).containsExactly(15_000L, taxe, fga);
+        assertThat(r.total()).isEqualTo(garanties + 15_000 + taxe + fga);
     }
 
     @Test
@@ -64,7 +70,7 @@ class MoteurTarificationIT {
 
     @Test
     void sansBaremeNiRegleLaLigneEstNonDisponible() {
-        var r = moteur.calculer("ALLIANZ", VEHICULE, List.of("RC", "VOL"), 12);
+        var r = moteur.calculer("INCONNUE", VEHICULE, List.of("RC", "VOL"), 12);
         assertThat(r.lignes().get(0)).isEqualTo(new Ligne("RC", Statut.NON_DISPONIBLE, null));
         assertThat(r.lignes().get(1).statut()).isEqualTo(Statut.CALCULEE);
 
@@ -91,5 +97,11 @@ class MoteurTarificationIT {
         assertThat(r.frais()).extracting(MoteurTarification.Frais::montant).containsExactly(15_000L, 3_240L, 0L);
         assertThat(r.totalFrais()).isEqualTo(18_240);
         assertThat(r.total()).isEqualTo(35_640);
+    }
+
+    /** base × taux / 100, arrondi HALF_UP à l'entier, comme le moteur. */
+    private static long pourcent(long base, String taux) {
+        return new java.math.BigDecimal(taux).multiply(java.math.BigDecimal.valueOf(base))
+                .divide(java.math.BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP).longValueExact();
     }
 }

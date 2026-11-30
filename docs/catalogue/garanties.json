@@ -1,4 +1,6 @@
 // #### Garanties ####
+// Garanties accordées par compagnie. Données de démonstration : les assureurs les saisiront
+// dans le back office. Chaque compagnie accorde les 6 garanties Auto actives.
 [
 	{
 		"id":1,
@@ -42,6 +44,160 @@
 		"libelle":"libelle CA",
 		"description":"Description CA",
 		"slogan":"Slogan CA",
+		"actif":true
+	},
+	{
+		"id":5,
+		"code":"AXA-INC",
+		"brancheId":1,
+		"garantie":"INC",
+		"compagnie":"AXA",
+		"libelle":"Incendie AXA",
+		"description":"Incendie proposée par AXA (données de démonstration)",
+		"slogan":"Incendie AXA",
+		"actif":true
+	},
+	{
+		"id":6,
+		"code":"AXA-BDG",
+		"brancheId":1,
+		"garantie":"BDG",
+		"compagnie":"AXA",
+		"libelle":"Bris de glace AXA",
+		"description":"Bris de glace proposée par AXA (données de démonstration)",
+		"slogan":"Bris de glace AXA",
+		"actif":true
+	},
+	{
+		"id":7,
+		"code":"AXA-ASR",
+		"brancheId":1,
+		"garantie":"ASR",
+		"compagnie":"AXA",
+		"libelle":"Avance sur recours AXA",
+		"description":"Avance sur recours proposée par AXA (données de démonstration)",
+		"slogan":"Avance sur recours AXA",
+		"actif":true
+	},
+	{
+		"id":8,
+		"code":"AXA-PJ",
+		"brancheId":1,
+		"garantie":"PJ",
+		"compagnie":"AXA",
+		"libelle":"Défense et recours AXA",
+		"description":"Défense et recours proposée par AXA (données de démonstration)",
+		"slogan":"Défense et recours AXA",
+		"actif":true
+	},
+	{
+		"id":9,
+		"code":"NSIA-RC",
+		"brancheId":1,
+		"garantie":"RC",
+		"compagnie":"NSIA",
+		"libelle":"Responsabilité civile NSIA",
+		"description":"Responsabilité civile proposée par NSIA (données de démonstration)",
+		"slogan":"Responsabilité civile NSIA",
+		"actif":true
+	},
+	{
+		"id":10,
+		"code":"NSIA-INC",
+		"brancheId":1,
+		"garantie":"INC",
+		"compagnie":"NSIA",
+		"libelle":"Incendie NSIA",
+		"description":"Incendie proposée par NSIA (données de démonstration)",
+		"slogan":"Incendie NSIA",
+		"actif":true
+	},
+	{
+		"id":11,
+		"code":"NSIA-ASR",
+		"brancheId":1,
+		"garantie":"ASR",
+		"compagnie":"NSIA",
+		"libelle":"Avance sur recours NSIA",
+		"description":"Avance sur recours proposée par NSIA (données de démonstration)",
+		"slogan":"Avance sur recours NSIA",
+		"actif":true
+	},
+	{
+		"id":12,
+		"code":"NSIA-PJ",
+		"brancheId":1,
+		"garantie":"PJ",
+		"compagnie":"NSIA",
+		"libelle":"Défense et recours NSIA",
+		"description":"Défense et recours proposée par NSIA (données de démonstration)",
+		"slogan":"Défense et recours NSIA",
+		"actif":true
+	},
+	{
+		"id":13,
+		"code":"ALLIANZ-RC",
+		"brancheId":1,
+		"garantie":"RC",
+		"compagnie":"ALLIANZ",
+		"libelle":"Responsabilité civile Allianz",
+		"description":"Responsabilité civile proposée par Allianz (données de démonstration)",
+		"slogan":"Responsabilité civile Allianz",
+		"actif":true
+	},
+	{
+		"id":14,
+		"code":"ALLIANZ-VOL",
+		"brancheId":1,
+		"garantie":"VOL",
+		"compagnie":"ALLIANZ",
+		"libelle":"Vol Allianz",
+		"description":"Vol proposée par Allianz (données de démonstration)",
+		"slogan":"Vol Allianz",
+		"actif":true
+	},
+	{
+		"id":15,
+		"code":"ALLIANZ-INC",
+		"brancheId":1,
+		"garantie":"INC",
+		"compagnie":"ALLIANZ",
+		"libelle":"Incendie Allianz",
+		"description":"Incendie proposée par Allianz (données de démonstration)",
+		"slogan":"Incendie Allianz",
+		"actif":true
+	},
+	{
+		"id":16,
+		"code":"ALLIANZ-BDG",
+		"brancheId":1,
+		"garantie":"BDG",
+		"compagnie":"ALLIANZ",
+		"libelle":"Bris de glace Allianz",
+		"description":"Bris de glace proposée par Allianz (données de démonstration)",
+		"slogan":"Bris de glace Allianz",
+		"actif":true
+	},
+	{
+		"id":17,
+		"code":"ALLIANZ-ASR",
+		"brancheId":1,
+		"garantie":"ASR",
+		"compagnie":"ALLIANZ",
+		"libelle":"Avance sur recours Allianz",
+		"description":"Avance sur recours proposée par Allianz (données de démonstration)",
+		"slogan":"Avance sur recours Allianz",
+		"actif":true
+	},
+	{
+		"id":18,
+		"code":"ALLIANZ-PJ",
+		"brancheId":1,
+		"garantie":"PJ",
+		"compagnie":"ALLIANZ",
+		"libelle":"Défense et recours Allianz",
+		"description":"Défense et recours proposée par Allianz (données de démonstration)",
+		"slogan":"Défense et recours Allianz",
 		"actif":true
 	}
 ]

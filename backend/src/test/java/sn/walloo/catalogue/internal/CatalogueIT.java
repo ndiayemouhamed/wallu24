@@ -75,10 +75,14 @@ class CatalogueIT {
 
     @Test
     void garantiesAccordeesParCompagnie() {
-        assertThat(catalogue.garantieAccordee("AXA", "RC")).isTrue();
-        assertThat(catalogue.garantieAccordee("NSIA", "VOL")).isTrue();
-        assertThat(catalogue.garantieAccordee("NSIA", "RC")).isFalse();
-        assertThat(catalogue.garantieAccordee("ALLIANZ", "VOL")).isFalse();
+        // C10 : données de démonstration, chaque compagnie accorde les 6 garanties Auto actives.
+        for (var compagnie : List.of("AXA", "NSIA", "ALLIANZ")) {
+            for (var garantie : List.of("RC", "VOL", "INC", "BDG", "ASR", "PJ")) {
+                assertThat(catalogue.garantieAccordee(compagnie, garantie)).as(compagnie + "/" + garantie).isTrue();
+            }
+        }
+        assertThat(catalogue.garantieAccordee("AXA", "TC")).isFalse();      // garantie inactive, non accordée
+        assertThat(catalogue.garantieAccordee("INCONNUE", "RC")).isFalse();
     }
 
     @Test

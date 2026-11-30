@@ -43,5 +43,27 @@
 		"description":"Description CA",
 		"slogan":"Slogan CA",
 		"actif":true
+	},
+	{
+		"id":5,
+		"code":"ALLIANZ-CAT1",
+		"brancheId":1,
+		"categorie":"CAT1",
+		"compagnie":"ALLIANZ",
+		"libelle":"Catégorie 1 Allianz",
+		"description":"Données de démonstration",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":6,
+		"code":"ALLIANZ-CAT2",
+		"brancheId":1,
+		"categorie":"CAT2",
+		"compagnie":"ALLIANZ",
+		"libelle":"Catégorie 2 Allianz",
+		"description":"Données de démonstration",
+		"slogan":"",
+		"actif":true
 	}
 ]
