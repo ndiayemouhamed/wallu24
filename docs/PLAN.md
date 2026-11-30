@@ -63,7 +63,7 @@ Tous les droits sont vérifiés dans le module concerné, pas seulement à l'ent
 | T1 | Squelette : Maven, Spring Boot, Modulith, Flyway, Docker Compose, CI | `docker compose up` démarre ; `/actuator/health` répond ; CI verte |
 | T2 | Contrat `api/openapi.yaml` + erreurs RFC 9457 | Fichier validé ; codes d'erreur listés |
 | T3 | `common` : chargeur JSONC, horloge injectable, audit append-only | Tests unitaires |
-| T4 | IAM : seed des 9 profils, 42 rôles, 135 permissions ; test d'intégrité | Le test détecte `ANALYSE_ClIENT` avant correction |
+| T4 | IAM : seed des 9 profils, 43 rôles, 136 permissions (sources de `docs/rbac/` + corrections R2, R5 à R9) ; test d'intégrité | Le test détecte les défauts des sources (`ANALYSE_ClIENT`, rôle sans profil, permissions orphelines) et valide le seed corrigé |
 | T5 | IAM : login, JWT, refresh avec rotation, verrouillage, `GET /me` | Tests d'intégration (Testcontainers) |
 | T6 | Organisation : opérateurs et réseaux, cloisonnement par opérateur | Un compte de l'opérateur A ne voit rien de l'opérateur B |
 | T7 | Catalogue : seed depuis `docs/catalogue`, lecture | Branche absente si aucun produit actif |
