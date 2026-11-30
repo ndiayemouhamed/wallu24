@@ -1,0 +1,127 @@
+name: Déploiement
+
+# Après chaque CI verte sur main (ou à la demande) : construit les images, les publie sur
+# ghcr.io, puis met à jour le serveur de production par SSH. Tant que les secrets de
+# l'environnement « production » ne sont pas renseignés, seules les images sont publiées.
+# Mise en place : docs/deploiement.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploiement-production
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ github.event.workflow_run.head_sha || github.sha }}
+  REGISTRE: ghcr.io/ndiayemouhamed
+
+jobs:
+  images:
+    name: Images Docker (ghcr.io)
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.VERSION }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Backend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRE }}/wallu24-backend:${{ env.VERSION }},${{ env.REGISTRE }}/wallu24-backend:main
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+      - name: Back office
+        uses: docker/build-push-action@v6
+        with:
+          context: web-backoffice
+          push: true
+          tags: ${{ env.REGISTRE }}/wallu24-backoffice:${{ env.VERSION }},${{ env.REGISTRE }}/wallu24-backoffice:main
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=backoffice
+          cache-to: type=gha,scope=backoffice,mode=max
+
+  production:
+    name: Mise à jour du serveur
+    needs: images
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    env:
+      HOTE: ${{ secrets.SERVEUR_HOTE }}
+    steps:
+      - name: Serveur configuré ?
+        id: serveur
+        run: |
+          if [ -z "$HOTE" ]; then
+            echo "::notice::Secrets SERVEUR_* absents : images publiées, aucun serveur mis à jour (voir docs/deploiement.md)."
+            echo "pret=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "pret=oui" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.serveur.outputs.pret == 'oui'
+        with:
+          ref: ${{ env.VERSION }}
+      - name: Accès SSH (empreinte du serveur vérifiée)
+        if: steps.serveur.outputs.pret == 'oui'
+        env:
+          CLE: ${{ secrets.SERVEUR_CLE_SSH }}
+          EMPREINTE: ${{ secrets.SERVEUR_EMPREINTE }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$EMPREINTE" > ~/.ssh/known_hosts
+          printf 'Host prod\n  HostName %s\n  User deploiement\n  StrictHostKeyChecking yes\n' "$HOTE" > ~/.ssh/config
+      - name: Fichiers de déploiement
+        if: steps.serveur.outputs.pret == 'oui'
+        run: |
+          scp deploy/docker-compose.prod.yml prod:/opt/walloo24/docker-compose.yml
+          scp deploy/Caddyfile deploy/sauvegarder.sh prod:/opt/walloo24/
+          scp docker/postgres/init/* prod:/opt/walloo24/postgres-init/
+      - name: Mise à jour des conteneurs
+        if: steps.serveur.outputs.pret == 'oui'
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Le jeton passe par l'entrée standard : il n'apparaît dans aucune ligne de commande.
+          printf '%s' "$JETON" | ssh prod "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+          trap 'ssh prod "docker logout ghcr.io"' EXIT
+          ssh prod "set -euo pipefail
+            cd /opt/walloo24
+            sed -i '/^WALLOO_VERSION=/d' .env && echo 'WALLOO_VERSION=$VERSION' >> .env
+            docker compose pull --quiet
+            docker compose up --detach --wait --wait-timeout 300 --remove-orphans
+            docker image prune --force
+            docker compose ps"
+      - name: Vérification en HTTPS
+        if: steps.serveur.outputs.pret == 'oui'
+        run: |
+          BO=$(ssh prod "grep '^DOMAINE_BO=' /opt/walloo24/.env | cut -d= -f2")
+          API=$(ssh prod "grep '^DOMAINE_API=' /opt/walloo24/.env | cut -d= -f2")
+          for i in $(seq 1 30); do curl -fsS "https://$BO/api/actuator/health" | grep -q '"status":"UP"' && break; sleep 5; done
+          curl -fsS "https://$BO/api/actuator/health" | grep -q '"status":"UP"'
+          curl -fsS "https://$API/actuator/health" | grep -q '"status":"UP"'
+          curl -fsS "https://$BO/" | grep -q '<div id="racine">'
+          echo "Version $VERSION en ligne : https://$BO"
+      - name: Journaux en cas d'échec
+        if: failure() && steps.serveur.outputs.pret == 'oui'
+        run: ssh prod "cd /opt/walloo24 && docker compose ps && docker compose logs --tail 200"
