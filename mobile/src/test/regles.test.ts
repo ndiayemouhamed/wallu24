@@ -1,5 +1,5 @@
 import { appeler, referenceCourte } from '../api/client';
-import { bornerCv, formaterSaisie, lireMontant, REPONSES_VIDES, verifierVehicule } from '../simulation/regles';
+import { bornerCv, bornerPlaces, energie, formaterImmatriculation, formaterSaisie, libelleCarburant, lireMontant, REPONSES_VIDES, verifierVehicule } from '../simulation/regles';
 
 describe('Saisie de la simulation', () => {
   it('lit et formate les montants', () => {
@@ -15,13 +15,30 @@ describe('Saisie de la simulation', () => {
     expect(bornerCv(51)).toBe(50);
     expect(bornerCv(8)).toBe(8);
   });
-  it('demande le carburant et la valeur', () => {
-    expect(verifierVehicule(REPONSES_VIDES)).toEqual({
-      energie: 'Touchez le carburant de votre voiture',
-      valeur: 'Écrivez la valeur, par exemple 5 000 000',
+  it('borne les places et nettoie l\'immatriculation', () => {
+    expect(bornerPlaces(0)).toBe(1);
+    expect(bornerPlaces(101)).toBe(100);
+    expect(formaterImmatriculation('dk-1234 ab!')).toBe('DK-1234 AB');
+  });
+  it('traduit le carburant en énergie des barèmes', () => {
+    expect(energie({ carburant: 'DIESEL', moteurHybride: null })).toBe('DIESEL');
+    expect(energie({ carburant: 'HYBRIDE', moteurHybride: 'ESSENCE' })).toBe('HYBRIDE_ESSENCE');
+    expect(energie({ carburant: 'HYBRIDE', moteurHybride: null })).toBeNull();
+    expect(libelleCarburant({ carburant: 'HYBRIDE', moteurHybride: 'DIESEL' })).toBe('Hybride gazole');
+  });
+  it('demande année, carburant, moteur de l\'hybride et les deux valeurs', () => {
+    const maintenant = new Date('2026-11-30T12:00:00Z');
+    expect(verifierVehicule(REPONSES_VIDES, maintenant)).toEqual({
+      annee: "Écrivez l'année, par exemple 2018",
+      carburant: 'Touchez le carburant de votre voiture',
+      valeurNeuve: 'Écrivez la valeur, par exemple 8 000 000',
+      valeurDeclaree: 'Écrivez la valeur, par exemple 5 000 000',
     });
-    expect(verifierVehicule({ ...REPONSES_VIDES, energie: 'DIESEL', valeur: '6 000 000' })).toEqual({});
-    expect(verifierVehicule({ ...REPONSES_VIDES, energie: 'DIESEL', valeur: '60 000 000 000' }).valeur).toMatch(/zéros/);
+    const complet = { ...REPONSES_VIDES, annee: '2018', carburant: 'DIESEL' as const, valeurNeuve: '8 000 000', valeurDeclaree: '6 000 000' };
+    expect(verifierVehicule(complet, maintenant)).toEqual({});
+    expect(verifierVehicule({ ...complet, annee: '2028' }, maintenant).annee).toBe('Année entre 1950 et 2027');
+    expect(verifierVehicule({ ...complet, carburant: 'HYBRIDE' }, maintenant)).toEqual({ moteurHybride: 'Touchez le moteur : essence ou gazole' });
+    expect(verifierVehicule({ ...complet, valeurNeuve: '60 000 000 000' }, maintenant).valeurNeuve).toMatch(/zéros/);
   });
 });
 

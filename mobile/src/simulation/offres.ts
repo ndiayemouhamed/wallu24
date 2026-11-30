@@ -1,5 +1,5 @@
 import type { components } from '../api/schema';
-import { lireMontant, type Reponses } from './regles';
+import { energie, lireMontant, type Reponses } from './regles';
 
 export type Requete = components['schemas']['SimulationAutoRequete'];
 export type Resultat = components['schemas']['SimulationAutoResultat'];
@@ -15,23 +15,16 @@ export type CodeFormule = (typeof FORMULES)[number]['code'] | 'PERSO';
 
 export const DUREES = [1, 3, 6, 12] as const;
 
-/**
- * Le formulaire ne demande qu'une valeur : elle sert de valeur à neuf et de valeur déclarée
- * (questions-ouvertes M1). Le nombre de places est sans effet sur la prime (S6) : 5 par défaut.
- */
-export const PLACES_PAR_DEFAUT = 5;
-
 export function construireRequete(r: Reponses, garanties: readonly string[], dureeMois: number, dateDebut: string): Requete {
-  const valeur = lireMontant(r.valeur) ?? 0;
   return {
     vehicule: {
       categorie: r.categorie ?? 1,
-      energie: r.energie ?? 'ESSENCE',
+      energie: energie(r) ?? 'ESSENCE',
       puissanceFiscaleCv: r.cv,
       remorque: r.remorque,
-      nombrePlaces: PLACES_PAR_DEFAUT,
-      valeurNeuve: valeur,
-      valeurDeclaree: valeur,
+      nombrePlaces: r.places,
+      valeurNeuve: lireMontant(r.valeurNeuve) ?? 0,
+      valeurDeclaree: lireMontant(r.valeurDeclaree) ?? 0,
     },
     garanties: [...garanties],
     dureeMois,

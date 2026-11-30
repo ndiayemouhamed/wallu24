@@ -5,19 +5,30 @@ import { BRANCHES, COMPAGNIES, fauxCalcul, fauxServeur, json, rendreApp } from '
 // un fichier par écran, et le test qui navigue en dernier.
 const routes = { 'GET /branches': () => json(BRANCHES), 'GET /compagnies': () => json(COMPAGNIES), 'POST /simulations/auto': fauxCalcul };
 
-it("signale les réponses manquantes, puis passe à l'étape 2 avec les réponses gardées", async () => {
+it("signale les réponses manquantes, gère l'hybride, puis passe à l'étape 2 avec les réponses gardées", async () => {
   const { fetchFn, appels } = fauxServeur(routes);
   const r = await rendreApp(fetchFn, '/simulation/vehicule');
   await fireEvent.press(screen.getByTestId('voir-prix'));
-  expect(screen.getByText('2 réponses à corriger')).toBeTruthy();
+  expect(screen.getByText('4 réponses à corriger')).toBeTruthy();
   expect(screen.getByText('Touchez le carburant de votre voiture')).toBeTruthy();
-  expect(screen.getByText('Écrivez la valeur, par exemple 5 000 000')).toBeTruthy();
+  expect(screen.getByText("Écrivez l'année, par exemple 2018")).toBeTruthy();
 
-  await fireEvent.press(screen.getByTestId('energie-ESSENCE'));
-  expect(screen.getByText('1 réponse à corriger')).toBeTruthy();
-  await fireEvent.changeText(screen.getByTestId('valeur'), '6000000');
-  expect(screen.getByTestId('valeur').props.value).toBe('6\u202f000\u202f000');
+  await fireEvent.changeText(screen.getByTestId('immatriculation'), 'dk-1234-ab');
+  expect(screen.getByTestId('immatriculation').props.value).toBe('DK-1234-AB');
+  await fireEvent.changeText(screen.getByTestId('annee'), '2019');
+  await fireEvent.press(screen.getByTestId('places-plus'));
+  expect(screen.getByTestId('places')).toHaveTextContent('6');
+
+  await fireEvent.press(screen.getByTestId('carburant-HYBRIDE'));
+  await fireEvent.changeText(screen.getByTestId('valeur-neuve'), '9000000');
+  await fireEvent.changeText(screen.getByTestId('valeur-declaree'), '6000000');
+  expect(screen.getByTestId('valeur-declaree').props.value).toBe('6\u202f000\u202f000');
   expect(screen.queryByText(/à corriger/)).toBeNull();
+  await fireEvent.press(screen.getByTestId('voir-prix'));
+  expect(screen.getByText('1 réponse à corriger')).toBeTruthy();
+  expect(screen.getByText('Touchez le moteur : essence ou gazole')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('moteur-ESSENCE'));
+
   await fireEvent.press(screen.getByTestId('cv-plus'));
   expect(screen.getByTestId('cv')).toHaveTextContent('9');
   await fireEvent.press(screen.getByTestId('remorque-oui'));
@@ -25,6 +36,6 @@ it("signale les réponses manquantes, puis passe à l'étape 2 avec les réponse
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/formules'));
   await screen.findByTestId('prix-CONFORT');
   expect(appels.find((a) => a.chemin === '/simulations/auto')?.corps).toMatchObject({
-    vehicule: { energie: 'ESSENCE', puissanceFiscaleCv: 9, remorque: true, valeurNeuve: 6_000_000 },
+    vehicule: { energie: 'HYBRIDE_ESSENCE', puissanceFiscaleCv: 9, remorque: true, nombrePlaces: 6, valeurNeuve: 9_000_000, valeurDeclaree: 6_000_000 },
   });
 });

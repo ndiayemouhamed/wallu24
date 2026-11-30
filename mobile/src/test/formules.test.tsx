@@ -13,7 +13,7 @@ describe('Formules', () => {
     expect(screen.getByTestId('prix-SERENITE')).toHaveTextContent('60\u202f000 F');
     const simulations = () => appels.filter((a) => a.chemin === '/simulations/auto');
     expect(simulations()).toHaveLength(3);
-    expect(simulations()[0].corps).toMatchObject({ dureeMois: 12, vehicule: { valeurNeuve: 6_000_000, valeurDeclaree: 6_000_000, nombrePlaces: 5 } });
+    expect(simulations()[0].corps).toMatchObject({ dureeMois: 12, vehicule: { valeurNeuve: 8_000_000, valeurDeclaree: 6_000_000, nombrePlaces: 5 } });
 
     await fireEvent.press(screen.getByTestId('duree-3'));
     await waitFor(() => expect(screen.getByTestId('prix-ESSENTIEL')).toHaveTextContent('3\u202f000 F'));
