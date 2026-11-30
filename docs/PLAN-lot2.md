@@ -70,8 +70,8 @@ Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEV
 | L2-T10 | Mobile, d'après le Figma V1 : offre, inscription dans le parcours, panier, pièces, paiement, confirmation | Parcours de bout en bout avec le simulateur |
 | L2-T11 | Back office : contrats, commissions, paramétrage des frais, des moyens autorisés et des pièces exigées par produit | Parcours de bout en bout |
 | L2-T12 | Attestation vérifiable : QR code et page publique (P15) | La page n'affiche aucune donnée personnelle ; un code inconnu répond « attestation introuvable » |
-| L2-T14 | Codes promo : création par l'assureur, application au panier, déduction du montant reversé à l'assureur (P9) | Un code expiré ou épuisé est refusé ; un seul code par contrat ; taxes et commission inchangées |
 | L2-T13 | Conservation des pièces : suppression automatique à la fin du contrat + 5 ans (P13) | Tâche planifiée testée avec une horloge injectée |
+| L2-T14 | Codes promo : création par l'assureur, application au panier, déduction du montant reversé à l'assureur (P9) | Un code expiré ou épuisé est refusé ; un seul code par contrat ; taxes et commission inchangées |
 
 L2-T9 dépend des comptes marchands (§2) ; toutes les autres tâches avancent avec le simulateur.
 
