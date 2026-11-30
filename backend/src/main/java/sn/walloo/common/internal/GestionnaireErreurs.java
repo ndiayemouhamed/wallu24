@@ -47,7 +47,12 @@ class GestionnaireErreurs extends ResponseEntityExceptionHandler {
         if (!ex.erreurs().isEmpty()) {
             probleme.setProperty(PROPRIETE_ERREURS, ex.erreurs());
         }
-        return reponse(probleme);
+        var reponse = reponse(probleme);
+        if (ex.reessayerDans() > 0) {
+            return ResponseEntity.status(reponse.getStatusCode()).headers(reponse.getHeaders())
+                    .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.reessayerDans())).body(reponse.getBody());
+        }
+        return reponse;
     }
 
     /** Unicité violée malgré la vérification préalable (requêtes simultanées). */

@@ -1,6 +1,6 @@
 # Plan du lot 2 : souscription, paiement et commission du réseau
 
-Statut : **proposé le 30/11/2026**, à valider. Décisions métier : voir `questions-ouvertes.md`, section « Souscription et paiement » (P1 à P25). Écrans de référence : **mobile = Figma « Walloo24_Web-Mobile_app (Copy) », version V1** (simulation, offre, inscription, panier, pièces, paiement) ; **back office** = canevas « Walloo24 — Nouveau back office », rangée « Lot 2 ».
+Statut : **validé le 30/11/2026** (lot 2 avant le lot 1 bis : le catalogue reste celui de démonstration). Réalisé par tranches complètes (contrat, backend, tests), dans l'ordre du §7. Décisions métier : voir `questions-ouvertes.md`, section « Souscription et paiement » (P1 à P25). Écrans de référence : **mobile = Figma « Walloo24_Web-Mobile_app (Copy) », version V1** (simulation, offre, inscription, panier, pièces, paiement) ; **back office** = canevas « Walloo24 — Nouveau back office », rangée « Lot 2 ».
 
 ## 1. Objectif
 Depuis le résultat d'une simulation, un client (ou un vendeur pour son client) choisit une offre, la paie par Wave, Orange Money, Free Money ou Mastercard, et reçoit aussitôt un contrat actif et son attestation. Le réseau qui a vendu reçoit sa commission sur son compte de crédit. Le back office suit les contrats et les commissions.
@@ -60,13 +60,14 @@ Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEV
 ## 7. Ordre des tâches
 
 **Jalon A (30/11/2026) : parcours client de bout en bout avec les simulateurs.** Ordre retenu :
-L2-T1 (contrat, y compris l'inscription du client par SMS, absente du tableau ci-dessous), L2-T2,
+L2-T0 (inscription, livrée : PR #25 et #26), L2-T1 (contrat du reste du parcours), L2-T2,
 L2-T3, L2-T5 (pièces, sans panier multi-devis : P30), L2-T17 (code vendeur = code du réseau : P26),
 L2-T4 (simulateur), L2-T6, L2-T7, puis L2-T10 (mobile). Le reste (back office, annulation, codes
 promo, tiers payeur, QR code, promotions, vrais prestataires) suit au jalon B.
 
 | # | Tâche | Critère de sortie |
 |---|---|---|
+| L2-T0 | Inscription des clients : identité, code SMS, code secret, compte `CLIENT` (I1 à I4) | Parcours complet en test d'intégration ; 5 codes faux terminent l'inscription ; un code secret trop simple est refusé |
 | L2-T1 | Contrat OpenAPI du lot 2, codes d'erreur | Lint Redocly vert ; codes synchronisés (`CodeErreurContratTest`) |
 | L2-T2 | Frais d'opération : taux sur la prime nette par opérateur, héritage par nœud, calcul | Tests : 5 % de 79 078 = 3 954 (exemple du Figma, arrondi HALF_UP) ; surcharge d'un nœud prise en compte |
 | L2-T3 | Devis figé et unicité du véhicule | Un devis expiré est refusé ; un véhicule déjà couvert sur la période répond `VEHICULE_DEJA_ASSURE` |

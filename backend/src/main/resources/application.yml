@@ -44,8 +44,18 @@ management:
     health:
       probes:
         enabled: true
+  # Un serveur SMTP indisponible ne doit pas rendre l'application « DOWN » (envoi des codes en essai).
+  health:
+    mail:
+      enabled: false
 
 walloo:
+  # Envoi des codes d'inscription (questions-ouvertes I4, I5) : journal (défaut) ou email.
+  # En email, le code part à l'adresse du client si elle est connue, sinon à email-test.
+  # Serveur SMTP : propriétés spring.mail.* (variables SPRING_MAIL_HOST, _PORT, _USERNAME, _PASSWORD).
+  codes:
+    canal: ${WALLOO_CODES_CANAL:journal}
+    email-test: ${WALLOO_CODES_EMAIL_TEST:}
   securite:
     jwt:
       # Vide : clé aléatoire à chaque démarrage (tests, poste de dev) ; les sessions ne

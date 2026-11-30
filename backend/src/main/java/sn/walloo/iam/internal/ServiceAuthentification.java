@@ -174,6 +174,14 @@ class ServiceAuthentification {
                 comptes.profils(compte.id()), comptes.permissions(compte.id()));
     }
 
+    /** Nouvelle session pour un compte qui vient d'être créé (inscription d'un client). */
+    Jetons ouvrirSession(UUID compteId, String appareil) {
+        var compte = comptes.parId(compteId).orElseThrow(() -> new IllegalStateException("Compte introuvable : " + compteId));
+        journal.enregistrer(EvenementAudit.succes(ACTION_CONNEXION).parActeur(compte.id(), null)
+                .avecDetails(Map.of("canal", "INSCRIPTION")));
+        return emettre(compte, UUID.randomUUID(), appareil);
+    }
+
     private Jetons emettre(Compte compte, UUID famille, String appareil) {
         return emettre(compte, famille, appareil, UUID.randomUUID());
     }

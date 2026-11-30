@@ -25,7 +25,9 @@ Toute erreur est renvoyée au format RFC 9457 (`application/problem+json`) avec,
 | `GARANTIE_INCONNUE` | 422 | Garantie inconnue | Code de garantie absent du catalogue de la branche |
 | `GARANTIE_RC_OBLIGATOIRE` | 422 | Responsabilité civile obligatoire | La liste des garanties demandées ne contient pas `RC` (S5) |
 | `COMPAGNIE_INCONNUE` | 422 | Compagnie inconnue | Code de compagnie inconnu ou inactif dans le filtre `compagnies` |
-| `CODE_VERIFICATION_INVALIDE` | 422 | Code de vérification invalide | Code SMS faux, expiré (10 minutes) ou après 3 essais ; ou finalisation d'une inscription non vérifiée |
+| `CODE_SMS_INVALIDE` | 422 | Code incorrect | Code reçu par SMS faux lors d'une inscription ; le détail donne le nombre d'essais restants |
+| `INSCRIPTION_EXPIREE` | 422 | Inscription expirée | Inscription inconnue, terminée, ou dont le code a expiré (10 minutes) ou a été faux 5 fois : recommencer |
+| `INSCRIPTION_NON_VERIFIEE` | 422 | Numéro non vérifié | Choix du code secret avant d'avoir saisi le bon code reçu par SMS |
 | `OFFRE_INCOMPLETE` | 422 | Offre incomplète | La compagnie choisie n'accorde pas toutes les garanties demandées (S7) : pas de devis |
 | `DEVIS_EXPIRE` | 422 | Devis expiré | Devis de plus de 30 minutes (P6) : refaire le calcul |
 | `PIECE_MANQUANTE` | 422 | Pièce manquante | Paiement demandé alors qu'une pièce exigée n'est pas déposée (P12) ; types manquants dans `erreurs` |

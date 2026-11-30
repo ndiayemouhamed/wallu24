@@ -59,6 +59,15 @@ services:
       WALLOO_S3_CLE_ACCES: ${WALLOO_S3_CLE_ACCES:-walloo}
       WALLOO_S3_CLE_SECRETE: ${WALLOO_S3_CLE_SECRETE:?à définir dans .env (8 caractères minimum)}
       WALLOO_S3_BUCKET: ${WALLOO_S3_BUCKET:-walloo24}
+      # Codes d'inscription (questions-ouvertes I4, I5) : journal par défaut, email pendant les essais.
+      WALLOO_CODES_CANAL: ${WALLOO_CODES_CANAL:-journal}
+      WALLOO_CODES_EMAIL_TEST: ${WALLOO_CODES_EMAIL_TEST:-}
+      SPRING_MAIL_HOST: ${SMTP_HOTE:-}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_UTILISATEUR:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_MOT_DE_PASSE:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
     ports:
       - "127.0.0.1:8080:8080"
 
