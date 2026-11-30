@@ -23,7 +23,7 @@ class ModularityTest {
     void lesModulesAttendusSontDetectes() {
         var noms = modules.stream().map(m -> m.getIdentifier().toString()).sorted().toList();
         org.assertj.core.api.Assertions.assertThat(noms)
-                .containsExactly("catalogue", "common", "iam", "organisation", "pricing", "simulation", "souscription");
+                .containsExactly("catalogue", "common", "iam", "organisation", "paiement", "pricing", "simulation", "souscription");
     }
 
     @Test

@@ -61,8 +61,8 @@ Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEV
 
 **Jalon A (30/11/2026) : parcours client de bout en bout avec les simulateurs.** Ordre retenu :
 L2-T0 (inscription, livrée : PR #25 et #26), L2-T1 (contrat du reste du parcours), L2-T2,
-L2-T3, L2-T5 (pièces, sans panier multi-devis : P30), L2-T17 (code vendeur = code du réseau : P26),
-L2-T4 (simulateur), L2-T6, L2-T7, puis L2-T10 (mobile). Le reste (back office, annulation, codes
+L2-T3, L2-T5 (pièces, sans panier multi-devis : P30), L2-T4 (simulateur), L2-T6, puis L2-T10 (mobile).
+L2-T7 et L2-T17 passent au lot 3 : pas de code vendeur ni de commission réseau dans ce lot (P26). Le reste (back office, annulation, codes
 promo, tiers payeur, QR code, promotions, vrais prestataires) suit au jalon B.
 
 | # | Tâche | Critère de sortie |
@@ -74,7 +74,7 @@ promo, tiers payeur, QR code, promotions, vrais prestataires) suit au jalon B.
 | L2-T4 | Module paiement : interface `PrestatairePaiement`, simulateur, notifications signées, idempotence, expiration | Une notification rejouée ne crée ni second contrat ni seconde commission |
 | L2-T5 | Devis enregistrés, panier, pièces justificatives | Un panier sans pièce répond `PIECE_MANQUANTE` ; un fichier trop lourd ou d'un autre format est refusé |
 | L2-T6 | Activation du contrat, attestation PDF (stockage S3 existant), SMS | Contrat actif et attestation téléchargeable dès la confirmation |
-| L2-T7 | Compte de crédit du réseau et commission : crédit à la confirmation, reprise à l'annulation, synthèse mensuelle | Totaux du relevé = somme des contrats de la période |
+| L2-T7 | **Lot 3 (P26).** Compte de crédit du réseau et commission : crédit à la confirmation, reprise à l'annulation, synthèse mensuelle | Totaux du relevé = somme des contrats de la période |
 | L2-T8 | Annulation et remboursement | Commission reprise, paiement `REMBOURSE`, contrat `ANNULE` |
 | L2-T9 | Adaptateurs Wave, Orange Money, Free Money, Mastercard (derrière un drapeau, par prestataire) | Paiement réel de bout en bout dans l'environnement de test de chaque prestataire |
 | L2-T10 | Mobile, d'après le Figma V1 : offre, inscription dans le parcours, panier, pièces, paiement, confirmation | Parcours de bout en bout avec le simulateur |
@@ -84,7 +84,7 @@ promo, tiers payeur, QR code, promotions, vrais prestataires) suit au jalon B.
 | L2-T14 | Codes promo : création par l'assureur, application au panier, déduction du montant reversé à l'assureur (P9) | Un code expiré ou épuisé est refusé ; un seul code par contrat ; taxes et commission inchangées |
 | L2-T15 | Tiers payeur : lien de paiement envoyé par SMS à un proche (P17) | Le lien expire avec le devis ; le contrat reste au nom du client |
 | L2-T16 | Mes simulations : devis enregistrés 15 jours, prix recalculé après 30 minutes (P18) | Un devis de 16 jours n'apparaît plus ; un devis ancien affiche le nouveau prix avant paiement |
-| L2-T17 | Code vendeur : saisie ou QR avant paiement, rattachement au réseau, commission (P22) | Sans code, aucune commission ; un code inconnu est refusé |
+| L2-T17 | **Lot 3 (P26).** Code vendeur : saisie ou QR avant paiement, rattachement au réseau, commission (P22) | Sans code, aucune commission ; un code inconnu est refusé |
 | L2-T18 | Promotions de l'accueil gérées dans le back office (P25) | Une promotion expirée disparaît de l'accueil |
 
 L2-T9 dépend des comptes marchands (§2) ; toutes les autres tâches avancent avec le simulateur.
