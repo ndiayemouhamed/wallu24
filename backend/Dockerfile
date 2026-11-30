@@ -5,6 +5,8 @@ WORKDIR /src/backend
 COPY backend/pom.xml .
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp dependency:go-offline
 COPY docs/rbac /src/docs/rbac
+COPY docs/catalogue /src/docs/catalogue
+COPY docs/tarification /src/docs/tarification
 COPY backend/src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -DskipTests package \
  && cp target/walloo24-backend-*.jar /app.jar
