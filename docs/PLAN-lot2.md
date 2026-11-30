@@ -49,9 +49,11 @@ Tous les montants sont des entiers en FCFA, arrondis `HALF_UP` (règle T6 du lot
 | GET | `/comptes-credit/{id}/mouvements` | Relevé |
 | GET | `/attestations/{code}` | Page publique du QR code : valide ou non, immatriculation, assureur, dates (P15) |
 | GET/PUT | `/produits/{id}/pieces-requises` | Pièces exigées par produit (P12) |
+| PUT | `/paniers/courant/code-promo` | Applique un code promo (un seul par contrat, P9) |
+| GET/POST | `/produits/{id}/codes-promo` | Codes promo d'un produit, créés par l'assureur (P9) |
 | GET/PUT | `/operateurs/{id}/frais-operation` | Taux de frais d'opération |
 
-Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEVIS_EXPIRE`, `VEHICULE_DEJA_ASSURE`, `MOYEN_PAIEMENT_NON_AUTORISE`, `PIECE_MANQUANTE`, `FICHIER_NON_ACCEPTE`, `PAIEMENT_DEJA_CONFIRME`, `OFFRE_INCOMPLETE`.
+Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEVIS_EXPIRE`, `VEHICULE_DEJA_ASSURE`, `MOYEN_PAIEMENT_NON_AUTORISE`, `PIECE_MANQUANTE`, `FICHIER_NON_ACCEPTE`, `CODE_PROMO_INVALIDE`, `PAIEMENT_DEJA_CONFIRME`, `OFFRE_INCOMPLETE`.
 
 ## 7. Ordre des tâches
 | # | Tâche | Critère de sortie |
@@ -68,6 +70,7 @@ Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEV
 | L2-T10 | Mobile, d'après le Figma V1 : offre, inscription dans le parcours, panier, pièces, paiement, confirmation | Parcours de bout en bout avec le simulateur |
 | L2-T11 | Back office : contrats, commissions, paramétrage des frais, des moyens autorisés et des pièces exigées par produit | Parcours de bout en bout |
 | L2-T12 | Attestation vérifiable : QR code et page publique (P15) | La page n'affiche aucune donnée personnelle ; un code inconnu répond « attestation introuvable » |
+| L2-T14 | Codes promo : création par l'assureur, application au panier, déduction du montant reversé à l'assureur (P9) | Un code expiré ou épuisé est refusé ; un seul code par contrat ; taxes et commission inchangées |
 | L2-T13 | Conservation des pièces : suppression automatique à la fin du contrat + 5 ans (P13) | Tâche planifiée testée avec une horloge injectée |
 
 L2-T9 dépend des comptes marchands (§2) ; toutes les autres tâches avancent avec le simulateur.
@@ -84,4 +87,4 @@ L2-T9 dépend des comptes marchands (§2) ; toutes les autres tâches avancent a
 - **Prestataires** : délais d'ouverture des comptes et différences d'API ; d'où l'interface unique et le simulateur.
 
 ## 10. Hors périmètre du lot 2
-Renouvellement, avenants et résiliation à l'initiative du client, sinistres, contrats multi-véhicules, codes promo (P9), lecture à voix haute (P14), connexion Google / Apple / LinkedIn (P16), annulation par le client dans l'application (P8), paiement par compte de crédit vendeur, dépôt et retrait sur un compte de crédit, rapprochement comptable automatique avec les relevés des prestataires, facturation des compagnies.
+Renouvellement, avenants et résiliation à l'initiative du client, sinistres, contrats multi-véhicules, lecture à voix haute (P14), connexion Google / Apple / LinkedIn (P16), annulation par le client dans l'application (P8), paiement par compte de crédit vendeur, dépôt et retrait sur un compte de crédit, rapprochement comptable automatique avec les relevés des prestataires, facturation des compagnies.

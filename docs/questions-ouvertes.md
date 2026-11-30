@@ -111,7 +111,7 @@ Voir `PLAN-lot2.md`.
 | P14 | Lecture à voix haute (bouton « Écouter ») pour les clients qui lisent peu. | **Plus tard**, hors lot 2. Les écrans restent conçus avec pictogrammes, gros chiffres et peu de texte. | Proposition V3 | décidé (30/11/2026) |
 | P15 | QR code sur l'attestation. | **Lot 2.** Le QR code renvoie vers une page publique qui affiche seulement : attestation valide ou non, immatriculation, assureur, dates. Aucune donnée personnelle de l'assuré. | Proposition V3 | décidé (30/11/2026) |
 | P16 | Connexion par Google, Apple ou LinkedIn (Figma V1). | **Non.** Connexion par téléphone et code secret de 6 chiffres uniquement (A1, confirmé le 30/11/2026, au lieu du mot de passe + code à 4 chiffres du Figma). | Figma V1 | décidé (30/11/2026) |
-| P9 | Code promo (spec : remise promotionnelle et exceptionnelle). | **Hors lot 2** : le champ n'est pas affiché tant que les règles de remise (qui la finance, cumul, plafond) ne sont pas définies. | Spec, récapitulatif | à confirmer |
+| P9 | Code promo (spec : remise promotionnelle et exceptionnelle). | **Lot 2. Financé par l'assureur**, qui crée ses codes sur son produit dans le back office (ou l'opérateur pour son compte, C11) : remise en % ou en montant, période de validité, nombre d'utilisations. **Un seul code par contrat.** La remise s'applique au **total à payer** : taxes, FGA et frais d'opération ne changent pas, et la commission du réseau non plus ; le montant reversé à l'assureur est diminué de la remise. Code inconnu, expiré ou épuisé : `422 CODE_PROMO_INVALIDE`. | Spec, récapitulatif | décidé (30/11/2026) |
 
 ## Hors périmètre de ce lot (rappel)
 
