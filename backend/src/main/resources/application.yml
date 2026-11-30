@@ -61,5 +61,15 @@ walloo:
       login: ${WALLOO_ADMIN_LOGIN:}
       mot-de-passe: ${WALLOO_ADMIN_MOT_DE_PASSE:}
 
+  # Stockage d'objets (logos, O7) : memoire (défaut : dev, tests) ou s3 (docker-compose, production).
+  stockage:
+    type: ${WALLOO_STOCKAGE_TYPE:memoire}
+    s3:
+      endpoint: ${WALLOO_S3_ENDPOINT:http://localhost:9000}
+      region: ${WALLOO_S3_REGION:us-east-1}
+      cle-acces: ${WALLOO_S3_CLE_ACCES:}
+      cle-secrete: ${WALLOO_S3_CLE_SECRETE:}
+      bucket: ${WALLOO_S3_BUCKET:walloo24}
+
   # Fuseau de référence pour les règles métier datées (ex. date de début ≥ aujourd'hui).
   fuseau-horaire: Africa/Dakar

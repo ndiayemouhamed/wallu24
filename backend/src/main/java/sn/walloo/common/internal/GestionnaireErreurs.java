@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -47,6 +48,14 @@ class GestionnaireErreurs extends ResponseEntityExceptionHandler {
             probleme.setProperty(PROPRIETE_ERREURS, ex.erreurs());
         }
         return reponse(probleme);
+    }
+
+    /** Unicité violée malgré la vérification préalable (requêtes simultanées). */
+    @ExceptionHandler(DuplicateKeyException.class)
+    ResponseEntity<ProblemDetail> doublon(DuplicateKeyException ex, HttpServletRequest requete) {
+        LOG.warn("Unicité violée sur {} {} : {}", requete.getMethod(), requete.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        return reponse(probleme(CodeErreur.VALEUR_DEJA_UTILISEE,
+                "Une valeur unique est déjà utilisée. Rechargez les données et réessayez.", requete.getRequestURI()));
     }
 
     @ExceptionHandler(Exception.class)
