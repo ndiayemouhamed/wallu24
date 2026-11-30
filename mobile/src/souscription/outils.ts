@@ -96,13 +96,16 @@ export function echeance(c: Contrat, aujourdhui: string): string {
   return reste <= 30 ? `Finit dans ${reste} jour${reste > 1 ? 's' : ''}` : 'En cours';
 }
 
-/** Envoie une photo ou un PDF (corps brut) ; renvoie la panne, ou null. */
-export async function envoyerPiece(api: Api, devisId: string, type: TypePiece, uri: string, typeMime: string | undefined): Promise<Panne | null> {
+/**
+ * Envoie une photo ou un PDF (corps brut) ; renvoie la panne, ou null. Sur le web, le fichier
+ * choisi est envoyé tel quel (la politique de sécurité de la page interdit de relire une URL blob:).
+ */
+export async function envoyerPiece(api: Api, devisId: string, type: TypePiece, source: Blob | string, typeMime: string | undefined): Promise<Panne | null> {
   let corps: Blob;
   try {
-    corps = await (await fetch(uri)).blob();
+    corps = typeof source === 'string' ? await (await fetch(source)).blob() : source;
   } catch {
-    return { type: 'serveur', reference: referenceCourte(null) };
+    return { type: 'saisie', probleme: { type: 'about:blank', title: 'Photo illisible', status: 400, code: 'REQUETE_INVALIDE', detail: "La photo n'a pas pu être lue. Reprenez-la." } };
   }
   try {
     const rep = await api.session.fetch(new Request(`${api.session.baseUrl}/souscriptions/devis/${devisId}/pieces/${type}`, {

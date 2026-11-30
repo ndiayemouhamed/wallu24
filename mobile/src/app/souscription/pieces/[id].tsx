@@ -42,7 +42,7 @@ export default function Pieces() {
     if (choix.canceled || !choix.assets?.[0]) return;
     const photo = choix.assets[0];
     setEnCours(type);
-    const p = await envoyerPiece(api, id, type, photo.uri, photo.mimeType ?? undefined);
+    const p = await envoyerPiece(api, id, type, photo.file ?? photo.uri, photo.mimeType ?? undefined);
     setEnCours(null);
     if (!p) {
       setDeposees((d) => [...(d ?? []).filter((t) => t !== type), type]);
