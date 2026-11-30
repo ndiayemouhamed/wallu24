@@ -50,6 +50,9 @@ management:
       enabled: false
 
 walloo:
+  # Frais d'opération par défaut de la plateforme (P27), en % de la prime nette.
+  frais-operation:
+    taux-defaut: 5.00
   # Envoi des codes d'inscription (questions-ouvertes I4, I5) : journal (défaut) ou email.
   # En email, le code part à l'adresse du client si elle est connue, sinon à email-test.
   # Serveur SMTP : propriétés spring.mail.* (variables SPRING_MAIL_HOST, _PORT, _USERNAME, _PASSWORD).

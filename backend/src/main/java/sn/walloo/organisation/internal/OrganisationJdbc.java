@@ -258,4 +258,18 @@ class OrganisationJdbc {
     static OffsetDateTime utc(Instant instant) {
         return instant == null ? null : instant.atOffset(ZoneOffset.UTC);
     }
+
+    // ---------- Frais d'opération (lot 2) ----------
+
+    /** Taux fixé par l'opérateur, ou vide s'il suit le taux par défaut (ou si l'opérateur n'existe pas). */
+    java.util.Optional<java.math.BigDecimal> tauxFraisOperation(UUID operateur) {
+        return jdbc.sql("SELECT taux_frais_operation FROM organisation.operateur WHERE id = :id")
+                .param("id", operateur).query((rs, n) -> java.util.Optional.ofNullable(rs.getBigDecimal(1))).optional()
+                .flatMap(taux -> taux);
+    }
+
+    void fixerTauxFraisOperation(UUID operateur, java.math.BigDecimal taux) {
+        jdbc.sql("UPDATE organisation.operateur SET taux_frais_operation = :t WHERE id = :id")
+                .param("t", taux).param("id", operateur).update();
+    }
 }

@@ -103,6 +103,14 @@ class ServiceOrganisation {
         return operateur(jdbc.operateur(id).orElseThrow());
     }
 
+    /** L'opérateur doit être visible et modifiable par le compte (frais d'opération) ; renvoie l'utilisateur. */
+    Utilisateur exigerModificationOperateur(UUID id) {
+        var u = utilisateurs.exiger();
+        operateurVisible(u, id);
+        exigerDroit(u, id, PERMISSION_OPERATEURS, "Votre compte ne peut pas modifier cet opérateur.");
+        return u;
+    }
+
     /** Pour les logos : l'opérateur doit être visible et, en écriture, modifiable par le compte. */
     @Transactional(readOnly = true)
     LigneOperateur operateurPourLogo(UUID id, boolean ecriture) {
