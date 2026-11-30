@@ -7,10 +7,44 @@ Plateforme de distribution d'assurance. Lot 1 : squelette, IAM, organisation, ca
 Prérequis : Docker avec Compose v2. Pour développer le backend hors Docker : Java 21 et Maven 3.9.
 
 ```bash
-cp .env.example .env          # puis changer les deux mots de passe
+cp .env.example .env          # puis remplacer toutes les valeurs « change-moi »
 docker compose up --build
 curl http://localhost:8080/actuator/health   # {"status":"UP",...}
 ```
+
+Variables de `.env` :
+
+| Variable | Rôle |
+|---|---|
+| `WALLOO_DB_OWNER_PASSWORD`, `WALLOO_DB_APP_PASSWORD` | Mots de passe des deux rôles PostgreSQL |
+| `WALLOO_JWT_SECRET` | Clé de signature des jetons, 32 caractères minimum (`openssl rand -base64 48`) |
+| `WALLOO_ADMIN_LOGIN`, `WALLOO_ADMIN_MOT_DE_PASSE` | Premier compte `ADMIN_PLATEFORME`, créé au démarrage s'il n'existe pas (mot de passe : 12 caractères minimum) |
+| `WALLOO_S3_CLE_ACCES`, `WALLOO_S3_CLE_SECRETE` | Stockage S3 local des logos (image `cgr.dev/chainguard/minio`) |
+
+Au démarrage, l'application charge les référentiels de `docs/` (droits, catalogue, barèmes RC, règles des garanties) après les avoir contrôlés ; une incohérence empêche le démarrage.
+
+### Essayer l'API
+
+```bash
+API=http://localhost:8080
+
+# Catalogue et simulation : publics
+curl $API/branches
+curl $API/branches/1/garanties
+curl -X POST $API/simulations/auto -H 'Content-Type: application/json' -d '{
+  "vehicule": {"categorie": 1, "energie": "ESSENCE", "puissanceFiscaleCv": 8, "remorque": false,
+               "nombrePlaces": 5, "valeurNeuve": 9000000, "valeurDeclaree": 6000000},
+  "garanties": ["RC", "VOL", "BDG"], "dureeMois": 12, "dateDebut": "'$(date +%F)'"}'
+
+# Connexion de l'administrateur initial, puis routes protégées
+JETON=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \
+  -d '{"type":"LOGIN_MOT_DE_PASSE","login":"<WALLOO_ADMIN_LOGIN>","motDePasse":"<WALLOO_ADMIN_MOT_DE_PASSE>"}' \
+  | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+curl $API/me -H "Authorization: Bearer $JETON"
+curl $API/operateurs -H "Authorization: Bearer $JETON"
+```
+
+Le contrat complet (requêtes, réponses, erreurs) est dans [`api/openapi.yaml`](api/openapi.yaml).
 
 Build et tests du backend (les tests `*IT` lancent un PostgreSQL avec Testcontainers, donc Docker doit tourner) :
 
@@ -26,11 +60,11 @@ mvn verify
 | `backend/` | Spring Boot 4.1, Java 21. Un package par module sous `sn.walloo` : `common`, `iam`, `organisation`, `catalogue`, `pricing`, `simulation` |
 | `backend/src/main/resources/db/migration/` | Migrations Flyway, numérotées globalement : `V<n>__<module>_<objet>.sql` |
 | `docker/postgres/init/` | Création du rôle applicatif au premier démarrage du volume |
-| `docker-compose.yml` | PostgreSQL 16 et backend. Le back office web arrivera en T11 |
+| `docker-compose.yml` | PostgreSQL 16, stockage S3 (logos) et backend. Le back office web arrivera en T11 |
 | `api/openapi.yaml` | Contrat de l'API, écrit avant le code (OpenAPI 3.1) |
 | `api/codes-erreur.md` | Codes d'erreur stables et leur statut HTTP |
 | `.github/workflows/ci.yml` | Build Maven complet, lint du contrat, puis `docker compose up` et contrôle de `/actuator/health` |
-| `docs/` | Documents de référence (non modifiés), plan, ADR, questions ouvertes |
+| `docs/` | Documents de référence, plan, ADR, questions ouvertes. Les sources ne sont corrigées que sur décision du métier (C1, C4, C5) ; les autres défauts sont corrigés à la lecture et notés dans `questions-ouvertes.md` |
 
 ### Règles de modules
 
@@ -55,6 +89,8 @@ La migration V1 refuse de s'exécuter si le rôle applicatif n'existe pas.
 | Heure, date du jour, lendemain | `Horloge` (fuseau `Africa/Dakar`) | `Instant.now()`, `LocalDate.now()` |
 | Lire un fichier de `docs/` | `ChargeurJsonc` (`lire`, `lireSections`) | un parseur JSON direct : les fichiers ont des commentaires |
 | Tracer une action | `JournalAudit.enregistrer(EvenementAudit.succes("MODULE.ACTION")...)` | une table d'audit propre au module |
+| Stocker un fichier (logo…) | `StockageObjets` (mémoire en dev et tests, S3 en docker-compose) | le disque local |
+| Connaître le compte de la requête | `iam.api.UtilisateurCourant.exiger()` (profils et permissions relus en base) | lire le JWT soi-même |
 
 Le journal d'audit est en ajout seul : aucune API de modification, droits retirés au rôle applicatif, triggers qui refusent `UPDATE`, `DELETE` et `TRUNCATE` à tout le monde.
 
@@ -64,10 +100,16 @@ Toute erreur est un Problem Details (RFC 9457) avec un `code` stable : voir [`ap
 
 ## État des tâches
 
-| Tâche | État | Vérifié dans cette session | Reste à vérifier (Maven Central, Docker ou CI nécessaires) |
-|---|---|---|---|
-| T1 Squelette | écrit | Migration V1 et script d'init rejoués sur PostgreSQL 16 : le rôle applicatif fait du DML sur une table créée après coup, ne peut pas créer de table, et l'absence du rôle bloque la migration. YAML et `pom.xml` bien formés ; `package-info` compilés | `mvn verify` (`ModularityTest`, `DemarrageIT`), `docker compose up`, CI verte |
-| T2 Contrat et erreurs | écrit | Contrat : références, paramètres de chemin, `operationId` uniques, 401 sur toute route protégée, schémas JSON Schema 2020-12 valides, 18 exemples (valides et invalides) jugés comme attendu. `CodeErreur` compilée ; cohérence des 20 codes entre Java, `openapi.yaml` et `codes-erreur.md` | Lint Redocly (CI), `CodeErreurContratTest`, `GestionnaireErreursTest` |
-| T3 Socle `common` | écrit | Migration V2 rejouée sur PostgreSQL 16 : le rôle applicatif insère et lit, `UPDATE`, `DELETE` et `TRUNCATE` lui sont refusés ; le propriétaire est bloqué par les triggers ; 4 contraintes vérifiées. `Jsonc`, `Horloge`, `EvenementAudit` compilés et exercés (32 contrôles), y compris sur les 13 fichiers de `docs/` : 11 lisibles, et le défaut connu (`"actif"` sans valeur) signalé aux lignes attendues | `JsoncTest`, `ChargeurJsoncTest`, `DonneesDeReferenceTest`, `HorlogeTest`, `EvenementAuditTest`, `JournalAuditIT` (Jackson 3 et Testcontainers requis) |
+| Tâche | Contenu | État |
+|---|---|---|
+| T1 à T3 | Squelette, contrat et erreurs, socle `common` | fusionné (PR #1) |
+| T4 | Référentiel des droits : 9 profils, 44 rôles, 136 permissions | fusionné (PR #2) |
+| T5 | Authentification : login PIN ou mot de passe, JWT, refresh avec rotation, `/me` | fusionné (PR #3) |
+| T6 | Opérateurs et réseaux, cloisonnement, logos | fusionné (PR #4) |
+| T7 | Catalogue chargé depuis `docs/catalogue`, lecture publique | PR #5 |
+| T8 | Barèmes RC NSIA et AXA, moteur RC | PR #6 |
+| T9 | Garanties hors RC, prorata, frais par compagnie | PR #7 |
+| T10 | `POST /simulations/auto`, limiteur de débit | PR #8 |
+| T11 à T13 | Back office, mobile, données de démonstration | à faire |
 
-L'environnement où ce code a été écrit n'avait accès ni à Maven Central, ni à npm, ni à Docker (voir `docs/PLAN.md` §2). Le premier `mvn verify` se fera en CI ou sur une machine connectée.
+Chaque PR passe le CI complet : build et tests Maven (unitaires et d'intégration avec Testcontainers), lint du contrat, démarrage `docker compose`.

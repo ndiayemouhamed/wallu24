@@ -40,7 +40,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: cp .env.example .env
+      - name: .env de CI (administrateur initial pour les essais)
+        run: |
+          cp .env.example .env
+          echo "WALLOO_ADMIN_LOGIN=ci.admin" >> .env
+          echo "WALLOO_ADMIN_MOT_DE_PASSE=Mot-de-passe-CI-42" >> .env
       - run: docker compose config --quiet
       - run: docker compose up --build --detach --wait --wait-timeout 300
       - name: /actuator/health répond UP
@@ -51,5 +55,34 @@ jobs:
           done
           docker compose logs backend
           exit 1
+      - name: Catalogue et simulation publics (exemple du README)
+        run: |
+          curl -fsS http://127.0.0.1:8080/branches | grep -q '"type":"AUTO"'
+          curl -fsS -X POST http://127.0.0.1:8080/simulations/auto -H 'Content-Type: application/json' -d '{
+            "vehicule": {"categorie": 1, "energie": "ESSENCE", "puissanceFiscaleCv": 8, "remorque": false,
+                         "nombrePlaces": 5, "valeurNeuve": 9000000, "valeurDeclaree": 6000000},
+            "garanties": ["RC", "VOL", "BDG"], "dureeMois": 12, "dateDebut": "'"$(TZ=Africa/Dakar date +%F)"'"}' \
+            | tee /tmp/simulation.json | grep -q '"devise":"XOF"'
+          cat /tmp/simulation.json
+      - name: Connexion, opérateur et logo dans le stockage S3
+        run: |
+          API=http://127.0.0.1:8080
+          JETON=$(curl -fsS -X POST $API/auth/login -H 'Content-Type: application/json' \
+            -d '{"type":"LOGIN_MOT_DE_PASSE","login":"ci.admin","motDePasse":"Mot-de-passe-CI-42"}' \
+            | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+          curl -fsS $API/me -H "Authorization: Bearer $JETON" | grep -q '"ADMIN_PLATEFORME"'
+          ID=$(curl -fsS -X POST $API/operateurs -H "Authorization: Bearer $JETON" -H 'Content-Type: application/json' -d '{
+            "nom": "Operateur CI", "adresse": "Rue 1", "ville": "Dakar", "pays": "SN", "telephone": "+221338000000",
+            "email": "ci@exemple.sn", "contactNom": "Diop", "contactPrenom": "Awa", "contactTelephone": "+221770000000",
+            "contactEmail": "awa@exemple.sn", "ninea": "CI-1", "registreCommerce": "RC-CI-1"}' \
+            | sed -E 's/.*"id":"([^"]+)".*/\1/')
+          printf '\x89PNG\r\n\x1a\n0000' > logo.png
+          curl -fsS -X PUT $API/operateurs/$ID/logo -H "Authorization: Bearer $JETON" -H 'Content-Type: image/png' \
+            --data-binary @logo.png
+          curl -fsS $API/operateurs/$ID/logo -H "Authorization: Bearer $JETON" -o relu.png
+          cmp logo.png relu.png
+      - name: Journaux du backend en cas d'échec
+        if: failure()
+        run: docker compose logs backend
       - if: always()
         run: docker compose down --volumes
