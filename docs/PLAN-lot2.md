@@ -69,7 +69,7 @@ promo, tiers payeur, QR code, promotions, vrais prestataires) suit au jalon B.
 |---|---|---|
 | L2-T0 | Inscription des clients : identité, code SMS, code secret, compte `CLIENT` (I1 à I4) | Parcours complet en test d'intégration ; 5 codes faux terminent l'inscription ; un code secret trop simple est refusé |
 | L2-T1 | Contrat OpenAPI du lot 2, codes d'erreur | Lint Redocly vert ; codes synchronisés (`CodeErreurContratTest`) |
-| L2-T2 | Frais d'opération : taux sur la prime nette par opérateur, héritage par nœud, calcul | Tests : 5 % de 79 078 = 3 954 (exemple du Figma, arrondi HALF_UP) ; surcharge d'un nœud prise en compte |
+| L2-T2 | Frais d'opération : taux sur la prime nette par opérateur (défaut plateforme 5 %, P27), calcul ; la surcharge par réseau viendra avec le paramétrage du back office (L2-T11) | Tests : 5 % de 79 078 = 3 954 (exemple du Figma, arrondi HALF_UP) ; surcharge d'un nœud prise en compte |
 | L2-T3 | Devis figé et unicité du véhicule | Un devis expiré est refusé ; un véhicule déjà couvert sur la période répond `VEHICULE_DEJA_ASSURE` |
 | L2-T4 | Module paiement : interface `PrestatairePaiement`, simulateur, notifications signées, idempotence, expiration | Une notification rejouée ne crée ni second contrat ni seconde commission |
 | L2-T5 | Devis enregistrés, panier, pièces justificatives | Un panier sans pièce répond `PIECE_MANQUANTE` ; un fichier trop lourd ou d'un autre format est refusé |

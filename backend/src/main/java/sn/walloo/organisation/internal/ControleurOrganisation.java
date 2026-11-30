@@ -30,16 +30,18 @@ import sn.walloo.organisation.internal.MessagesOrganisation.ReseauSaisie;
 import sn.walloo.organisation.internal.MessagesOrganisation.Statut;
 import sn.walloo.organisation.internal.OrganisationJdbc.Table;
 
-/** {@code /operateurs}, {@code /reseaux} et leurs logos (api/openapi.yaml, tag Organisation). */
+/** {@code /operateurs}, {@code /reseaux}, leurs logos et les frais d'opération (api/openapi.yaml, tag Organisation). */
 @RestController
 class ControleurOrganisation {
 
     private final ServiceOrganisation service;
     private final ServiceLogos logos;
+    private final ServiceFraisOperation fraisOperation;
 
-    ControleurOrganisation(ServiceOrganisation service, ServiceLogos logos) {
+    ControleurOrganisation(ServiceOrganisation service, ServiceLogos logos, ServiceFraisOperation fraisOperation) {
         this.service = service;
         this.logos = logos;
+        this.fraisOperation = fraisOperation;
     }
 
     // ---------- Opérateurs ----------
@@ -88,6 +90,19 @@ class ControleurOrganisation {
     }
 
     // ---------- Réseaux ----------
+
+    // ---------- Frais d'opération (lot 2) ----------
+
+    @GetMapping("/operateurs/{id}/frais-operation")
+    MessagesOrganisation.TauxFraisOperation lireFraisOperation(@PathVariable UUID id) {
+        return new MessagesOrganisation.TauxFraisOperation(fraisOperation.lire(id));
+    }
+
+    @PutMapping("/operateurs/{id}/frais-operation")
+    MessagesOrganisation.TauxFraisOperation modifierFraisOperation(
+            @PathVariable UUID id, @Validated @RequestBody MessagesOrganisation.TauxFraisOperation saisie) {
+        return new MessagesOrganisation.TauxFraisOperation(fraisOperation.modifier(id, saisie.taux()));
+    }
 
     @GetMapping("/reseaux")
     Page<Reseau> listerReseaux(@RequestParam(required = false) Integer page,

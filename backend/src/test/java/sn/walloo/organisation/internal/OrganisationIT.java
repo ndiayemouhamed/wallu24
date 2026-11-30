@@ -64,6 +64,36 @@ class OrganisationIT {
         vendeurA = connecter(compte(operateurA, "VENDEUR"), MOT_DE_PASSE);
     }
 
+    // ---------- Frais d'opération (L2-T2) ----------
+
+    @Autowired sn.walloo.organisation.api.FraisOperation fraisOperation;
+
+    @Test
+    void fraisOperationParDefautPuisFixesParLOperateur() throws Exception {
+        var chemin = "/operateurs/" + operateurA + "/frais-operation";
+        assertThat(lire(envoyer("GET", chemin, adminA, null)).get("taux").decimalValue()).isEqualByComparingTo("5.00");
+        assertThat(fraisOperation.tauxPour(null)).isEqualByComparingTo("5.00");
+
+        var fixe = envoyer("PUT", chemin, adminA, Map.of("taux", 4.5));
+        assertThat(fixe.statusCode()).isEqualTo(200);
+        assertThat(lire(fixe).get("taux").decimalValue()).isEqualByComparingTo("4.50");
+        assertThat(lire(envoyer("GET", chemin, plateforme, null)).get("taux").decimalValue()).isEqualByComparingTo("4.50");
+        assertThat(fraisOperation.tauxPour(operateurA)).isEqualByComparingTo("4.50");
+        assertThat(fraisOperation.tauxPour(operateurB)).isEqualByComparingTo("5.00");
+    }
+
+    @Test
+    void fraisOperationCloisonnesEtControles() throws Exception {
+        var cheminA = "/operateurs/" + operateurA + "/frais-operation";
+        assertThat(envoyer("GET", cheminA, adminB, null).statusCode()).isEqualTo(404);
+        assertThat(envoyer("PUT", cheminA, adminB, Map.of("taux", 1)).statusCode()).isEqualTo(404);
+        assertThat(envoyer("PUT", cheminA, vendeurA, Map.of("taux", 1)).statusCode()).isEqualTo(403);
+        var horsLimites = envoyer("PUT", cheminA, plateforme, Map.of("taux", 100.5));
+        assertThat(horsLimites.statusCode()).isEqualTo(400);
+        assertThat(lire(horsLimites).get("erreurs").get(0).get("champ").asString()).isEqualTo("taux");
+        assertThat(envoyer("PUT", cheminA, plateforme, Map.of("taux", 3.333)).statusCode()).isEqualTo(400);
+    }
+
     // ---------- Opérateurs ----------
 
     @Test

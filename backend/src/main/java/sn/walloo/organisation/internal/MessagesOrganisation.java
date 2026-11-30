@@ -87,4 +87,10 @@ final class MessagesOrganisation {
             return new Page<>(page, taille, 0, 0, List.of());
         }
     }
+
+    /** {@code FraisOperation} : pourcentage de la prime nette (P1), 2 décimales au plus. */
+    record TauxFraisOperation(
+            @jakarta.validation.constraints.NotNull
+            @jakarta.validation.constraints.DecimalMin("0") @jakarta.validation.constraints.DecimalMax("100")
+            @jakarta.validation.constraints.Digits(integer = 3, fraction = 2) java.math.BigDecimal taux) {}
 }
