@@ -28,6 +28,9 @@ public enum CodeErreur {
     GARANTIE_INCONNUE(422, "Garantie inconnue"),
     GARANTIE_RC_OBLIGATOIRE(422, "Responsabilité civile obligatoire"),
     COMPAGNIE_INCONNUE(422, "Compagnie inconnue"),
+    CODE_SMS_INVALIDE(422, "Code incorrect"),
+    INSCRIPTION_EXPIREE(422, "Inscription expirée"),
+    INSCRIPTION_NON_VERIFIEE(422, "Numéro non vérifié"),
     TROP_DE_REQUETES(429, "Trop de requêtes"),
     ERREUR_INTERNE(500, "Erreur interne");
 

@@ -12,15 +12,27 @@ public class ErreurMetier extends RuntimeException {
 
     private final CodeErreur code;
     private final transient List<ErreurChamp> erreurs;
+    /** Secondes à attendre avant de réessayer (en-tête {@code Retry-After}) ; 0 si sans objet. */
+    private final long reessayerDans;
 
     public ErreurMetier(CodeErreur code, String detail) {
         this(code, detail, List.of());
     }
 
     public ErreurMetier(CodeErreur code, String detail, List<ErreurChamp> erreurs) {
+        this(code, detail, erreurs, 0);
+    }
+
+    private ErreurMetier(CodeErreur code, String detail, List<ErreurChamp> erreurs, long reessayerDans) {
         super(detail);
         this.code = Objects.requireNonNull(code, "code");
         this.erreurs = List.copyOf(erreurs);
+        this.reessayerDans = reessayerDans;
+    }
+
+    /** {@code 429 TROP_DE_REQUETES} avec l'en-tête {@code Retry-After}. */
+    public static ErreurMetier tropDeRequetes(String detail, long secondes) {
+        return new ErreurMetier(CodeErreur.TROP_DE_REQUETES, detail, List.of(), Math.max(1, secondes));
     }
 
     /** Raccourci pour une erreur portant sur un seul champ. */
@@ -34,5 +46,9 @@ public class ErreurMetier extends RuntimeException {
 
     public List<ErreurChamp> erreurs() {
         return erreurs;
+    }
+
+    public long reessayerDans() {
+        return reessayerDans;
     }
 }

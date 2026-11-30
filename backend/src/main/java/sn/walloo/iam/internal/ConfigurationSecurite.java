@@ -47,6 +47,8 @@ class ConfigurationSecurite {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/refresh", "/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/inscriptions", "/inscriptions/*/renvoi",
+                                "/inscriptions/*/verification", "/inscriptions/*/finalisation").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.GET, "/branches", "/branches/**", "/compagnies").permitAll()
                         .requestMatchers(HttpMethod.POST, "/simulations/**").permitAll()

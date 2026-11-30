@@ -88,6 +88,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commencer l'inscription d'un client
+         * @description Mobile, écran « Nouveau compte » (V3). Enregistre l'identité du client et envoie un code
+         *     de 6 chiffres par SMS, valable 10 minutes, 5 essais (questions-ouvertes I1).
+         *     Un numéro qui a déjà un compte répond `409 VALEUR_DEJA_UTILISEE` (champ `telephone`) :
+         *     l'application propose alors de se connecter.
+         *     Au plus 3 inscriptions par heure pour un même numéro, 20 par heure depuis une même adresse :
+         *     au-delà, `429 TROP_DE_REQUETES`.
+         */
+        post: operations["commencerInscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inscriptions/{id}/renvoi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renvoyer le code par SMS
+         * @description Nouveau code (l'ancien ne vaut plus), 60 secondes au moins après le précédent envoi,
+         *     3 renvois au plus. Le délai et les essais repartent à zéro.
+         */
+        post: operations["renvoyerCodeInscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inscriptions/{id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vérifier le code reçu par SMS
+         * @description Code faux : `422 CODE_SMS_INVALIDE` (essais restants dans `detail`). Après 5 codes faux,
+         *     ou passé 10 minutes : `422 INSCRIPTION_EXPIREE`, l'inscription est à recommencer.
+         */
+        post: operations["verifierCodeInscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inscriptions/{id}/finalisation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choisir le code secret et ouvrir la session
+         * @description Crée le compte client (profil `CLIENT`), avec le téléphone vérifié et le code secret de
+         *     6 chiffres (A1), puis ouvre une session comme `/auth/login`. Un code trop simple (6 chiffres
+         *     identiques, suite croissante ou décroissante) répond `400 VALIDATION_ECHOUEE` (champ `pin`).
+         *     À faire dans les 10 minutes qui suivent la vérification.
+         */
+        post: operations["finaliserInscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operateurs": {
         parameters: {
             query?: never;
@@ -365,7 +461,40 @@ export interface components {
          * @description Code d'erreur stable. Statut HTTP associé dans api/codes-erreur.md.
          * @enum {string}
          */
-        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        /** @description Écran « Nouveau compte » (V3). */
+        InscriptionRequete: {
+            /** @enum {string} */
+            type: "PARTICULIER" | "PROFESSIONNEL";
+            /** @enum {string} */
+            civilite: "MONSIEUR" | "MADAME";
+            nom: string;
+            prenom: string;
+            telephone: components["schemas"]["Telephone"];
+            /**
+             * Format: email
+             * @description Facultatif.
+             */
+            email?: string | null;
+        };
+        Inscription: {
+            /** Format: uuid */
+            id: string;
+            telephone: components["schemas"]["Telephone"];
+            /** @description Secondes avant l'expiration du code (600 à l'envoi). */
+            expireDans: number;
+            /** @description Secondes avant de pouvoir demander un nouveau code (60 à l'envoi). */
+            renvoiDans: number;
+            renvoisRestants: number;
+        };
+        CodeSmsRequete: {
+            code: string;
+        };
+        FinalisationRequete: {
+            /** @description Code secret de 6 chiffres. */
+            pin: string;
+            appareil?: components["schemas"]["Appareil"];
+        };
         LoginRequete: components["schemas"]["LoginTelephone"] | components["schemas"]["LoginBackOffice"];
         /** @description Mobile (A1). PIN d'au moins 6 chiffres. */
         LoginTelephone: {
@@ -936,6 +1065,117 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    commencerInscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InscriptionRequete"];
+            };
+        };
+        responses: {
+            /** @description Inscription commencée, code envoyé */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inscription"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            409: components["responses"]["Conflit"];
+            429: components["responses"]["TropDeRequetes"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    renvoyerCodeInscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nouveau code envoyé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inscription"];
+                };
+            };
+            422: components["responses"]["RegleMetier"];
+            429: components["responses"]["TropDeRequetes"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    verifierCodeInscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeSmsRequete"];
+            };
+        };
+        responses: {
+            /** @description Numéro vérifié */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    finaliserInscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinalisationRequete"];
+            };
+        };
+        responses: {
+            /** @description Compte créé, session ouverte */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Jetons"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            409: components["responses"]["Conflit"];
+            422: components["responses"]["RegleMetier"];
             default: components["responses"]["ErreurInterne"];
         };
     };

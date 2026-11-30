@@ -25,6 +25,9 @@ Toute erreur est renvoyée au format RFC 9457 (`application/problem+json`) avec,
 | `GARANTIE_INCONNUE` | 422 | Garantie inconnue | Code de garantie absent du catalogue de la branche |
 | `GARANTIE_RC_OBLIGATOIRE` | 422 | Responsabilité civile obligatoire | La liste des garanties demandées ne contient pas `RC` (S5) |
 | `COMPAGNIE_INCONNUE` | 422 | Compagnie inconnue | Code de compagnie inconnu ou inactif dans le filtre `compagnies` |
+| `CODE_SMS_INVALIDE` | 422 | Code incorrect | Code reçu par SMS faux lors d'une inscription ; le détail donne le nombre d'essais restants |
+| `INSCRIPTION_EXPIREE` | 422 | Inscription expirée | Inscription inconnue, terminée, ou dont le code a expiré (10 minutes) ou a été faux 5 fois : recommencer |
+| `INSCRIPTION_NON_VERIFIEE` | 422 | Numéro non vérifié | Choix du code secret avant d'avoir saisi le bon code reçu par SMS |
 | `TROP_DE_REQUETES` | 429 | Trop de requêtes | Limite de débit atteinte ; en-tête `Retry-After` |
 | `ERREUR_INTERNE` | 500 | Erreur interne | Erreur inattendue ; aucun détail technique renvoyé, trace dans les journaux |
 

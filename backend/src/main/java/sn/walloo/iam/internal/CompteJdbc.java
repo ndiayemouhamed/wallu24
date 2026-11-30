@@ -52,6 +52,11 @@ class CompteJdbc {
                 .param("id", id).query(CompteJdbc::compte).optional();
     }
 
+    boolean telephoneExiste(String telephone) {
+        return jdbc.sql("SELECT count(*) FROM iam.account WHERE telephone = :t")
+                .param("t", telephone).query(Long.class).single() > 0;
+    }
+
     boolean loginExiste(String login) {
         return jdbc.sql("SELECT count(*) FROM iam.account WHERE lower(login) = lower(:l)")
                 .param("l", login).query(Long.class).single() > 0;

@@ -101,6 +101,15 @@ Règle : quand une règle est ambiguë ou « à définir » dans la spec, on ret
 | M3 | Prix « dès … F » de chaque formule. | Le **total à payer le plus bas** parmi les offres **complètes** de la formule ; s'il n'y en a aucune, le plus bas de toutes. Une simulation par formule (3 appels), mise en cache : revenir à une durée déjà vue ne rappelle pas l'API. | Maquette V3 (Formules), P11 | à confirmer |
 | M4 | Limite de 10 simulations par minute et par adresse (S1) face aux 3 appels par changement de durée. | Gardée telle quelle : l'écran « Patientez un instant » affiche le compte à rebours. À revoir si les clients la touchent souvent (journal 429). | S1, maquette V3 (Err-Attente) | à confirmer |
 
+## Inscription des clients (lot 2)
+
+| # | Question | Hypothèse retenue | Source | Statut |
+|---|---|---|---|---|
+| I1 | Vérification du téléphone à l'inscription. | Code de **6 chiffres par SMS**, valable **10 minutes**, **5 essais** ; **3 renvois** au plus, espacés de **60 secondes** ; le code n'est jamais stocké en clair. Au plus **3 inscriptions par heure** pour un numéro et **20 par heure** depuis une adresse, contre l'envoi massif de SMS. | Maquette V3 (SMS), A1 | à confirmer |
+| I2 | Numéro qui a déjà un compte. | Refus `409 VALEUR_DEJA_UTILISEE` dès la première étape : l'application propose de se connecter. Révèle qu'un numéro a un compte, ce qui est jugé acceptable pour un numéro de téléphone (le parcours de connexion, lui, reste neutre, A2). | Maquette V3 (« J'ai déjà un compte ») | à confirmer |
+| I3 | Code secret. | **6 chiffres** (A1), refusé s'il est trop simple : six chiffres identiques ou suite croissante ou décroissante (`123456`, `987654`). À choisir dans les 10 minutes qui suivent la vérification. | Maquette V3 (Code secret) | à confirmer |
+| I4 | Envoi des SMS avant le choix d'un fournisseur. | Les SMS sont **écrits dans le journal du serveur** (`walloo.sms.type=journal`) : suffisant pour les essais, à remplacer par un fournisseur (API SMS d'Orange Sénégal ou agrégateur) avant l'ouverture au public. | — | à confirmer |
+
 ## Souscription et paiement (lot 2)
 
 Voir `PLAN-lot2.md`.
