@@ -142,8 +142,8 @@ Toute erreur est un Problem Details (RFC 9457) avec un `code` stable : voir [`ap
 | T9 | Garanties hors RC, prorata, frais par compagnie | fusionné (PR #7) |
 | T10 | `POST /simulations/auto`, limiteur de débit | fusionné (PR #8) |
 | T13 (données) | Offres de démonstration des 3 compagnies, frais | fusionné (PR #10) |
-| T11a | Back office : socle, connexion et session, menu selon les droits, nginx et docker compose | PR en cours |
-| T11b | Back office : opérateurs et réseaux, logo, parcours de bout en bout (Playwright) | PR en cours |
+| T11a | Back office : socle, connexion et session, menu selon les droits, nginx et docker compose | fusionné (PR #14) |
+| T11b | Back office : opérateurs et réseaux, logo, parcours de bout en bout (Playwright) | fusionné (PR #16) |
 | T12a | Mobile : socle Expo, accueil, branche, catégorie, voiture | PR en cours |
 | T12b | Mobile : formules, offres des assureurs, écrans d'erreur | à faire |
 
