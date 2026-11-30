@@ -59,4 +59,15 @@ final class MessagesSouscription {
             FraisOperationDevis fraisOperation, long totalAPayer, Instant valideJusquA, List<TypePiece> piecesRequises,
             List<TypePiece> piecesDeposees, @JsonInclude(JsonInclude.Include.ALWAYS) ReseauVendeur reseau,
             @JsonInclude(JsonInclude.Include.ALWAYS) UUID contratId, Instant creeLe) {}
+
+    enum StatutContrat { EN_ATTENTE_PAIEMENT, ACTIF, EXPIRE, ANNULE }
+
+    record Assure(String prenom, String nom, String telephone) {}
+
+    record Contrat(
+            UUID id, String numero, StatutContrat statut, Compagnie compagnie, JsonNode vehicule, JsonNode lignes,
+            LocalDate dateDebut, LocalDate dateFin, long totalPaye, Assure assure,
+            @JsonInclude(JsonInclude.Include.ALWAYS) ReseauVendeur reseau, boolean attestationDisponible, Instant creeLe) {}
+
+    record Page<T>(int page, int taille, long totalElements, int totalPages, List<T> contenu) {}
 }

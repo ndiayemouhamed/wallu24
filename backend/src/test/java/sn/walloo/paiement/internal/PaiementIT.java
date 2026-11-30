@@ -146,6 +146,50 @@ class PaiementIT {
         assertThat(lire(envoyer("GET", "/moyens-paiement", null, null)).size()).isEqualTo(4);
     }
 
+    @Test
+    void contratsConsultablesEtAttestation() throws Exception {
+        var devis = devisAvecPieces();
+        var id = lire(payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "WAVE")).get("id").asString();
+        var enAttente = jdbc.sql("SELECT id FROM souscription.contrat WHERE devis_id = :d").param("d", UUID.fromString(devis))
+                .query(UUID.class).single();
+        var avant = lire(envoyer("GET", "/contrats/" + enAttente, client, null));
+        assertThat(avant.get("statut").asString()).isEqualTo("EN_ATTENTE_PAIEMENT");
+        assertThat(avant.get("attestationDisponible").asBoolean()).isFalse();
+        assertThat(envoyer("GET", "/contrats/" + enAttente + "/attestation", client, null).statusCode()).isEqualTo(404);
+
+        envoyer("POST", "/simulateur/paiements/" + id + "/accepter", client, null);
+        var contrat = lire(envoyer("GET", "/contrats/" + enAttente, client, null));
+        assertThat(contrat.get("statut").asString()).isEqualTo("ACTIF");
+        assertThat(contrat.get("attestationDisponible").asBoolean()).isTrue();
+        assertThat(contrat.get("vehicule").get("immatriculation").asString()).startsWith("DK-");
+        assertThat(contrat.get("assure").get("telephone").asString()).startsWith("+2217");
+        assertThat(contrat.get("reseau").isNull()).isTrue();
+        assertThat(contrat.get("totalPaye").asLong()).isPositive();
+
+        var actifs = lire(envoyer("GET", "/contrats?statut=ACTIF&taille=100", client, null));
+        assertThat(contenu(actifs).map(c -> c.get("id").asString())).contains(enAttente.toString());
+        assertThat(contenu(actifs).map(c -> c.get("statut").asString())).containsOnly("ACTIF");
+        assertThat(contenu(lire(envoyer("GET", "/contrats", autreClient, null)))
+                .map(c -> c.get("id").asString())).doesNotContain(enAttente.toString());
+
+        var pdf = http.send(HttpRequest.newBuilder(uri("/contrats/" + enAttente + "/attestation")).header("Authorization", "Bearer " + client)
+                .GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(pdf.statusCode()).isEqualTo(200);
+        assertThat(pdf.headers().firstValue("Content-Type")).hasValue("application/pdf");
+        assertThat(new String(pdf.body(), 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+
+        assertThat(envoyer("GET", "/contrats/" + enAttente, autreClient, null).statusCode()).isEqualTo(404);
+        assertThat(envoyer("GET", "/contrats/" + enAttente + "/attestation", autreClient, null).statusCode()).isEqualTo(404);
+        assertThat(envoyer("GET", "/contrats", null, null).statusCode()).isEqualTo(401);
+        assertThat(envoyer("GET", "/contrats?taille=101", client, null).statusCode()).isEqualTo(400);
+
+        var plateforme = lire(envoyer("POST", "/auth/login", null,
+                Map.of("type", "LOGIN_MOT_DE_PASSE", "login", "admin.initial", "motDePasse", "Mot-de-passe-initial-1"))).get("accessToken").asString();
+        var tous = lire(envoyer("GET", "/contrats?taille=100", plateforme, null));
+        assertThat(tous.get("totalElements").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(envoyer("GET", "/contrats/" + enAttente, plateforme, null).statusCode()).isEqualTo(200);
+    }
+
     // ---------- Outils ----------
 
     private String devis() throws Exception {
@@ -208,6 +252,10 @@ class PaiementIT {
 
     private URI uri(String chemin) {
         return URI.create("http://localhost:" + port + chemin);
+    }
+
+    private static java.util.stream.Stream<JsonNode> contenu(JsonNode page) {
+        return java.util.stream.StreamSupport.stream(page.get("contenu").spliterator(), false);
     }
 
     private JsonNode lire(HttpResponse<String> r) {
