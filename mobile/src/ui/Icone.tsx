@@ -26,6 +26,7 @@ export const TRACES = {
   attention: 'M12 4 2.8 19.5h18.4L12 4ZM12 10v4.5M12 17.2v.01',
   calendrier: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4',
   horloge: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2',
+  maison: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5h4v5',
 } as const;
 export type NomIcone = keyof typeof TRACES;
 

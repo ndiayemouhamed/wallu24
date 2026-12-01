@@ -1,3 +1,4 @@
+import { accueil, retour } from '../../../session/navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -47,7 +48,7 @@ export default function AttentePaiement() {
     lire();
   };
 
-  if (panne && !paiement) return <EcranPanne panne={panne} surReessayer={lire} surRevenir={() => router.back()} />;
+  if (panne && !paiement) return <EcranPanne panne={panne} surReessayer={lire} surRevenir={retour} />;
   if (!paiement) return <Chargement libelle="Lecture du paiement" />;
 
   const m = MOYENS.find((x) => x.code === paiement.moyen) ?? MOYENS[0];
@@ -58,20 +59,23 @@ export default function AttentePaiement() {
     const refuse = paiement.statut === 'ECHOUE';
     return (
       <View style={{ flex: 1, backgroundColor: C.blanc }}>
-        <EnteteSimple titre="Paiement" surRetour={() => router.back()} />
+        <EnteteSimple titre="Paiement" surRetour={retour} surAccueil={accueil} />
         <View style={s.centre}>
           <View style={[s.illu, { backgroundColor: C.rougeFond }]}><Icone nom="alerte" taille={56} couleur={C.rouge} epaisseur={1.8} /></View>
           <Texte accessibilityRole="header" style={s.titre}>{refuse ? 'Paiement refusé' : 'Paiement non validé à temps'}</Texte>
           <Texte style={s.texte}>{refuse ? "Rien n'a été débité. Vérifiez votre solde ou choisissez un autre moyen." : "Le délai de 15 minutes est passé. Si vous avez validé entre-temps, votre contrat s'activera tout seul ; sinon, payez à nouveau."}</Texte>
         </View>
-        <Pied><BoutonPrincipal testID="payer-autrement" libelle="Payer à nouveau" icone="fleche" surAppui={autrement} /></Pied>
+        <Pied>
+          <BoutonPrincipal testID="payer-autrement" libelle="Payer à nouveau" icone="fleche" surAppui={autrement} />
+          <BoutonSecondaire testID="retour-accueil" libelle="Retour à l'accueil" icone="maison" surAppui={accueil} />
+        </Pied>
       </View>
     );
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre="Paiement" surRetour={() => router.back()} />
+      <EnteteSimple titre="Paiement" surRetour={retour} surAccueil={accueil} />
       <View style={s.centre}>
         <View style={[s.pastille, { backgroundColor: m.fond }]}><Texte style={{ fontSize: 14, fontFamily: F.tresGras, color: m.couleur }}>{m.nom.toUpperCase()}</Texte></View>
         <Texte accessibilityRole="header" style={s.titre}>{paiement.moyen === 'CARTE' ? 'Payez sur la page sécurisée' : `Validez dans ${m.application}`}</Texte>

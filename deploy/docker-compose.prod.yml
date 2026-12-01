@@ -101,6 +101,11 @@ services:
       SPRING_MAIL_PASSWORD: ${SMTP_MOT_DE_PASSE:-}
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      # Paiements (P29) : simulateur tant que les comptes marchands ne sont pas ouverts ; attestation
+      # marquée « démonstration, sans valeur » tant que tarifs et paiements sont fictifs.
+      WALLOO_PAIEMENT_MODE: ${WALLOO_PAIEMENT_MODE:-simulateur}
+      WALLOO_PAIEMENT_SECRET_SIMULATEUR: ${WALLOO_PAIEMENT_SECRET_SIMULATEUR:-}
+      WALLOO_ATTESTATION_DEMONSTRATION: ${WALLOO_ATTESTATION_DEMONSTRATION:-true}
       # Adresse réelle du client lue dans X-Forwarded-For posé par Caddy (proxys internes Docker
       # de confiance) : limite de la simulation publique et journal d'audit par visiteur.
       SERVER_FORWARD_HEADERS_STRATEGY: native

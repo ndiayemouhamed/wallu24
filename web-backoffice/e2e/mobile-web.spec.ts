@@ -87,4 +87,10 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   const reponse = await pdf;
   expect(reponse.status()).toBe(200);
   expect(reponse.headers()['content-type']).toBe('application/pdf');
+
+  // Fin du parcours : retour à l'accueil, puis le contrat dans « Mes contrats ».
+  await page.getByTestId('retour-accueil').click();
+  await expect(page.getByText('Mes simulations')).toBeVisible();
+  await page.getByRole('button', { name: /^Mes contrats/ }).click();
+  await expect(page.getByText('En cours · 1')).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import { accueil, retour } from '../../../session/navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -68,12 +69,12 @@ export default function PaiementDevis() {
     else setErreur(p.detail ?? 'Une réponse est à vérifier.');
   };
 
-  if (panne) return <EcranPanne panne={panne} surReessayer={() => { setPanne(null); if (devis) payer(); else charger(); }} surRevenir={() => router.back()} />;
+  if (panne) return <EcranPanne panne={panne} surReessayer={() => { setPanne(null); if (devis) payer(); else charger(); }} surRevenir={retour} />;
   if (!devis) return erreur ? <View style={{ flex: 1, padding: 24 }}><MessageErreur>{erreur}</MessageErreur></View> : <Chargement libelle="Chargement" />;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre="Paiement · étape 2 sur 2" surRetour={() => router.back()} />
+      <EnteteSimple titre="Paiement · étape 2 sur 2" surRetour={retour} surAccueil={accueil} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
         <View style={s.montant}>
           <Texte testID="montant" style={{ fontSize: 34, fontFamily: F.tresGras, color: C.blanc }}>{`${formaterMontant(devis.totalAPayer)} F`}</Texte>

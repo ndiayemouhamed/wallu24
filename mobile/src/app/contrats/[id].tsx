@@ -1,3 +1,4 @@
+import { accueil, retour } from '../../session/navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -35,7 +36,7 @@ export default function DetailContrat() {
   }, [api, id]);
   useEffect(() => { charger(); }, [charger]);
 
-  if (panne) return <EcranPanne panne={panne} surReessayer={charger} surRevenir={() => router.back()} />;
+  if (panne) return <EcranPanne panne={panne} surReessayer={charger} surRevenir={retour} />;
   if (!contrat) return erreur ? <View style={{ flex: 1, padding: 24 }}><MessageErreur>{erreur}</MessageErreur></View> : <Chargement libelle="Chargement du contrat" />;
 
   const statut = STATUTS[contrat.statut];
@@ -50,7 +51,7 @@ export default function DetailContrat() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre={nouveau ? 'Paiement reçu' : 'Mon contrat'} surRetour={() => (nouveau ? router.dismissAll() : router.back())} />
+      <EnteteSimple titre={nouveau ? 'Paiement reçu' : 'Mon contrat'} surRetour={() => (nouveau ? accueil() : retour())} surAccueil={accueil} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
         {nouveau && (
           <View style={{ alignItems: 'center', gap: 8 }}>
@@ -80,12 +81,21 @@ export default function DetailContrat() {
         </View>
         {erreur && <MessageErreur>{erreur}</MessageErreur>}
       </ScrollView>
-      {contrat.attestationDisponible && (
-        <Pied>
+      <Pied>
+        {contrat.attestationDisponible && (
           <BoutonPrincipal testID="telecharger" libelle={telechargement ? 'Un instant…' : "Télécharger l'attestation"} icone="fleche" desactive={telechargement} surAppui={() => telecharger(false)} />
-          <BoutonSecondaire testID="partager" libelle="Partager" icone="contrats" surAppui={() => telecharger(true)} />
-        </Pied>
-      )}
+        )}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {contrat.attestationDisponible && (
+            <View style={{ flex: 1 }}><BoutonSecondaire testID="partager" libelle="Partager" icone="contrats" surAppui={() => telecharger(true)} /></View>
+          )}
+          <View style={{ flex: 1 }}>
+            {nouveau
+              ? <BoutonSecondaire testID="retour-accueil" libelle="Accueil" icone="maison" surAppui={accueil} />
+              : <BoutonSecondaire testID="mes-contrats" libelle="Mes contrats" icone="contrats" surAppui={() => (router.canGoBack() ? router.back() : router.replace('/contrats'))} />}
+          </View>
+        </View>
+      </Pied>
     </View>
   );
 }

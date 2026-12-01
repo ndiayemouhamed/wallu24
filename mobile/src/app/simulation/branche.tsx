@@ -1,3 +1,4 @@
+import { accueil } from '../../session/navigation';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -32,7 +33,7 @@ export default function ChoixBranche() {
   if (panne && panne.type !== 'saisie') return <EcranPanne panne={panne} surReessayer={charger} surRevenir={() => router.back()} />;
   return (
     <View style={{ flex: 1, backgroundColor: C.bleu }}>
-      <EnteteBleu titre="Faire une simulation" surRetour={() => router.back()} surFermer={() => router.dismissAll()} />
+      <EnteteBleu titre="Faire une simulation" surRetour={() => router.back()} surFermer={() => accueil()} />
       <CarteBlanche pied={<BoutonSecondaire libelle="RETOUR" icone="retour" surAppui={() => router.back()} />}>
         <Onglets actif={0} />
         {!branches ? <ActivityIndicator color={C.bleu} style={{ marginTop: 32 }} accessibilityLabel="Chargement" /> : TYPES.map((t) => {

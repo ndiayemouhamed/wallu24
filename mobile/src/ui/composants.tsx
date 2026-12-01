@@ -93,8 +93,8 @@ export function LigneChoix({ picto, titre, sousTitre, surAppui, actif = true }: 
   );
 }
 
-/** En-tête blanc des écrans du compte : retour et titre. */
-export function EnteteSimple({ titre, surRetour }: { titre: string; surRetour: () => void }) {
+/** En-tête blanc : retour, titre et, si demandé, bouton « Accueil » à droite. */
+export function EnteteSimple({ titre, surRetour, surAccueil }: { titre: string; surRetour: () => void; surAccueil?: () => void }) {
   const marges = useSafeAreaInsets();
   return (
     <View style={[s.barre, { paddingTop: marges.top + 8, paddingBottom: 4 }]}>
@@ -102,6 +102,11 @@ export function EnteteSimple({ titre, surRetour }: { titre: string; surRetour: (
         <Icone nom="retour" taille={24} couleur={C.encre} epaisseur={2.2} />
       </Pressable>
       <Texte style={{ flex: 1, fontSize: 15, fontFamily: F.demi, color: C.gris }}>{titre}</Texte>
+      {surAccueil && (
+        <Pressable testID="accueil" accessibilityRole="button" accessibilityLabel="Retour à l'accueil" onPress={surAccueil} style={s.iconeBouton}>
+          <Icone nom="maison" taille={24} couleur={C.bleu} epaisseur={2.1} />
+        </Pressable>
+      )}
     </View>
   );
 }

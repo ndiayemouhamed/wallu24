@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import { accueil, retour } from '../../../session/navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -60,13 +61,13 @@ export default function Pieces() {
     }
   };
 
-  if (panne) return <EcranPanne panne={panne} surReessayer={charger} surRevenir={() => router.back()} />;
+  if (panne) return <EcranPanne panne={panne} surReessayer={charger} surRevenir={retour} />;
   if (!deposees) return erreur ? <View style={{ flex: 1, padding: 24 }}><MessageErreur>{erreur}</MessageErreur></View> : <Chargement libelle="Chargement" />;
   const complet = PIECES.every((p) => deposees.includes(p.type));
 
   return (
     <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre="Pièces · étape 1 sur 2" surRetour={() => router.back()} />
+      <EnteteSimple titre="Pièces · étape 1 sur 2" surRetour={retour} surAccueil={accueil} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
         <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Photos des papiers</Texte>
         <View style={s.grille}>
