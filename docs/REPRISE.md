@@ -1,4 +1,4 @@
-# Reprise du projet Walloo24 (état au 01/12/2026)
+# Reprise du projet Walloo24 (état au 01/12/2026, après merge de #37)
 
 À donner en début de conversation pour reprendre sans relire l'historique.
 
@@ -17,12 +17,17 @@
 Hostinger KVM 2 (1 mois, à renouveler fin décembre), IP 189.105.42.95, `walloo24.tech` :
 bo., app., api. Déploiement automatique à chaque merge sur `main`.
 
-## PR à merger, dans l'ordre
-#35 (navigation, retour à l'accueil) → #36 (Mes simulations) → #37 (écrans fidèles aux maquettes V3).
+## PR
+Aucune en attente : #35, #36 et #37 sont mergées et déployées.
+
+## Serveur : fait / à faire
+- Fait : codes d'inscription en mode démo (`WALLOO_CODES_CANAL=demo`), e-mail ACME corrigé, parcours testé en ligne jusqu'à l'attestation.
+- À faire plus tard : Gmail (facultatif) ; avant lancement : WhatsApp/SMS, vrai domaine, comptes marchands, `WALLOO_ATTESTATION_DEMONSTRATION=false`.
 
 ## Fait (lot 2)
 Inscription (code démo/e-mail), frais d'opération, devis, pièces, paiement avec simulateur,
-contrats et attestation PDF, écrans mobiles du devis à l'attestation, Mes contrats, Mes simulations.
+contrats et attestation PDF (QR code), écrans mobiles du devis à l'attestation fidèles aux maquettes V3,
+Mes contrats (Renouveler), Mes simulations (suppression d'un devis), retour à l'accueil partout.
 
 ## Reste à faire (lot 2), dans l'ordre
 1. L2-T19 Mes objets (véhicules du client ; marque, modèle, fin de visite technique en facultatif, sauf exemples reçus).
