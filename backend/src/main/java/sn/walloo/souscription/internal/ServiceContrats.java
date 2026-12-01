@@ -56,9 +56,9 @@ class ServiceContrats {
     record Detail(Contrat contrat, String compagnieNom) {}
 
     /** Filtres de la liste (BO-T7) : période de création (dates de Dakar, incluses), compagnie, numéro ou immatriculation. */
-    record Filtres(StatutContrat statut, LocalDate du, LocalDate au, String compagnie, String q) {
+    record Filtres(StatutContrat statut, LocalDate du, LocalDate au, String compagnie, String q, UUID client) {
         static Filtres aucun(StatutContrat statut) {
-            return new Filtres(statut, null, null, null, null);
+            return new Filtres(statut, null, null, null, null, null);
         }
     }
 
@@ -136,6 +136,10 @@ class ServiceContrats {
         if (f.compagnie() != null && !f.compagnie().isBlank()) {
             where.add("d.compagnie_code = :compagnie");
             params.put("compagnie", f.compagnie().strip());
+        }
+        if (f.client() != null) {
+            where.add("c.client_id = :client");
+            params.put("client", f.client());
         }
         if (f.q() != null && !f.q().isBlank()) {
             var q = f.q().strip().toUpperCase(java.util.Locale.ROOT);

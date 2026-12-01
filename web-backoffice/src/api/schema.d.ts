@@ -1300,6 +1300,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clients de l'application
+         * @description Plateforme seulement (les clients ne sont rattachés à aucun opérateur). Recherche sur le nom, le prénom ou le téléphone.
+         */
+        get: operations["listerClients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Fiche d'un client
+         * @description Ses contrats s'obtiennent avec `GET /contrats?client={id}`.
+         */
+        get: operations["lireClient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{id}/blocage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Bloquer un client
+         * @description Plateforme. Connexion refusée, sessions fermées : ses jetons d'accès sont refusés dès la
+         *     requête suivante. Motif journalisé.
+         */
+        put: operations["bloquerClient"];
+        post?: never;
+        /** Débloquer un client */
+        delete: operations["debloquerClient"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/utilisateurs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Utilisateurs du back office
+         * @description Permission 48au. La plateforme voit tous les comptes ; un opérateur, les siens.
+         */
+        get: operations["listerUtilisateurs"];
+        put?: never;
+        /**
+         * Créer un utilisateur du back office
+         * @description Attribution d'un profil existant (BO-D4) parmi ceux de `GET /utilisateurs/profils`. Un mot de
+         *     passe provisoire est tiré au hasard et rendu une seule fois, à transmettre à la personne.
+         */
+        post: operations["creerUtilisateur"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/utilisateurs/profils": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profils que le compte connecté peut attribuer */
+        get: operations["listerProfilsAttribuables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/utilisateurs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Un utilisateur du back office */
+        get: operations["lireUtilisateur"];
+        /**
+         * Modifier le profil, activer ou désactiver un utilisateur
+         * @description Désactiver ferme ses sessions. On ne modifie ni son propre profil ni son propre statut.
+         */
+        put: operations["modifierUtilisateur"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/utilisateurs/{id}/mot-de-passe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser le mot de passe
+         * @description Nouveau mot de passe provisoire, rendu une seule fois ; sessions fermées, verrou d'échecs levé.
+         */
+        post: operations["reinitialiserMotDePasse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2227,6 +2380,96 @@ export interface components {
         AnnulationSaisie: {
             motif: string;
             remboursement?: components["schemas"]["RemboursementSaisie"] | null;
+        };
+        ClientResume: {
+            /** Format: uuid */
+            id: string;
+            telephone: string;
+            prenom?: string | null;
+            nom?: string | null;
+            /** @enum {string} */
+            statut: "ACTIF" | "INACTIF";
+            /** Format: date-time */
+            inscritLe: string;
+        };
+        PageClients: {
+            contenu: components["schemas"]["ClientResume"][];
+            page: number;
+            taille: number;
+            totalElements: number;
+            totalPages: number;
+        };
+        ClientFiche: {
+            /** Format: uuid */
+            id: string;
+            telephone: string;
+            civilite?: string | null;
+            prenom?: string | null;
+            nom?: string | null;
+            email?: string | null;
+            type?: string | null;
+            /** @enum {string} */
+            statut: "ACTIF" | "INACTIF";
+            /** Format: date-time */
+            inscritLe: string;
+            blocage?: {
+                /** Format: date-time */
+                le: string;
+                motif: string;
+                par?: string | null;
+            } | null;
+            sessionsOuvertes: number;
+        };
+        ProfilAttribuable: {
+            /** @enum {string} */
+            code: "ADMIN_PLATEFORME" | "ADMIN_OPERATEUR" | "GESTIONNAIRE_OPERATEUR";
+            libelle: string;
+            avecOperateur: boolean;
+        };
+        UtilisateurBackOffice: {
+            /** Format: uuid */
+            id: string;
+            login: string;
+            nom?: string | null;
+            email?: string | null;
+            /** Format: uuid */
+            operateurId?: string | null;
+            operateurNom?: string | null;
+            profil?: string | null;
+            actif: boolean;
+            /** Format: date-time */
+            creeLe: string;
+        };
+        PageUtilisateurs: {
+            contenu: components["schemas"]["UtilisateurBackOffice"][];
+            page: number;
+            taille: number;
+            totalElements: number;
+            totalPages: number;
+        };
+        UtilisateurCreation: {
+            login: string;
+            nom?: string | null;
+            /** Format: email */
+            email?: string | null;
+            profil: string;
+            /**
+             * Format: uuid
+             * @description Pour la plateforme ; un opérateur crée dans le sien.
+             */
+            operateurId?: string | null;
+        };
+        UtilisateurModification: {
+            nom?: string | null;
+            /** Format: email */
+            email?: string | null;
+            profil: string;
+            actif: boolean;
+        };
+        UtilisateurAvecMotDePasse: {
+            utilisateur: components["schemas"]["UtilisateurBackOffice"];
+            /** @description Rendu une seule fois. */
+            motDePasseProvisoire: string;
         };
     };
     responses: {
@@ -3499,6 +3742,8 @@ export interface operations {
                 compagnie?: components["parameters"]["FiltreCompagnie"];
                 /** @description Numéro de contrat ou immatriculation, même partiels. */
                 q?: components["parameters"]["RechercheContrat"];
+                /** @description Contrats d'un client (fiche client du back office, BO-T9). */
+                client?: string;
             };
             header?: never;
             path?: never;
@@ -4659,6 +4904,286 @@ export interface operations {
             403: components["responses"]["AccesRefuse"];
             404: components["responses"]["Introuvable"];
             409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerClients: {
+        parameters: {
+            query?: {
+                /** @description Numéro de page, à partir de 0. */
+                page?: components["parameters"]["Page"];
+                taille?: components["parameters"]["Taille"];
+                q?: string;
+                statut?: "ACTIF" | "INACTIF";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Clients, plus récents d'abord */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageClients"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFiche"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    bloquerClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motif: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Client bloqué */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFiche"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    debloquerClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client débloqué */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFiche"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerUtilisateurs: {
+        parameters: {
+            query?: {
+                /** @description Numéro de page, à partir de 0. */
+                page?: components["parameters"]["Page"];
+                taille?: components["parameters"]["Taille"];
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Utilisateurs, par login */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageUtilisateurs"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    creerUtilisateur: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UtilisateurCreation"];
+            };
+        };
+        responses: {
+            /** @description Compte créé */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisateurAvecMotDePasse"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerProfilsAttribuables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profils */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilAttribuable"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireUtilisateur: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Utilisateur */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisateurBackOffice"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierUtilisateur: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UtilisateurModification"];
+            };
+        };
+        responses: {
+            /** @description Utilisateur modifié */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisateurBackOffice"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    reinitialiserMotDePasse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mot de passe provisoire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisateurAvecMotDePasse"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
             default: components["responses"]["ErreurInterne"];
         };
     };

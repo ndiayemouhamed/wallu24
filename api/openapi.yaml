@@ -28,6 +28,8 @@ tags:
   - name: Authentification
   - name: Organisation
   - name: Catalogue
+  - name: Comptes
+    description: Clients et utilisateurs du back office (BO-T9, BO-T10).
   - name: Tarifs
     description: Tarifs versionnés des compagnies (back office, BO-T3 à BO-T5).
   - name: Simulation
@@ -948,6 +950,10 @@ paths:
         - $ref: '#/components/parameters/FiltreAu'
         - $ref: '#/components/parameters/FiltreCompagnie'
         - $ref: '#/components/parameters/RechercheContrat'
+        - name: client
+          in: query
+          description: Contrats d'un client (fiche client du back office, BO-T9).
+          schema: { type: string, format: uuid }
       responses:
         '200':
           description: Contrats
@@ -1831,6 +1837,220 @@ paths:
         '403': { $ref: '#/components/responses/AccesRefuse' }
         '404': { $ref: '#/components/responses/Introuvable' }
         '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  # ======================= Back office : clients et utilisateurs (BO-T9, BO-T10) =======================
+  /clients:
+    get:
+      tags: [Comptes]
+      operationId: listerClients
+      summary: Clients de l'application
+      description: Plateforme seulement (les clients ne sont rattachés à aucun opérateur). Recherche sur le nom, le prénom ou le téléphone.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 80 }
+        - name: statut
+          in: query
+          schema: { type: string, enum: [ACTIF, INACTIF] }
+      responses:
+        '200':
+          description: Clients, plus récents d'abord
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageClients' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /clients/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Comptes]
+      operationId: lireClient
+      summary: Fiche d'un client
+      description: Ses contrats s'obtiennent avec `GET /contrats?client={id}`.
+      responses:
+        '200':
+          description: Client
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientFiche' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /clients/{id}/blocage:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Comptes]
+      operationId: bloquerClient
+      summary: Bloquer un client
+      description: |
+        Plateforme. Connexion refusée, sessions fermées : ses jetons d'accès sont refusés dès la
+        requête suivante. Motif journalisé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motif]
+              properties:
+                motif: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200':
+          description: Client bloqué
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientFiche' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    delete:
+      tags: [Comptes]
+      operationId: debloquerClient
+      summary: Débloquer un client
+      responses:
+        '200':
+          description: Client débloqué
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientFiche' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /utilisateurs:
+    get:
+      tags: [Comptes]
+      operationId: listerUtilisateurs
+      summary: Utilisateurs du back office
+      description: Permission 48au. La plateforme voit tous les comptes ; un opérateur, les siens.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 80 }
+      responses:
+        '200':
+          description: Utilisateurs, par login
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageUtilisateurs' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Comptes]
+      operationId: creerUtilisateur
+      summary: Créer un utilisateur du back office
+      description: |
+        Attribution d'un profil existant (BO-D4) parmi ceux de `GET /utilisateurs/profils`. Un mot de
+        passe provisoire est tiré au hasard et rendu une seule fois, à transmettre à la personne.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UtilisateurCreation' }
+      responses:
+        '201':
+          description: Compte créé
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UtilisateurAvecMotDePasse' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /utilisateurs/profils:
+    get:
+      tags: [Comptes]
+      operationId: listerProfilsAttribuables
+      summary: Profils que le compte connecté peut attribuer
+      responses:
+        '200':
+          description: Profils
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProfilAttribuable' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /utilisateurs/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Comptes]
+      operationId: lireUtilisateur
+      summary: Un utilisateur du back office
+      responses:
+        '200':
+          description: Utilisateur
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UtilisateurBackOffice' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Comptes]
+      operationId: modifierUtilisateur
+      summary: Modifier le profil, activer ou désactiver un utilisateur
+      description: Désactiver ferme ses sessions. On ne modifie ni son propre profil ni son propre statut.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UtilisateurModification' }
+      responses:
+        '200':
+          description: Utilisateur modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UtilisateurBackOffice' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /utilisateurs/{id}/mot-de-passe:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Comptes]
+      operationId: reinitialiserMotDePasse
+      summary: Réinitialiser le mot de passe
+      description: Nouveau mot de passe provisoire, rendu une seule fois ; sessions fermées, verrou d'échecs levé.
+      responses:
+        '200':
+          description: Mot de passe provisoire
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UtilisateurAvecMotDePasse' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
 components:
@@ -3087,3 +3307,99 @@ components:
           oneOf:
             - $ref: '#/components/schemas/RemboursementSaisie'
             - type: 'null'
+
+    # ---------- Clients et utilisateurs, back office (BO-T9, BO-T10) ----------
+    ClientResume:
+      type: object
+      required: [id, telephone, statut, inscritLe]
+      properties:
+        id: { type: string, format: uuid }
+        telephone: { type: string }
+        prenom: { type: [string, 'null'] }
+        nom: { type: [string, 'null'] }
+        statut: { type: string, enum: [ACTIF, INACTIF] }
+        inscritLe: { type: string, format: date-time }
+    PageClients:
+      type: object
+      required: [contenu, page, taille, totalElements, totalPages]
+      properties:
+        contenu: { type: array, items: { $ref: '#/components/schemas/ClientResume' } }
+        page: { type: integer }
+        taille: { type: integer }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+    ClientFiche:
+      type: object
+      required: [id, telephone, statut, inscritLe, sessionsOuvertes]
+      properties:
+        id: { type: string, format: uuid }
+        telephone: { type: string }
+        civilite: { type: [string, 'null'] }
+        prenom: { type: [string, 'null'] }
+        nom: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        type: { type: [string, 'null'] }
+        statut: { type: string, enum: [ACTIF, INACTIF] }
+        inscritLe: { type: string, format: date-time }
+        blocage:
+          oneOf:
+            - type: object
+              required: [le, motif]
+              properties:
+                le: { type: string, format: date-time }
+                motif: { type: string }
+                par: { type: [string, 'null'] }
+            - type: 'null'
+        sessionsOuvertes: { type: integer }
+    ProfilAttribuable:
+      type: object
+      required: [code, libelle, avecOperateur]
+      properties:
+        code: { type: string, enum: [ADMIN_PLATEFORME, ADMIN_OPERATEUR, GESTIONNAIRE_OPERATEUR] }
+        libelle: { type: string }
+        avecOperateur: { type: boolean }
+    UtilisateurBackOffice:
+      type: object
+      required: [id, login, actif, creeLe]
+      properties:
+        id: { type: string, format: uuid }
+        login: { type: string }
+        nom: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        operateurId: { type: [string, 'null'], format: uuid }
+        operateurNom: { type: [string, 'null'] }
+        profil: { type: [string, 'null'] }
+        actif: { type: boolean }
+        creeLe: { type: string, format: date-time }
+    PageUtilisateurs:
+      type: object
+      required: [contenu, page, taille, totalElements, totalPages]
+      properties:
+        contenu: { type: array, items: { $ref: '#/components/schemas/UtilisateurBackOffice' } }
+        page: { type: integer }
+        taille: { type: integer }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+    UtilisateurCreation:
+      type: object
+      required: [login, profil]
+      properties:
+        login: { type: string, pattern: '^[a-z][a-z0-9._-]{2,63}$' }
+        nom: { type: [string, 'null'], maxLength: 120 }
+        email: { type: [string, 'null'], format: email, maxLength: 254 }
+        profil: { type: string }
+        operateurId: { type: [string, 'null'], format: uuid, description: "Pour la plateforme ; un opérateur crée dans le sien." }
+    UtilisateurModification:
+      type: object
+      required: [profil, actif]
+      properties:
+        nom: { type: [string, 'null'], maxLength: 120 }
+        email: { type: [string, 'null'], format: email, maxLength: 254 }
+        profil: { type: string }
+        actif: { type: boolean }
+    UtilisateurAvecMotDePasse:
+      type: object
+      required: [utilisateur, motDePasseProvisoire]
+      properties:
+        utilisateur: { $ref: '#/components/schemas/UtilisateurBackOffice' }
+        motDePasseProvisoire: { type: string, description: Rendu une seule fois. }
