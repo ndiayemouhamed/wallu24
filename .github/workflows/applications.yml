@@ -22,6 +22,7 @@ jobs:
         working-directory: mobile
     steps:
       - name: Secret EXPO_TOKEN présent ?
+        working-directory: .
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
