@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appeler, type Branche, type Compagnie, type Contrat, type Moi } from '../api/client';
@@ -167,14 +167,15 @@ function AccueilClient({ moi }: { moi: Moi }) {
   const demarrer = useDemarrer();
   const { recommencer, modifier } = useSimulation();
   const [contrat, setContrat] = useState<Contrat | null | undefined>(undefined);
-  useEffect(() => {
+  // Rechargé à chaque retour sur l'accueil : un contrat vient peut-être d'être payé.
+  useFocusEffect(useCallback(() => {
     appeler(() => api.GET('/contrats', { params: { query: { taille: 100 } } })).then((r) => {
-      if (!r.ok) { setContrat(null); return; }
+      if (!r.ok) { setContrat((avant) => avant ?? null); return; }
       // Le contrat actif qui se termine le premier : c'est lui qu'il faut renouveler.
       const actifs = r.donnees.contenu.filter((c) => c.statut === 'ACTIF').sort((a, b) => a.dateFin.localeCompare(b.dateFin));
       setContrat(actifs[0] ?? null);
     });
-  }, [api]);
+  }, [api]));
 
   const prenom = moi.prenom?.trim() || '';
   const nomComplet = `${prenom} ${(moi.nom ?? '').toUpperCase()}`.trim() || 'Mon compte';
