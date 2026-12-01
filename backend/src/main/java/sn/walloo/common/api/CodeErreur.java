@@ -40,6 +40,8 @@ public enum CodeErreur {
     PAIEMENT_DEJA_CONFIRME(409, "Paiement déjà confirmé"),
     SIGNATURE_INVALIDE(401, "Signature invalide"),
     PRODUIT_INCOMPLET(422, "Produit incomplet"),
+    CONTROLE_TARIF_REQUIS(422, "Contrôle des tarifs requis"),
+    CONTRAT_NON_ANNULABLE(409, "Contrat non annulable"),
     TROP_DE_REQUETES(429, "Trop de requêtes"),
     ERREUR_INTERNE(500, "Erreur interne");
 

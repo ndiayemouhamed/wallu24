@@ -1,5 +1,7 @@
 package sn.walloo.iam.internal;
 
+import java.util.UUID;
+
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -11,7 +13,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
@@ -39,7 +40,7 @@ class ConfigurationSecurite {
     static final int TAILLE_MIN_CLE = 32;
 
     @Bean
-    SecurityFilterChain chaineDeSecurite(HttpSecurity http, ReponsesErreurSecurite erreurs) throws Exception {
+    SecurityFilterChain chaineDeSecurite(HttpSecurity http, ReponsesErreurSecurite erreurs, CompteJdbc comptes) throws Exception {
         http.csrf(c -> c.disable())
                 .httpBasic(b -> b.disable())
                 .formLogin(f -> f.disable())
@@ -55,10 +56,25 @@ class ConfigurationSecurite {
                         // Prestataires de paiement : authentifiés par la signature HMAC du corps (L2-T4).
                         .requestMatchers(HttpMethod.POST, "/paiements/notifications/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/moyens-paiement").permitAll()
+                        // Promotions de l'accueil (BO-T11), visibles avant connexion.
+                        .requestMatchers(HttpMethod.GET, "/promotions", "/promotions/*/image").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
-                        .jwt(Customizer.withDefaults())
+                        // Un compte désactivé ou bloqué (BO-T9, BO-T10) perd l'accès dès la requête suivante.
+                        .jwt(j -> j.jwtAuthenticationConverter(jeton -> {
+                            UUID id;
+                            try {
+                                id = UUID.fromString(jeton.getSubject());
+                            } catch (IllegalArgumentException | NullPointerException e) {
+                                throw new org.springframework.security.authentication.BadCredentialsException("Sujet du jeton invalide");
+                            }
+                            if (comptes.parId(id).filter(c -> c.statut() == CompteJdbc.Statut.ACTIF).isEmpty()) {
+                                throw new org.springframework.security.authentication.DisabledException("Compte inactif");
+                            }
+                            // Avec une liste de droits (même vide), le jeton est marqué authentifié ; les droits sont relus en base.
+                            return new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(jeton, java.util.List.of());
+                        }))
                         .authenticationEntryPoint(erreurs)
                         .accessDeniedHandler(erreurs))
                 .exceptionHandling(e -> e.authenticationEntryPoint(erreurs).accessDeniedHandler(erreurs));

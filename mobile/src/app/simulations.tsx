@@ -15,7 +15,7 @@ import { Chargement } from '../ui/souscription';
 import { C, F } from '../ui/theme';
 import { Badge, BoutonCarte, BoutonPilule, CarreVoiture, EcranCarte, LogoCompagnie, nomCourt, V3 } from '../ui/v3';
 
-/** Mes simulations (maquette V3 « mes simulations », P18) : devis des 15 derniers jours ; prix recalculé après 30 minutes. */
+/** Mes simulations (maquette V3 « mes simulations », P18) : devis récents (durée réglée dans le back office, 15 jours par défaut) ; prix garanti jusqu'à `valideJusquA`. */
 export default function MesSimulations() {
   const api = useApi();
   const { recommencer } = useSimulation();
@@ -74,7 +74,7 @@ export default function MesSimulations() {
       {devis.length === 0 && (
         <View style={{ alignItems: 'center', gap: 12, paddingVertical: 32 }}>
           <Icone nom="simulations" taille={48} couleur={C.inactif} epaisseur={1.6} />
-          <Texte style={{ color: C.gris, textAlign: 'center', maxWidth: 280 }}>Choisissez une offre après une simulation : votre devis sera gardé ici 15 jours.</Texte>
+          <Texte style={{ color: C.gris, textAlign: 'center', maxWidth: 280 }}>Choisissez une offre après une simulation : votre devis sera gardé ici quelques jours.</Texte>
         </View>
       )}
       {visibles.map((d) => {

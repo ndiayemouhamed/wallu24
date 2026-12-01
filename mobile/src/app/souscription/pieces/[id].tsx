@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from 
 import { appeler, type Panne, type TypePiece } from '../../../api/client';
 import { useApiComplete } from '../../../api/ContexteApi';
 import { accueil, retour } from '../../../session/navigation';
-import { envoyerPiece, PIECES } from '../../../souscription/outils';
+import { envoyerPiece, PIECES, piecesAFournir, sousTitrePieces } from '../../../souscription/outils';
 import { EcranPanne } from '../../../ui/EcranPanne';
 import { Icone } from '../../../ui/Icone';
 import { MessageErreur, Texte } from '../../../ui/composants';
@@ -18,6 +18,8 @@ export default function Pieces() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useApiComplete();
   const [deposees, setDeposees] = useState<TypePiece[] | null>(null);
+  // Pièces exigées pour ce produit, réglées dans le back office (BO-T6).
+  const [requises, setRequises] = useState<TypePiece[]>(PIECES.map((p) => p.type));
   const [enCours, setEnCours] = useState<TypePiece | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [panne, setPanne] = useState<Exclude<Panne, { type: 'saisie' }> | null>(null);
@@ -25,7 +27,7 @@ export default function Pieces() {
   const charger = useCallback(async () => {
     setPanne(null);
     const r = await appeler(() => api.client.GET('/souscriptions/devis/{id}', { params: { path: { id } } }));
-    if (r.ok) setDeposees(r.donnees.piecesDeposees);
+    if (r.ok) { setDeposees(r.donnees.piecesDeposees); setRequises(r.donnees.piecesRequises); }
     else if (r.panne.type === 'saisie') setErreur(r.panne.probleme.detail ?? 'Devis introuvable.');
     else setPanne(r.panne);
   }, [api, id]);
@@ -51,7 +53,7 @@ export default function Pieces() {
     } else if (p.type === 'saisie') {
       setErreur(p.probleme.code === 'FICHIER_TROP_VOLUMINEUX' ? 'Photo trop lourde (5 Mo au plus) : reprenez-la.'
         : p.probleme.code === 'TYPE_MEDIA_NON_SUPPORTE' ? 'Format refusé : envoyez une photo (JPEG, PNG) ou un PDF.'
-          : p.probleme.code === 'DEVIS_EXPIRE' ? 'Ce devis a expiré : revenez au devis pour recalculer le prix.'
+          : p.probleme.code === 'DEVIS_EXPIRE' ? (p.probleme.detail ?? 'Ce devis a expiré : revenez au devis pour recalculer le prix.')
             : p.probleme.detail ?? "La photo n'a pas pu être enregistrée.");
     } else if (p.type === 'reseau') {
       setErreur("Pas de connexion : la photo n'a pas été envoyée. Réessayez.");
@@ -74,7 +76,8 @@ export default function Pieces() {
 
   if (panne) return <EcranPanne panne={panne} surReessayer={charger} surRevenir={retour} />;
   if (!deposees) return erreur ? <View style={{ flex: 1, padding: 24 }}><MessageErreur>{erreur}</MessageErreur></View> : <Chargement libelle="Chargement" />;
-  const complet = PIECES.every((p) => deposees.includes(p.type));
+  const aFournir = piecesAFournir(requises);
+  const complet = aFournir.every((p) => deposees.includes(p.type));
 
   const pied = (
     <>
@@ -91,11 +94,11 @@ export default function Pieces() {
         <View style={s.carreAppareil}><Icone nom="appareil" taille={28} couleur={C.blanc} epaisseur={2} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <Texte accessibilityRole="header" style={{ fontSize: 20, fontFamily: F.tresGras, color: V3.bleu }}>Photos des papiers</Texte>
-          <Texte style={{ fontSize: 13, color: C.gris }}>Carte grise et pièce d'identité, devant et dos</Texte>
+          <Texte style={{ fontSize: 13, color: C.gris }}>{sousTitrePieces(aFournir)}</Texte>
         </View>
       </View>
       <View style={s.grille}>
-        {PIECES.map((p) => {
+        {aFournir.map((p) => {
           const ok = deposees.includes(p.type);
           const envoi = enCours === p.type;
           return (

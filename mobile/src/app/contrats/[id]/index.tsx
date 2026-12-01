@@ -13,7 +13,7 @@ import { Icone, type NomIcone } from '../../../ui/Icone';
 import { MessageErreur, Texte } from '../../../ui/composants';
 import { Chargement } from '../../../ui/souscription';
 import { C, F } from '../../../ui/theme';
-import { Badge, CarreIcone, CarreVoiture, EcranCarte, LogoCompagnie, nomCourt, Periode, Plaque, Protections, V3 } from '../../../ui/v3';
+import { Badge, CarreIcone, CarreVoiture, EcranCarte, LogoCompagnie, nomCourt, Note, Periode, Plaque, Protections, V3 } from '../../../ui/v3';
 
 /** Mon contrat (maquette V3 « Mon contrat ») : résumé, protections, documents, historique, contacts. */
 export default function DetailContrat() {
@@ -44,6 +44,7 @@ export default function DetailContrat() {
   const nom = nomCourt(contrat.compagnie.nom);
   const paiement = contrat.paiement;
   const declarable = contratsDeclarables([contrat], jour).length > 0;
+  const annule = contrat.statut === 'ANNULE';
 
   return (
     <EcranCarte titre="Mon contrat" surRetour={retour} surFermer={accueil}>
@@ -60,8 +61,13 @@ export default function DetailContrat() {
           <Plaque numero={contrat.vehicule.immatriculation} grand />
         </View>
         <Periode debut={dateCourte(contrat.dateDebut)} fin={dateCourte(contrat.dateFin)} part={partEcoulee(contrat, jour)} couleur={fin ? V3.brun : V3.bleu} />
-        <Badge libelle={echeance(contrat, jour)} fond={C.blanc} couleur={fin ? V3.brun : V3.bleu} />
+        <Badge libelle={echeance(contrat, jour)} fond={annule ? C.rougeFond : C.blanc} couleur={annule ? C.rouge : fin ? V3.brun : V3.bleu} />
       </View>
+      {contrat.annulation && (
+        <Note icone="info" fond={C.rougeFond} couleur={C.rouge}>
+          {`Contrat annulé le ${dateCourte(contrat.annulation.le.slice(0, 10))} : ${contrat.annulation.motif}. Vous n'êtes plus couvert ; pour un remboursement, contactez le service client.`}
+        </Note>
+      )}
 
       <Texte accessibilityRole="header" style={s.titre}>Vous êtes protégé contre</Texte>
       <Protections lignes={garanties} montants />
@@ -70,7 +76,7 @@ export default function DetailContrat() {
       {contrat.attestationDisponible ? (
         <LigneDocument testID="document-attestation" icone="qr" titre="Attestation" detail="À montrer en cas de contrôle" surAppui={() => router.push(`/contrats/${contrat.id}/attestation`)} />
       ) : (
-        <Texte style={{ fontSize: 13, color: C.gris }}>L'attestation sera disponible quand le contrat sera payé.</Texte>
+        <Texte style={{ fontSize: 13, color: C.gris }}>{annule ? "Le contrat est annulé : l'attestation n'est plus valable." : "L'attestation sera disponible quand le contrat sera payé."}</Texte>
       )}
       {paiement && (
         <LigneDocument icone="billet" titre="Reçu de paiement" detail={`${formaterMontant(contrat.totalPaye)} F · ${nomMoyen(paiement.moyen)} · ${dateCourte(paiement.payeLe.slice(0, 10))}`} />
@@ -78,6 +84,7 @@ export default function DetailContrat() {
 
       <Texte accessibilityRole="header" style={s.titre}>Historique</Texte>
       <View>
+        {contrat.annulation && <Etape icone="fermer" fond={C.rouge} titre="Contrat annulé" detail={dateCourte(contrat.annulation.le.slice(0, 10))} />}
         {paiement && <Etape icone="coche" fond={C.vert} titre={`Payé par ${nomMoyen(paiement.moyen)}`} detail={`${dateCourte(paiement.payeLe.slice(0, 10))} · ${formaterMontant(contrat.totalPaye)} F`} />}
         <Etape icone="papiers" titre="Papiers envoyés" detail="Carte grise et pièce d'identité" />
         <Etape icone="bouclierVide" titre="Contrat créé" detail="Souscrit dans l'application" dernier />

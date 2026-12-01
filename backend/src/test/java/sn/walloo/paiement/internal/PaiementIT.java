@@ -105,6 +105,22 @@ class PaiementIT {
         assertThat(lire(encore).get("code").asString()).isEqualTo("PAIEMENT_DEJA_CONFIRME");
     }
 
+    /** BO-T6 : un moyen retiré dans le back office n'est plus proposé ni accepté. */
+    @Test
+    void unMoyenRetireNEstPlusProposeNiAccepte() throws Exception {
+        var devis = devisAvecPieces();
+        jdbc.sql("INSERT INTO common.parametre (cle, valeur, modifie_le) VALUES ('paiement.moyens', 'WAVE,ORANGE_MONEY', now())").update();
+        try {
+            assertThat(lire(envoyer("GET", "/moyens-paiement", null, null)).toString()).isEqualTo("[\"WAVE\",\"ORANGE_MONEY\"]");
+            var refus = payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "CARTE");
+            assertThat(refus.statusCode()).isEqualTo(422);
+            assertThat(lire(refus).get("code").asString()).isEqualTo("MOYEN_PAIEMENT_NON_AUTORISE");
+            assertThat(payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "WAVE").statusCode()).isEqualTo(201);
+        } finally {
+            jdbc.sql("DELETE FROM common.parametre WHERE cle = 'paiement.moyens'").update();
+        }
+    }
+
     @Test
     void paiementRefusePuisNouvelEssaiSurLeMemeContrat() throws Exception {
         var devis = devisAvecPieces();
@@ -230,6 +246,95 @@ class PaiementIT {
         assertThat(export.body().lines().toList()).hasSize(2);
         assertThat(export.body()).contains("Numéro;Souscrit le").contains(numero + ";").contains(";ACTIF;");
         assertThat(envoyer("GET", "/contrats/export", client, null).statusCode()).isEqualTo(403);
+    }
+
+    /** BO-T7 et BO-T8 : suivi d'un contrat payé dans le back office, puis annulation avec remboursement déclaré. */
+    @Test
+    void suiviPuisAnnulationParLeBackOffice() throws Exception {
+        var devis = devisAvecPieces();
+        var p = lire(payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "WAVE"));
+        envoyer("POST", "/simulateur/paiements/" + p.get("id").asString() + "/accepter", client, null);
+        var contratId = lire(envoyer("GET", "/paiements/" + p.get("id").asString(), client, null)).get("contratId").asString();
+        var plateforme = lire(envoyer("POST", "/auth/login", null,
+                Map.of("type", "LOGIN_MOT_DE_PASSE", "login", "admin.initial", "motDePasse", "Mot-de-passe-initial-1"))).get("accessToken").asString();
+        var contrat = lire(envoyer("GET", "/contrats/" + contratId, plateforme, null));
+        var numero = contrat.get("numero").asString();
+        var plaque = contrat.get("vehicule").get("immatriculation").asString();
+
+        // Liste filtrée et export.
+        var trouve = lire(envoyer("GET", "/contrats?q=" + plaque.toLowerCase() + "&compagnie=AXA&du=" + demain.minusDays(1), plateforme, null));
+        assertThat(contenu(trouve).map(c -> c.get("numero").asString())).containsExactly(numero);
+        assertThat(lire(envoyer("GET", "/contrats?q=" + numero + "&au=" + demain.minusDays(2), plateforme, null)).get("totalElements").asLong()).isZero();
+        var csv = envoyer("GET", "/contrats/export?q=" + numero, plateforme, null);
+        assertThat(csv.headers().firstValue("Content-Type").orElse("")).startsWith("text/csv");
+        assertThat(csv.body()).contains("Numéro;Souscrit le").contains(numero + ";").contains(";ACTIF;");
+
+        // Pièces et paiements, réservés au back office ; ouverture d'une pièce journalisée.
+        assertThat(lire(envoyer("GET", "/contrats/" + contratId + "/pieces", plateforme, null)).size()).isEqualTo(4);
+        assertThat(envoyer("GET", "/contrats/" + contratId + "/pieces", client, null).statusCode()).isEqualTo(403);
+        var piece = http.send(HttpRequest.newBuilder(uri("/contrats/" + contratId + "/pieces/CARTE_GRISE_RECTO"))
+                .header("Authorization", "Bearer " + plateforme).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(piece.statusCode()).isEqualTo(200);
+        assertThat(piece.body()).isEqualTo(JPEG);
+        assertThat(jdbc.sql("SELECT count(*) FROM common.audit_event WHERE action = 'SOUSCRIPTION.PIECE_CONSULTEE' AND cible_id = :c")
+                .param("c", contratId).query(Long.class).single()).isEqualTo(1);
+        var paiements = lire(envoyer("GET", "/contrats/" + contratId + "/paiements", plateforme, null));
+        assertThat(paiements.get(0).get("statut").asString()).isEqualTo("CONFIRME");
+        assertThat(paiements.get(0).get("notifications").size()).isEqualTo(1);
+        assertThat(envoyer("GET", "/contrats/" + contratId + "/paiements", client, null).statusCode()).isEqualTo(403);
+
+        // Annulation avec remboursement déclaré (BO-D6).
+        var montant = p.get("montant").asLong();
+        assertThat(envoyer("POST", "/contrats/" + contratId + "/annulation", client, Map.of("motif", "Erreur")).statusCode()).isEqualTo(403);
+        var annulation = Map.of("motif", "Doublon signalé par le client",
+                "remboursement", Map.of("reference", "WAVE-RBT-001", "rembourseLe", LocalDate.now(ZoneId.of("Africa/Dakar")).toString(), "montant", montant));
+        assertThat(envoyer("POST", "/contrats/" + contratId + "/annulation", plateforme, annulation).statusCode()).isEqualTo(204);
+        var annule = lire(envoyer("GET", "/contrats/" + contratId, plateforme, null));
+        assertThat(annule.get("statut").asString()).isEqualTo("ANNULE");
+        assertThat(annule.get("attestationDisponible").asBoolean()).isFalse();
+        assertThat(annule.get("annulation").get("motif").asString()).isEqualTo("Doublon signalé par le client");
+        var rembourse = lire(envoyer("GET", "/contrats/" + contratId + "/paiements", plateforme, null)).get(0);
+        assertThat(rembourse.get("statut").asString()).isEqualTo("REMBOURSE");
+        assertThat(rembourse.get("remboursement").get("reference").asString()).isEqualTo("WAVE-RBT-001");
+        assertThat(rembourse.get("remboursement").get("declarePar").asString()).isEqualTo("admin.initial");
+        var encore = envoyer("POST", "/contrats/" + contratId + "/annulation", plateforme, Map.of("motif", "Encore"));
+        assertThat(encore.statusCode()).isEqualTo(409);
+        assertThat(lire(encore).get("code").asString()).isEqualTo("CONTRAT_NON_ANNULABLE");
+        assertThat(envoyer("GET", "/contrats/" + contratId + "/attestation", client, null).statusCode()).isEqualTo(404);
+    }
+
+    /** BO-T12 : chiffres égaux à la somme des contrats et paiements de la période. */
+    @Test
+    void tableauDeBordEgalALaSommeDesContratsEtPaiements() throws Exception {
+        var devis = devisAvecPieces();
+        var p = lire(payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "ORANGE_MONEY"));
+        envoyer("POST", "/simulateur/paiements/" + p.get("id").asString() + "/accepter", client, null);
+        var plateforme = lire(envoyer("POST", "/auth/login", null,
+                Map.of("type", "LOGIN_MOT_DE_PASSE", "login", "admin.initial", "motDePasse", "Mot-de-passe-initial-1"))).get("accessToken").asString();
+        var aujourdhui = LocalDate.now(ZoneId.of("Africa/Dakar"));
+        var tableau = lire(envoyer("GET", "/tableau-de-bord?du=" + aujourdhui.minusDays(6) + "&au=" + aujourdhui, plateforme, null));
+
+        var debut = aujourdhui.minusDays(6).atStartOfDay(ZoneId.of("Africa/Dakar")).toOffsetDateTime();
+        var fin = aujourdhui.plusDays(1).atStartOfDay(ZoneId.of("Africa/Dakar")).toOffsetDateTime();
+        var attendu = jdbc.sql("""
+                SELECT count(*), coalesce(sum(d.total_a_payer), 0) FROM souscription.contrat c JOIN souscription.devis d ON d.id = c.devis_id
+                WHERE c.paye_le >= :du AND c.paye_le < :au AND c.statut <> 'ANNULE'
+                """).param("du", debut).param("au", fin).query((rs, n) -> new long[] {rs.getLong(1), rs.getLong(2)}).single();
+        assertThat(tableau.get("ventes").get("nombre").asLong()).isEqualTo(attendu[0]).isPositive();
+        assertThat(tableau.get("ventes").get("montant").asLong()).isEqualTo(attendu[1]);
+        long somme = 0;
+        for (var c : tableau.get("parCompagnie")) {
+            somme += c.get("montant").asLong();
+        }
+        assertThat(somme).isEqualTo(attendu[1]);
+        var confirmesDuJour = jdbc.sql("""
+                SELECT count(*) FROM paiement.paiement WHERE statut = 'CONFIRME' AND cree_le >= :du AND cree_le < :au
+                """).param("du", aujourdhui.atStartOfDay(ZoneId.of("Africa/Dakar")).toOffsetDateTime()).param("au", fin)
+                .query(Long.class).single();
+        assertThat(tableau.get("paiementsDuJour").get("confirmes").asLong()).isEqualTo(confirmesDuJour).isPositive();
+        assertThat(tableau.get("contratsActifs").asLong()).isPositive();
+        assertThat(envoyer("GET", "/tableau-de-bord", client, null).statusCode()).isEqualTo(403);
+        assertThat(envoyer("GET", "/tableau-de-bord?du=" + aujourdhui + "&au=" + aujourdhui.minusDays(1), plateforme, null).statusCode()).isEqualTo(400);
     }
 
     // ---------- Outils ----------

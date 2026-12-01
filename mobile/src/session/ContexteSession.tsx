@@ -1,8 +1,10 @@
+import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { appeler, type Jetons, type Moi, type Panne } from '../api/client';
 import { useApiComplete } from '../api/ContexteApi';
 
-type Etat = { statut: 'chargement' } | { statut: 'anonyme' } | { statut: 'connecte'; moi: Moi };
+/** `fermee` : le serveur a refusé la session en cours (compte suspendu, sessions fermées par le back office). */
+type Etat = { statut: 'chargement' } | { statut: 'anonyme'; fermee?: boolean } | { statut: 'connecte'; moi: Moi };
 
 type Valeur = {
   etat: Etat;
@@ -22,6 +24,14 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
     const r = await appeler(() => client.GET('/me'));
     setEtat(r.ok ? { statut: 'connecte', moi: r.donnees } : { statut: 'anonyme' });
   }, [client]);
+
+  useEffect(() => {
+    session.surFermeture = () => {
+      setEtat({ statut: 'anonyme', fermee: true });
+      router.replace({ pathname: '/compte/connexion', params: { suite: '/' } });
+    };
+    return () => { session.surFermeture = null; };
+  }, [session]);
 
   useEffect(() => {
     session.rafraichir().then((ok) => (ok ? chargerMoi() : setEtat({ statut: 'anonyme' })));

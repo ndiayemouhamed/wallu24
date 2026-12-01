@@ -58,7 +58,11 @@ class ServiceContrats {
     record Detail(Contrat contrat, String compagnieNom) {}
 
     /** Filtres de la liste et de l'export : statut, recherche (numéro ou immatriculation), période de souscription. */
-    record Filtres(StatutContrat statut, String recherche, LocalDate du, LocalDate au) {}
+    record Filtres(StatutContrat statut, String recherche, LocalDate du, LocalDate au, String compagnie, UUID client) {
+        Filtres(StatutContrat statut, String recherche, LocalDate du, LocalDate au) {
+            this(statut, recherche, du, au, null, null);
+        }
+    }
 
     static final int MAX_EXPORT = 10_000;
 
@@ -164,6 +168,14 @@ class ServiceContrats {
             where.add(STATUT + " = :statut");
             params.put("statut", f.statut().name());
         }
+        if (f.compagnie() != null && !f.compagnie().isBlank()) {
+            where.add("d.compagnie_code = :compagnie");
+            params.put("compagnie", f.compagnie().strip());
+        }
+        if (f.client() != null) {
+            where.add("c.client_id = :clientFiltre");
+            params.put("clientFiltre", f.client());
+        }
         var q = f.recherche() == null ? "" : f.recherche().strip();
         if (q.length() >= 2) {
             var cle = ServiceDevis.cleImmatriculation(q);
@@ -180,6 +192,69 @@ class ServiceContrats {
     @Transactional(readOnly = true)
     Contrat lire(UUID id) {
         return contrat(trouver(id));
+    }
+
+    boolean estClient() {
+        return utilisateurs.exiger().profils().contains(ServiceDevis.PROFIL_CLIENT);
+    }
+
+    // ---------- Pièces déposées (BO-T7, BO-D7) ----------
+
+    /** Profils qui peuvent ouvrir une pièce d'identité ou une carte grise (BO-D7) ; chaque ouverture est journalisée. */
+    static final java.util.Set<String> PROFILS_PIECES = java.util.Set.of("ADMIN_PLATEFORME", "ADMIN_OPERATEUR");
+
+    @Transactional(readOnly = true)
+    java.util.List<MessagesSouscription.PieceDeposee> pieces(UUID contratId) {
+        if (estClient()) {
+            throw new ErreurMetier(CodeErreur.ACCES_REFUSE, "Réservé au back office.");
+        }
+        trouver(contratId);
+        return jdbc.sql("""
+                SELECT p.type, p.type_contenu, p.taille, p.depose_le FROM souscription.piece p
+                JOIN souscription.contrat c ON c.devis_id = p.devis_id WHERE c.id = :id ORDER BY p.type
+                """).param("id", contratId).query((rs, n) -> new MessagesSouscription.PieceDeposee(
+                        MessagesSouscription.TypePiece.valueOf(rs.getString(1)), rs.getString(2), rs.getInt(3),
+                        rs.getObject(4, OffsetDateTime.class).toInstant())).list();
+    }
+
+    record Fichier(byte[] contenu, String type) {}
+
+    @Transactional   // écrit dans le journal d'audit
+    Fichier piece(UUID contratId, MessagesSouscription.TypePiece type, sn.walloo.common.api.StockageObjets stockage,
+                  sn.walloo.common.api.JournalAudit journal) {
+        var u = utilisateurs.exiger();
+        if (u.profils().stream().noneMatch(PROFILS_PIECES::contains)) {
+            throw new ErreurMetier(CodeErreur.ACCES_REFUSE, "Seuls les administrateurs peuvent ouvrir les pièces déposées.");
+        }
+        var l = trouver(contratId);
+        var cle = jdbc.sql("""
+                SELECT p.cle_stockage || '|' || p.type_contenu FROM souscription.piece p
+                JOIN souscription.contrat c ON c.devis_id = p.devis_id WHERE c.id = :id AND p.type = :t
+                """).param("id", contratId).param("t", type.name()).query(String.class).optional()
+                .orElseThrow(() -> new ErreurMetier(CodeErreur.RESSOURCE_INTROUVABLE, "Pièce non déposée."));
+        var morceaux = cle.split("\\|");
+        var objet = stockage.lire(morceaux[0])
+                .orElseThrow(() -> new ErreurMetier(CodeErreur.RESSOURCE_INTROUVABLE, "Fichier de la pièce introuvable."));
+        journal.enregistrer(sn.walloo.common.api.EvenementAudit.succes("SOUSCRIPTION.PIECE_CONSULTEE").parActeur(u.compteId(), u.operateurId())
+                .surCible("contrat", contratId.toString()).avecDetails(java.util.Map.of("numero", l.numero(), "piece", type.name())));
+        return new Fichier(objet.contenu(), morceaux[1]);
+    }
+
+    @Transactional(readOnly = true)
+    Contrat lire(UUID id) {
+        return contrat(trouver(id));
+    }
+
+    /** Ligne visible par l'utilisateur, sinon 404 (on ne révèle pas l'existence d'un contrat d'autrui). */
+    Ligne trouver(UUID id) {
+        var params = new HashMap<String, Object>();
+        var where = new ArrayList<String>();
+        portee(utilisateurs.exiger(), where, params);
+        where.add("c.id = :id");
+        params.put("id", id);
+        params.put("aujourdhui", horloge.aujourdhui());
+        return jdbc.sql(SELECT + " WHERE " + String.join(" AND ", where)).params(params).query(this::ligne).optional()
+                .orElseThrow(() -> new ErreurMetier(CodeErreur.RESSOURCE_INTROUVABLE, "Contrat introuvable."));
     }
 
     /** Ligne visible par l'utilisateur, sinon 404 (on ne révèle pas l'existence d'un contrat d'autrui). */
@@ -212,12 +287,14 @@ class ServiceContrats {
 
     private static final String SELECT = """
             SELECT c.id, c.numero, %s AS statut_affiche, c.client_id, c.date_debut, c.date_fin, c.cree_le, c.moyen_paiement, c.paye_le,
-                   d.compagnie_code, d.compagnie_nom, d.vehicule, d.lignes, d.total_a_payer, d.prime_ttc, d.frais_operation, d.reseau_code, d.reseau_nom
+                   d.compagnie_code, d.compagnie_nom, d.vehicule, d.lignes, d.total_a_payer, d.prime_ttc, d.frais_operation, d.reseau_code, d.reseau_nom,
+                   c.annule_le, c.motif_annulation
             FROM souscription.contrat c JOIN souscription.devis d ON d.id = c.devis_id""".formatted(STATUT);
 
     record Ligne(UUID id, String numero, StatutContrat statut, UUID clientId, LocalDate dateDebut, LocalDate dateFin, Instant creeLe,
                  String compagnieCode, String compagnieNom, String vehicule, String lignes, long totalPaye,
-                 String reseauCode, String reseauNom, String moyenPaiement, Instant payeLe, long primeTtc, long fraisOperation) {
+                 String reseauCode, String reseauNom, String moyenPaiement, Instant payeLe, long primeTtc, long fraisOperation,
+                 Instant annuleLe, String motifAnnulation) {
 
         boolean attestationDisponible() {
             return statut == StatutContrat.ACTIF || statut == StatutContrat.EXPIRE;
@@ -231,7 +308,9 @@ class ServiceContrats {
                 rs.getString("vehicule"), rs.getString("lignes"), rs.getLong("total_a_payer"), rs.getString("reseau_code"),
                 rs.getString("reseau_nom"), rs.getString("moyen_paiement"),
                 rs.getObject("paye_le", OffsetDateTime.class) == null ? null : rs.getObject("paye_le", OffsetDateTime.class).toInstant(),
-                rs.getLong("prime_ttc"), rs.getLong("frais_operation"));
+                rs.getLong("prime_ttc"), rs.getLong("frais_operation"),
+                rs.getObject("annule_le", OffsetDateTime.class) == null ? null : rs.getObject("annule_le", OffsetDateTime.class).toInstant(),
+                rs.getString("motif_annulation"));
     }
 
     Contrat contrat(Ligne l) {
@@ -239,6 +318,7 @@ class ServiceContrats {
         return new Contrat(l.id(), l.numero(), l.statut(), new Compagnie(l.compagnieCode(), l.compagnieNom()), json.readTree(l.vehicule()),
                 json.readTree(l.lignes()), l.dateDebut(), l.dateFin(), l.totalPaye(), new Assure(i.prenom(), i.nom(), i.telephone()),
                 l.reseauCode() == null ? null : new ReseauVendeur(l.reseauCode(), l.reseauNom()), l.attestationDisponible(), l.creeLe(),
-                l.moyenPaiement() == null ? null : new PaiementContrat(l.moyenPaiement(), l.payeLe()), l.primeTtc(), l.fraisOperation());
+                l.moyenPaiement() == null ? null : new PaiementContrat(l.moyenPaiement(), l.payeLe()), l.primeTtc(), l.fraisOperation(),
+                l.annuleLe() == null ? null : new MessagesSouscription.Annulation(l.annuleLe(), l.motifAnnulation()));
     }
 }

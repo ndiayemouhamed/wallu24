@@ -1,5 +1,12 @@
 import { Route, Routes } from 'react-router-dom';
 import { Cadre } from './cadre/Cadre';
+import { Promotions } from './contenus/Promotions';
+import { TableauDeBord } from './tableau/TableauDeBord';
+import { ClientFiche, ClientsListe } from './comptes/Clients';
+import { UtilisateurFiche, UtilisateursListe } from './comptes/Utilisateurs';
+import { ParametresSouscription } from './parametres/ParametresSouscription';
+import { TarifsCompagnie, TarifsListe } from './tarifs/TarifsListe';
+import { VersionTarif } from './tarifs/VersionTarif';
 import { CompagnieFiche } from './catalogue/CompagnieFiche';
 import { CompagniesListe } from './catalogue/CompagniesListe';
 import { ContratFiche } from './contrats/ContratFiche';
@@ -36,8 +43,19 @@ export function App() {
         <Route path="catalogue" element={<Generique />} />
         <Route path="produits" element={<ProduitsListe />} />
         <Route path="produits/:code" element={<ProduitFiche />} />
+        <Route path="tarifs" element={<TarifsListe />} />
+        <Route path="tarifs/versions/:id" element={<VersionTarif />} />
+        <Route path="tarifs/:code" element={<TarifsCompagnie />} />
+        <Route path="parametres" element={<ParametresSouscription />} />
         <Route path="contrats" element={<ContratsListe />} />
         <Route path="contrats/:id" element={<ContratFiche />} />
+        <Route path="clients" element={<ClientsListe />} />
+        <Route path="clients/:id" element={<ClientFiche />} />
+        <Route path="utilisateurs" element={<UtilisateursListe />} />
+        <Route path="utilisateurs/nouveau" element={<UtilisateurFiche key="nouveau" />} />
+        <Route path="utilisateurs/:id" element={<UtilisateurFiche />} />
+        <Route path="promotions" element={<Promotions />} />
+        <Route path="tableau-de-bord" element={<TableauDeBord />} />
         <Route path="sinistres" element={<SinistresListe />} />
         <Route path="sinistres/:id" element={<SinistreFiche />} />
         <Route path="*" element={<Introuvable />} />

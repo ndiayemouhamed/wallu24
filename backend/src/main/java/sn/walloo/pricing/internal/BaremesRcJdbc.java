@@ -47,6 +47,11 @@ class BaremesRcJdbc implements BaremesRc {
         return true;
     }
 
+    java.util.Optional<String> empreinteChargee() {
+        return jdbc.sql("SELECT empreinte FROM pricing.referentiel WHERE nom = :n").param("n", NOM_REFERENTIEL)
+                .query(String.class).optional();
+    }
+
     @Override
     public OptionalInt primeAnnuelle(String compagnie, String categorie, Energie energie, int puissanceCv, boolean remorque) {
         if (puissanceCv < 1) {

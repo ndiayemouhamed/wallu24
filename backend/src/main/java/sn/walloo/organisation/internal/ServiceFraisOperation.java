@@ -24,12 +24,15 @@ class ServiceFraisOperation implements FraisOperation {
     private final ServiceOrganisation organisation;
     private final JournalAudit journal;
     private final BigDecimal tauxDefaut;
+    private final sn.walloo.common.api.Parametres parametres;
 
     ServiceFraisOperation(OrganisationJdbc jdbc, ServiceOrganisation organisation, JournalAudit journal,
-                          @Value("${walloo.frais-operation.taux-defaut:5.00}") BigDecimal tauxDefaut) {
+                          @Value("${walloo.frais-operation.taux-defaut:5.00}") BigDecimal tauxDefaut,
+                          sn.walloo.common.api.Parametres parametres) {
         this.jdbc = jdbc;
         this.organisation = organisation;
         this.journal = journal;
+        this.parametres = parametres;
         if (tauxDefaut.signum() < 0 || tauxDefaut.compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new IllegalStateException("walloo.frais-operation.taux-defaut hors de [0, 100] : " + tauxDefaut);
         }
@@ -39,7 +42,9 @@ class ServiceFraisOperation implements FraisOperation {
     @Override
     @Transactional(readOnly = true)
     public BigDecimal tauxPour(UUID operateurId) {
-        return operateurId == null ? tauxDefaut : jdbc.tauxFraisOperation(operateurId).orElse(tauxDefaut);
+        var defaut = parametres.lire(sn.walloo.common.api.Parametres.FRAIS_OPERATION_DEFAUT)
+                .map(v -> new BigDecimal(v.valeur()).setScale(2, RoundingMode.HALF_UP)).orElse(tauxDefaut);   // BO-T6
+        return operateurId == null ? defaut : jdbc.tauxFraisOperation(operateurId).orElse(defaut);
     }
 
     @Transactional(readOnly = true)

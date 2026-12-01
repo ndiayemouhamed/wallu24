@@ -1,8 +1,10 @@
 import type { Moi } from '../api/client';
-import { voitCatalogue, voitOrganisation } from '../auth/SessionContexte';
+import { voitCatalogue, voitClients, voitOrganisation, voitParametres, voitUtilisateurs } from '../auth/SessionContexte';
 import { voitContrats } from '../contrats/outils';
 import { voitSinistres } from '../sinistres/outils';
 import type { NomIcone } from './icones';
+import { voitPromotions } from '../contenus/Promotions';
+import { voitTableau } from '../tableau/TableauDeBord';
 
 /** Arborescence du menu (docs/specs/Arborescence_menu_sidebar.md, plus « Activité » du lot 2). */
 export type Entree = { id: string; libelle: string; route?: string; visible?: (moi: Moi) => boolean };
@@ -12,14 +14,18 @@ export type Section = { titre: string; groupes: Groupe[] };
 export const ARBORESCENCE: Section[] = [
   { titre: 'Activité', groupes: [
     { id: 'act', libelle: 'Souscriptions', icone: 'contrat', entrees: [
+      { id: 'tableau', libelle: 'Tableau de bord', route: '/tableau-de-bord', visible: voitTableau },
       { id: 'contrats', libelle: 'Contrats', route: '/contrats', visible: voitContrats }, { id: 'sinistres', libelle: 'Sinistres', route: '/sinistres', visible: voitSinistres },
-      { id: 'commissions', libelle: 'Commissions des réseaux' } ] } ] },
+      { id: 'commissions', libelle: 'Commissions des réseaux' } ] },
+    { id: 'param', libelle: 'Paramètres', icone: 'calques', entrees: [
+      { id: 'parametres', libelle: 'Paramètres de la souscription', route: '/parametres', visible: voitParametres },
+      { id: 'promotions', libelle: "Promotions de l'accueil", route: '/promotions', visible: voitPromotions } ] } ] },
   { titre: 'Organisation', groupes: [
     { id: 'pays', libelle: 'Pays', icone: 'globe', entrees: [{ id: 'pays', libelle: 'Pays', route: '/pays', visible: voitOrganisation }] } ] },
   { titre: 'Comptes', groupes: [
     { id: 'op', libelle: 'Opérateurs', icone: 'batiment', entrees: [
       { id: 'operateurs', libelle: 'Les opérateurs', route: '/operateurs', visible: voitOrganisation },
-      { id: 'op-users', libelle: 'Les utilisateurs' } ] },
+      { id: 'op-users', libelle: 'Les utilisateurs', route: '/utilisateurs', visible: voitUtilisateurs } ] },
     { id: 'res', libelle: 'Réseaux', icone: 'reseau', entrees: [
       { id: 'reseaux', libelle: 'Les réseaux', route: '/reseaux', visible: voitOrganisation },
       { id: 'res-users', libelle: 'Les utilisateurs' } ] },
@@ -27,12 +33,13 @@ export const ARBORESCENCE: Section[] = [
       { id: 'cie', libelle: 'Les compagnies', route: '/compagnies', visible: voitCatalogue }, { id: 'cie-users', libelle: 'Les utilisateurs' } ] },
     { id: 'pre', libelle: 'Prestataires de service', icone: 'mallette', entrees: [
       { id: 'pre', libelle: 'Les prestataires' }, { id: 'pre-users', libelle: 'Les utilisateurs' } ] },
-    { id: 'cli', libelle: 'Clients', icone: 'personne', entrees: [{ id: 'cli-users', libelle: 'Les utilisateurs' }] } ] },
+    { id: 'cli', libelle: 'Clients', icone: 'personne', entrees: [{ id: 'cli-users', libelle: 'Les clients', route: '/clients', visible: voitClients }] } ] },
   { titre: 'Catalogues', groupes: [
     { id: 'gen', libelle: 'Génériques', icone: 'calques', entrees: [
       { id: 'generique', libelle: 'Branches, catégories et garanties', route: '/catalogue', visible: voitCatalogue } ] },
     { id: 'prod', libelle: 'Produits', icone: 'boite', entrees: [
-      { id: 'produits', libelle: 'Offres des compagnies', route: '/produits', visible: voitCatalogue } ] } ] },
+      { id: 'produits', libelle: 'Offres des compagnies', route: '/produits', visible: voitCatalogue },
+      { id: 'tarifs', libelle: 'Tarifs et barèmes', route: '/tarifs', visible: voitCatalogue } ] } ] },
 ];
 
 /**
