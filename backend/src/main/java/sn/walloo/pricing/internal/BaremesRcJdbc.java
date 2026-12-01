@@ -66,4 +66,10 @@ class BaremesRcJdbc implements BaremesRc {
         return jdbc.sql("SELECT count(*) FROM pricing.tarif_rc WHERE categorie = :c").param("c", categorie)
                 .query(Long.class).single() > 0;
     }
+
+    @Override
+    public boolean compagnieCouvre(String compagnie, String categorie) {
+        return jdbc.sql("SELECT count(*) FROM pricing.tarif_rc WHERE compagnie = :c AND categorie = :cat")
+                .param("c", compagnie).param("cat", categorie).query(Long.class).single() > 0;
+    }
 }

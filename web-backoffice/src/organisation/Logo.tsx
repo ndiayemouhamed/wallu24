@@ -8,7 +8,8 @@ import { Alerte } from '../commun/composants';
 const TYPES = ['image/png', 'image/jpeg', 'image/svg+xml'];
 const MAX = 1024 * 1024;
 
-type Cible = { type: 'operateurs' | 'reseaux'; id: string };
+type Cible = { type: 'operateurs' | 'reseaux' | 'compagnies'; id: string };
+const TYPES_COMPAGNIE = ['image/png', 'image/jpeg'];
 
 /** Aperçu, dépôt et suppression du logo (O7). Le GET demande le jeton : l'image passe par un blob. */
 export function Logo({ cible, modifiable }: { cible: Cible; modifiable: boolean }) {
@@ -21,9 +22,11 @@ export function Logo({ cible, modifiable }: { cible: Cible; modifiable: boolean 
 
   async function charger() {
     const params = { params: { path: { id: cible.id } }, parseAs: 'blob' as const };
-    const { data } = cible.type === 'operateurs'
-      ? await api.client.GET('/operateurs/{id}/logo', params)
-      : await api.client.GET('/reseaux/{id}/logo', params);
+    const { data } = cible.type === 'compagnies'
+      ? await api.client.GET('/catalogue/compagnies/{code}/logo', { params: { path: { code: cible.id } }, parseAs: 'blob' })
+      : cible.type === 'operateurs'
+        ? await api.client.GET('/operateurs/{id}/logo', params)
+        : await api.client.GET('/reseaux/{id}/logo', params);
     setUrl((ancien) => {
       if (ancien) URL.revokeObjectURL(ancien);
       return data ? URL.createObjectURL(data as Blob) : null;
@@ -38,7 +41,8 @@ export function Logo({ cible, modifiable }: { cible: Cible; modifiable: boolean 
 
   async function deposer(f: File) {
     setErreur(null); setMessage(null);
-    if (!TYPES.includes(f.type)) { setErreur('Format non accepté : PNG, JPG ou SVG.'); return; }
+    const acceptes = cible.type === 'compagnies' ? TYPES_COMPAGNIE : TYPES;
+    if (!acceptes.includes(f.type)) { setErreur(cible.type === 'compagnies' ? 'Format non accepté : PNG ou JPG.' : 'Format non accepté : PNG, JPG ou SVG.'); return; }
     if (f.size > MAX) { setErreur('Fichier trop lourd : 1 Mo maximum.'); return; }
     setEnvoi(true);
     const options = {
@@ -47,9 +51,11 @@ export function Logo({ cible, modifiable }: { cible: Cible; modifiable: boolean 
       bodySerializer: (b: unknown) => b as BodyInit,
       headers: { 'Content-Type': f.type },
     };
-    const { error } = cible.type === 'operateurs'
-      ? await api.client.PUT('/operateurs/{id}/logo', options)
-      : await api.client.PUT('/reseaux/{id}/logo', options);
+    const { error } = cible.type === 'compagnies'
+      ? await api.client.PUT('/catalogue/compagnies/{code}/logo', { ...options, params: { path: { code: cible.id } } })
+      : cible.type === 'operateurs'
+        ? await api.client.PUT('/operateurs/{id}/logo', options)
+        : await api.client.PUT('/reseaux/{id}/logo', options);
     setEnvoi(false);
     if (fichier.current) fichier.current.value = '';
     if (error) { setErreur(messageErreur(error as Probleme)); return; }
@@ -60,9 +66,11 @@ export function Logo({ cible, modifiable }: { cible: Cible; modifiable: boolean 
   async function supprimer() {
     setErreur(null); setMessage(null);
     const options = { params: { path: { id: cible.id } } };
-    const { error } = cible.type === 'operateurs'
-      ? await api.client.DELETE('/operateurs/{id}/logo', options)
-      : await api.client.DELETE('/reseaux/{id}/logo', options);
+    const { error } = cible.type === 'compagnies'
+      ? await api.client.DELETE('/catalogue/compagnies/{code}/logo', { params: { path: { code: cible.id } } })
+      : cible.type === 'operateurs'
+        ? await api.client.DELETE('/operateurs/{id}/logo', options)
+        : await api.client.DELETE('/reseaux/{id}/logo', options);
     if (error) { setErreur(messageErreur(error as Probleme)); return; }
     setMessage('Logo supprimé.');
     await charger();
@@ -80,8 +88,8 @@ export function Logo({ cible, modifiable }: { cible: Cible; modifiable: boolean 
             <label className="depot">
               <Icone nom="envoi" taille={28} />
               <span className="depot-titre">{envoi ? 'Envoi…' : url ? 'Remplacer le logo' : 'Déposer un logo'}</span>
-              <span className="aide">PNG, JPG ou SVG, 1 Mo maximum</span>
-              <input ref={fichier} type="file" accept={TYPES.join(',')} className="visuellement-cache" disabled={envoi}
+              <span className="aide">{cible.type === 'compagnies' ? 'PNG ou JPG' : 'PNG, JPG ou SVG'}, 1 Mo maximum</span>
+              <input ref={fichier} type="file" accept={(cible.type === 'compagnies' ? TYPES_COMPAGNIE : TYPES).join(',')} className="visuellement-cache" disabled={envoi}
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) void deposer(f); }} />
             </label>
             {url && (

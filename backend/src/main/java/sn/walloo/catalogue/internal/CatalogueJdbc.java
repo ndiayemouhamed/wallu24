@@ -130,6 +130,24 @@ class CatalogueJdbc implements Catalogue {
     }
 
     @Override
+    public List<CompagnieVue> compagniesProposant(String typeBranche) {
+        return jdbc.sql("""
+                SELECT c.code, c.nom, c.telephone FROM catalogue.compagnie c
+                WHERE c.actif AND EXISTS (
+                    SELECT 1 FROM catalogue.produit_branche p JOIN catalogue.branche b ON b.id = p.branche_id
+                    WHERE p.compagnie_code = c.code AND p.actif AND b.type = :t)
+                ORDER BY c.nom
+                """).param("t", typeBranche)
+                .query((rs, n) -> new CompagnieVue(rs.getString("code"), rs.getString("nom"), rs.getString("telephone"))).list();
+    }
+
+    /** Le catalogue a-t-il déjà été chargé une fois (la base est alors la source, BO-T2) ? */
+    Optional<String> empreinteChargee() {
+        return jdbc.sql("SELECT empreinte FROM catalogue.referentiel WHERE nom = :n")
+                .param("n", NOM_REFERENTIEL).query(String.class).optional();
+    }
+
+    @Override
     public Optional<Integer> brancheProposee(String type) {
         return branchesProposees().stream().filter(b -> b.type().equals(type)).map(BrancheVue::id).findFirst();
     }

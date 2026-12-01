@@ -121,7 +121,7 @@ class ServiceSimulation {
 
     /** Compagnies demandées (toutes connues et actives, sinon 422) ou toutes les compagnies actives. */
     private List<Catalogue.CompagnieVue> compagnies(List<String> filtre) {
-        var actives = catalogue.compagniesActives();
+        var actives = catalogue.compagniesProposant(BRANCHE);
         if (filtre == null || filtre.isEmpty()) {
             return actives;
         }

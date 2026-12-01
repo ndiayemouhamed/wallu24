@@ -1,5 +1,9 @@
 import { Route, Routes } from 'react-router-dom';
 import { Cadre } from './cadre/Cadre';
+import { CompagnieFiche } from './catalogue/CompagnieFiche';
+import { CompagniesListe } from './catalogue/CompagniesListe';
+import { Generique } from './catalogue/Generique';
+import { ProduitFiche, ProduitsListe } from './catalogue/Produits';
 import { Accueil } from './pages/Accueil';
 import { Connexion } from './pages/Connexion';
 import { Introuvable } from './pages/Introuvable';
@@ -20,6 +24,12 @@ export function App() {
         <Route path="reseaux" element={<ReseauxListe />} />
         <Route path="reseaux/nouveau" element={<ReseauFiche key="nouveau" />} />
         <Route path="reseaux/:id" element={<ReseauFiche />} />
+        <Route path="compagnies" element={<CompagniesListe />} />
+        <Route path="compagnies/nouvelle" element={<CompagnieFiche key="nouvelle" />} />
+        <Route path="compagnies/:code" element={<CompagnieFiche />} />
+        <Route path="catalogue" element={<Generique />} />
+        <Route path="produits" element={<ProduitsListe />} />
+        <Route path="produits/:code" element={<ProduitFiche />} />
         <Route path="*" element={<Introuvable />} />
       </Route>
     </Routes>

@@ -1114,6 +1114,325 @@ paths:
         '409': { $ref: '#/components/responses/Conflit' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  # ======================= Back office : catalogue administrable (BO-T2) =======================
+  /catalogue/compagnies:
+    get:
+      tags: [Catalogue]
+      operationId: listerCompagniesAdmin
+      summary: Compagnies (back office)
+      description: |
+        Toutes les compagnies, actives ou non. Comptes ayant l'une des permissions du catalogue
+        (48ac, 38mca, 38ms). Le catalogue est commun à la plateforme (C11, 1er temps).
+      responses:
+        '200':
+          description: Compagnies, triées par nom
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CompagnieAdmin' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Catalogue]
+      operationId: creerCompagnie
+      summary: Créer une compagnie
+      description: Permission 48ac. La compagnie est créée active, sans produit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompagnieCreation' }
+      responses:
+        '201':
+          description: Compagnie créée
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompagnieAdmin' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /catalogue/compagnies/{code}:
+    parameters:
+      - $ref: '#/components/parameters/CodeCompagnie'
+    get:
+      tags: [Catalogue]
+      operationId: lireCompagnieAdmin
+      summary: Une compagnie (back office)
+      responses:
+        '200':
+          description: Compagnie
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompagnieAdmin' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Catalogue]
+      operationId: modifierCompagnie
+      summary: Modifier, activer ou désactiver une compagnie
+      description: |
+        Permission 48ac. Une compagnie désactivée disparaît des simulations et des nouveaux
+        devis ; ses contrats en cours restent valides.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompagnieModification' }
+      responses:
+        '200':
+          description: Compagnie modifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompagnieAdmin' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /catalogue/compagnies/{code}/logo:
+    parameters:
+      - $ref: '#/components/parameters/CodeCompagnie'
+    get:
+      tags: [Catalogue]
+      operationId: lireLogoCompagnie
+      summary: Lire le logo d'une compagnie
+      responses:
+        '200':
+          description: Image du logo
+          content:
+            image/png: { schema: { type: string, contentMediaType: image/png } }
+            image/jpeg: { schema: { type: string, contentMediaType: image/jpeg } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Catalogue]
+      operationId: deposerLogoCompagnie
+      summary: Déposer ou remplacer le logo d'une compagnie
+      description: "Corps : l'image brute, PNG ou JPEG, 1 Mo au plus. Permission 48ac."
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, contentMediaType: image/png } }
+          image/jpeg: { schema: { type: string, contentMediaType: image/jpeg } }
+      responses:
+        '204': { description: Logo enregistré }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '413': { $ref: '#/components/responses/FichierTropVolumineux' }
+        '415': { $ref: '#/components/responses/TypeMediaNonSupporte' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    delete:
+      tags: [Catalogue]
+      operationId: supprimerLogoCompagnie
+      summary: Supprimer le logo d'une compagnie
+      responses:
+        '204': { description: "Logo supprimé, ou déjà absent" }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /catalogue/branches:
+    get:
+      tags: [Catalogue]
+      operationId: listerBranchesAdmin
+      summary: Catalogue générique (back office)
+      description: Toutes les branches, avec leurs sous-branches (catégories) et leurs garanties, actives ou non.
+      responses:
+        '200':
+          description: Branches
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BrancheAdmin' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /catalogue/branches/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    put:
+      tags: [Catalogue]
+      operationId: modifierBranche
+      summary: Modifier une branche
+      description: Permission 38mca. Les codes et types ne changent pas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LibellesModification' }
+      responses:
+        '200':
+          description: Branche modifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BrancheAdmin' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /catalogue/sous-branches/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    put:
+      tags: [Catalogue]
+      operationId: modifierSousBranche
+      summary: Modifier une sous-branche (catégorie)
+      description: Permission 38mca.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LibellesModification' }
+      responses:
+        '204': { description: Sous-branche modifiée }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /catalogue/garanties/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Catalogue]
+      operationId: modifierGarantie
+      summary: Modifier une garantie générique
+      description: Permission 38mca. Une garantie obligatoire (RC) ne peut pas être désactivée (`400`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GarantieModification' }
+      responses:
+        '204': { description: Garantie modifiée }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /catalogue/produits:
+    get:
+      tags: [Catalogue]
+      operationId: listerProduits
+      summary: Produits (offre d'une compagnie sur une branche)
+      responses:
+        '200':
+          description: Produits, par compagnie puis branche
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProduitResume' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Catalogue]
+      operationId: creerProduit
+      summary: Créer un produit
+      description: |
+        Permission 38ms. Code : compagnie et type de branche (`AXA-AUTO`). Le produit est créé
+        inactif, sans catégorie ni garantie ; il s'active une fois complet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProduitCreation' }
+      responses:
+        '201':
+          description: Produit créé
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Produit' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /catalogue/produits/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string, examples: [AXA-AUTO] }
+    get:
+      tags: [Catalogue]
+      operationId: lireProduit
+      summary: Un produit, ses catégories et ses garanties accordées
+      responses:
+        '200':
+          description: Produit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Produit' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Catalogue]
+      operationId: modifierProduit
+      summary: Modifier un produit, ses catégories et ses garanties accordées
+      description: |
+        Permission 38ms. Les listes remplacent les catégories proposées et les garanties accordées
+        de la compagnie dans cette branche. Activation refusée (`422 PRODUIT_INCOMPLET`, manques
+        dans `erreurs`) sans catégorie, sans garantie obligatoire (RC) ou, en Auto, sans barème RC
+        de la compagnie pour une catégorie proposée.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProduitModification' }
+      responses:
+        '200':
+          description: Produit modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Produit' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
 components:
   securitySchemes:
     jeton:
@@ -1131,6 +1450,11 @@ components:
       schema: { type: integer, minimum: 1 }
 
   parameters:
+    CodeCompagnie:
+      name: code
+      in: path
+      required: true
+      schema: { type: string, examples: [AXA] }
     Id:
       name: id
       in: path
@@ -1291,6 +1615,7 @@ components:
         - VEHICULE_DEJA_ASSURE
         - PAIEMENT_DEJA_CONFIRME
         - SIGNATURE_INVALIDE
+        - PRODUIT_INCOMPLET
         - TROP_DE_REQUETES
         - ERREUR_INTERNE
 
@@ -1922,3 +2247,174 @@ components:
       required: [taux]
       properties:
         taux: { type: number, minimum: 0, maximum: 100, multipleOf: 0.01, description: 'En pourcentage de la prime nette (P1).' }
+
+    # ---------- Catalogue administrable (BO-T2) ----------
+    CompagnieCreation:
+      type: object
+      required: [code, nom]
+      properties:
+        code: { type: string, pattern: '^[A-Z][A-Z0-9]{1,19}$', examples: [SONAM] }
+        nom: { type: string, minLength: 2, maxLength: 100 }
+        adresse: { type: [string, 'null'], maxLength: 200 }
+        contactNom: { type: [string, 'null'], maxLength: 100 }
+        telephone: { type: [string, 'null'], pattern: '^\+[1-9][0-9]{7,14}$' }
+        email: { type: [string, 'null'], format: email, maxLength: 254 }
+        registreCommerce: { type: [string, 'null'], maxLength: 50 }
+    CompagnieModification:
+      type: object
+      required: [nom, actif, version]
+      properties:
+        nom: { type: string, minLength: 2, maxLength: 100 }
+        adresse: { type: [string, 'null'], maxLength: 200 }
+        contactNom: { type: [string, 'null'], maxLength: 100 }
+        telephone: { type: [string, 'null'], pattern: '^\+[1-9][0-9]{7,14}$' }
+        email: { type: [string, 'null'], format: email, maxLength: 254 }
+        registreCommerce: { type: [string, 'null'], maxLength: 50 }
+        actif: { type: boolean }
+        version: { type: integer, minimum: 0 }
+    CompagnieAdmin:
+      type: object
+      required: [code, nom, actif, logo, nombreProduitsActifs, version]
+      properties:
+        code: { type: string }
+        nom: { type: string }
+        adresse: { type: [string, 'null'] }
+        contactNom: { type: [string, 'null'] }
+        telephone: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        registreCommerce: { type: [string, 'null'] }
+        actif: { type: boolean }
+        logo: { $ref: '#/components/schemas/LogoLien' }
+        nombreProduitsActifs: { type: integer, minimum: 0 }
+        version: { type: integer, minimum: 0 }
+    SousBrancheAdmin:
+      type: object
+      required: [id, code, categorie, libelle, actif, version]
+      properties:
+        id: { type: integer }
+        code: { type: integer }
+        categorie: { type: string, examples: [CAT1] }
+        libelle: { type: string }
+        description: { type: [string, 'null'] }
+        slogan: { type: [string, 'null'] }
+        actif: { type: boolean }
+        version: { type: integer, minimum: 0 }
+    GarantieAdmin:
+      type: object
+      required: [code, libelle, obligatoire, actif, version]
+      properties:
+        code: { type: string }
+        libelle: { type: string }
+        description: { type: [string, 'null'] }
+        obligatoire: { type: boolean }
+        actif: { type: boolean }
+        version: { type: integer, minimum: 0 }
+    BrancheAdmin:
+      type: object
+      required: [id, code, type, libelle, actif, version, sousBranches, garanties]
+      properties:
+        id: { type: integer }
+        code: { type: integer }
+        type: { type: string }
+        libelle: { type: string }
+        description: { type: [string, 'null'] }
+        slogan: { type: [string, 'null'] }
+        actif: { type: boolean }
+        version: { type: integer, minimum: 0 }
+        sousBranches:
+          type: array
+          items: { $ref: '#/components/schemas/SousBrancheAdmin' }
+        garanties:
+          type: array
+          items: { $ref: '#/components/schemas/GarantieAdmin' }
+    LibellesModification:
+      type: object
+      required: [libelle, actif, version]
+      properties:
+        libelle: { type: string, minLength: 2, maxLength: 200 }
+        description: { type: [string, 'null'], maxLength: 500 }
+        slogan: { type: [string, 'null'], maxLength: 200 }
+        actif: { type: boolean }
+        version: { type: integer, minimum: 0 }
+    GarantieModification:
+      type: object
+      required: [libelle, actif, version]
+      properties:
+        libelle: { type: string, minLength: 2, maxLength: 100 }
+        description: { type: [string, 'null'], maxLength: 1000 }
+        actif: { type: boolean }
+        version: { type: integer, minimum: 0 }
+    ProduitCreation:
+      type: object
+      required: [compagnie, brancheId]
+      properties:
+        compagnie: { type: string, examples: [AXA] }
+        brancheId: { type: integer }
+    ProduitResume:
+      type: object
+      required: [code, compagnie, compagnieNom, brancheId, brancheType, brancheLibelle, actif, nombreGaranties, nombreCategories]
+      properties:
+        code: { type: string }
+        compagnie: { type: string }
+        compagnieNom: { type: string }
+        brancheId: { type: integer }
+        brancheType: { type: string }
+        brancheLibelle: { type: string }
+        libelle: { type: [string, 'null'] }
+        actif: { type: boolean }
+        nombreGaranties: { type: integer, minimum: 0 }
+        nombreCategories: { type: integer, minimum: 0 }
+    CategorieProduit:
+      type: object
+      required: [categorie, libelle, proposee, bareme]
+      properties:
+        categorie: { type: string }
+        libelle: { type: string }
+        proposee: { type: boolean }
+        bareme: { type: boolean, description: La compagnie a un barème RC pour cette catégorie (Auto). }
+    GarantieProduit:
+      type: object
+      required: [code, libelle, obligatoire, accordee]
+      properties:
+        code: { type: string }
+        libelle: { type: string }
+        obligatoire: { type: boolean }
+        accordee: { type: boolean }
+    Produit:
+      type: object
+      required: [code, compagnie, compagnieNom, brancheId, brancheType, brancheLibelle, actif, version, categories, garanties]
+      properties:
+        code: { type: string }
+        compagnie: { type: string }
+        compagnieNom: { type: string }
+        brancheId: { type: integer }
+        brancheType: { type: string }
+        brancheLibelle: { type: string }
+        libelle: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        slogan: { type: [string, 'null'] }
+        actif: { type: boolean }
+        version: { type: integer, minimum: 0 }
+        categories:
+          type: array
+          items: { $ref: '#/components/schemas/CategorieProduit' }
+        garanties:
+          type: array
+          items: { $ref: '#/components/schemas/GarantieProduit' }
+    ProduitModification:
+      type: object
+      required: [actif, categories, garanties, version]
+      properties:
+        libelle: { type: [string, 'null'], maxLength: 200 }
+        description: { type: [string, 'null'], maxLength: 500 }
+        slogan: { type: [string, 'null'], maxLength: 200 }
+        actif: { type: boolean }
+        categories:
+          type: array
+          items: { type: string }
+          description: Catégories proposées (CAT1…), parmi les sous-branches de la branche.
+        garanties:
+          type: array
+          items: { type: string }
+          description: Codes des garanties accordées, parmi celles de la branche.
+        version: { type: integer, minimum: 0 }

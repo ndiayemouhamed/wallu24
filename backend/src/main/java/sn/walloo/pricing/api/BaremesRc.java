@@ -18,4 +18,7 @@ public interface BaremesRc {
 
     /** Au moins une compagnie a-t-elle un barème pour cette catégorie (T3) ? */
     boolean categorieCouverte(String categorie);
+
+    /** La compagnie a-t-elle un barème pour cette catégorie (activation d'un produit, BO-T2) ? */
+    boolean compagnieCouvre(String compagnie, String categorie);
 }
