@@ -1,16 +1,20 @@
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { ajouterJours, aujourdhui } from '../simulation/offres';
-import { construireDemande, contratsDeclarables, formaterHeure, libelleZones, saisieVide, verifierEtape } from '../sinistres/outils';
+import { construireDemande, contratsDeclarables, dernierMessage, formaterHeure, libelleZones, saisieVide, verifierEtape } from '../sinistres/outils';
+import { coordonnees, formaterAdresse } from '../sinistres/position';
 import { CONNECTE, contrat, fauxServeur, json, rendreApp } from './outils';
 
 const jour = aujourdhui();
 const page = (contenu: unknown[]) => ({ page: 0, taille: 100, totalElements: contenu.length, totalPages: 1, contenu });
 const enCours = (c: Record<string, unknown> = {}) => contrat({ dateDebut: ajouterJours(jour, -20), dateFin: ajouterJours(jour, 345), ...c });
 const declaration = {
-  id: 'sin-1', numero: 'SIN-2026-000027', statut: 'ENVOYEE', type: 'ACCIDENT', date: '2026-11-28', heure: '18:30', lieu: 'Dakar',
+  id: 'sin-1', numero: 'SIN-2026-000027', statut: 'EN_COURS', type: 'ACCIDENT', date: '2026-11-28', heure: '18:30', lieu: 'Dakar',
   contrat: { id: 'contrat-1', numero: 'W24-AUTO-2026-000413', compagnie: { code: 'AXA', nom: 'AXA Sénégal' }, immatriculation: 'DK-4821-BC' },
-  conducteur: null, tiers: null, blesses: false, constat: 'AMIABLE', temoins: [], zones: [], circonstances: null, photos: 0, declareLe: '2026-11-28T19:00:00Z',
+  assure: { prenom: 'Karim', nom: 'Sy', telephone: '+221774120815' }, position: null,
+  conducteur: null, tiers: null, blesses: false, constat: 'AMIABLE', temoins: [], zones: [], circonstances: null, photos: [], declareLe: '2026-11-28T19:00:00Z',
+  suivi: [{ statut: 'EN_COURS', message: 'Un expert passera mardi.', auteur: 'Awa Ndiaye', le: '2026-11-29T09:12:00Z' }],
 };
+const pageSinistres = (contenu: unknown[]) => ({ ...page(contenu), compteurs: { envoyees: 0, enCours: 1, clos: 0 } });
 
 describe('outils', () => {
   const periode = { debut: ajouterJours(jour, -20), fin: ajouterJours(jour, 345) };
@@ -27,6 +31,15 @@ describe('outils', () => {
       enCours({ id: 'vieux', statut: 'EXPIRE', dateDebut: ajouterJours(jour, -400), dateFin: ajouterJours(jour, -60) }),
     ];
     expect(contratsDeclarables(liste as never, jour).map((c) => c.id)).toEqual(['contrat-1', 'fini']);
+  });
+
+  it("écrit l'adresse trouvée par le téléphone et le dernier message", () => {
+    const vide = { name: null, street: null, streetNumber: null, district: null, city: null, subregion: null, region: null };
+    expect(formaterAdresse({ ...vide, street: 'Avenue Blaise Diagne', streetNumber: '12', district: 'Médina', city: 'Dakar' })).toBe('12 Avenue Blaise Diagne, Médina, Dakar');
+    expect(formaterAdresse({ ...vide, name: 'Dakar', city: 'Dakar', region: 'Dakar' })).toBe('Dakar');
+    expect(coordonnees({ latitude: 14.692812, longitude: -17.446721 })).toBe('Position GPS 14.69281, -17.44672');
+    expect(dernierMessage({ suivi: [] })).toBeNull();
+    expect(dernierMessage(declaration as never)).toBe('Un expert passera mardi.');
   });
 
   it('vérifie chaque étape', () => {
@@ -48,7 +61,7 @@ describe('outils', () => {
       blesses: false, constat: 'AMIABLE' as const, zones: ['AVANT' as const], circonstances: '  ', temoins: [{ nom: 'Awa', telephone: '' }],
     };
     expect(construireDemande(s)).toEqual({
-      type: 'ACCIDENT', date: '2026-11-28', heure: '18:30', lieu: 'Sahm', conducteur: null,
+      type: 'ACCIDENT', date: '2026-11-28', heure: '18:30', lieu: 'Sahm', position: null, conducteur: null,
       tiers: { immatriculation: 'DK 1290-AB', assureur: undefined, conducteur: undefined, telephone: undefined },
       blesses: false, constat: 'AMIABLE', temoins: [{ nom: 'Awa', telephone: undefined }], zones: ['AVANT'], circonstances: null,
     });
@@ -57,7 +70,7 @@ describe('outils', () => {
 
 it('propose le véhicule à choisir quand il y a plusieurs contrats', async () => {
   const deux = [enCours(), enCours({ id: 'contrat-2', vehicule: { ...enCours().vehicule, immatriculation: 'TH-1290-AB' } })];
-  const { fetchFn } = fauxServeur({ ...CONNECTE, 'GET /contrats': () => json(page(deux)), 'GET /sinistres': () => json([]) });
+  const { fetchFn } = fauxServeur({ ...CONNECTE, 'GET /contrats': () => json(page(deux)), 'GET /sinistres': () => json(pageSinistres([])) });
   await rendreApp(fetchFn, '/sinistres', undefined, 'r'.repeat(40));
   await fireEvent.press(await screen.findByTestId('declarer'));
   expect(screen.getByText('Pour quel véhicule ?')).toBeTruthy();
@@ -65,7 +78,7 @@ it('propose le véhicule à choisir quand il y a plusieurs contrats', async () =
 });
 
 it("sans contrat en cours, explique pourquoi on ne peut pas déclarer", async () => {
-  const { fetchFn } = fauxServeur({ ...CONNECTE, 'GET /contrats': () => json(page([])), 'GET /sinistres': () => json([]) });
+  const { fetchFn } = fauxServeur({ ...CONNECTE, 'GET /contrats': () => json(page([])), 'GET /sinistres': () => json(pageSinistres([])) });
   await rendreApp(fetchFn, '/sinistres', undefined, 'r'.repeat(40));
   expect(await screen.findByText(/Aucun contrat en cours/)).toBeTruthy();
   expect(screen.queryByTestId('declarer')).toBeNull();
@@ -73,7 +86,7 @@ it("sans contrat en cours, explique pourquoi on ne peut pas déclarer", async ()
 
 it("montre l'appel à l'assureur et les déclarations, puis ouvre la déclaration du seul contrat", async () => {
   const { fetchFn } = fauxServeur({
-    ...CONNECTE, 'GET /contrats': () => json(page([enCours()])), 'GET /sinistres': () => json([declaration]),
+    ...CONNECTE, 'GET /contrats': () => json(page([enCours()])), 'GET /sinistres': () => json(pageSinistres([declaration])),
     'GET /compagnies': () => json([{ code: 'AXA', nom: 'AXA Sénégal', telephone: '+221338000000' }]),
     'GET /contrats/contrat-1': () => json(enCours()),
   });
@@ -82,6 +95,8 @@ it("montre l'appel à l'assureur et les déclarations, puis ouvre la déclaratio
   expect(await screen.findByLabelText('Appeler AXA, DK-4821-BC')).toBeTruthy();
   expect(screen.getByText('Accident · DK-4821-BC')).toBeTruthy();
   expect(screen.getByText('28/11/2026 · SIN-2026-000027')).toBeTruthy();
+  expect(screen.getByText('En cours')).toBeTruthy();
+  expect(screen.getByText('AXA : Un expert passera mardi.')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('declarer'));
   await waitFor(() => expect(r.getPathname()).toBe('/sinistres/declarer'));
   expect(await screen.findByText("Que s'est-il passé ?")).toBeTruthy();

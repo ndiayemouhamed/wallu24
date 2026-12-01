@@ -10,6 +10,7 @@ export type SinistreDemande = components['schemas']['SinistreDemande'];
 export type TypeSinistre = components['schemas']['TypeSinistre'];
 export type Constat = components['schemas']['ConstatSinistre'];
 export type Zone = components['schemas']['ZoneDegat'];
+export type StatutSinistre = components['schemas']['StatutSinistre'];
 
 /** Types de sinistre, dans l'ordre des tuiles de la maquette « Que s'est-il passé ? ». */
 export const TYPES: { code: TypeSinistre; libelle: string; icone: NomIcone; couleur: string }[] = [
@@ -64,6 +65,7 @@ export type Saisie = {
   date: string;
   heure: string;
   lieu: string;
+  position: { latitude: number; longitude: number } | null;
   autreConducteur: boolean;
   conducteurNom: string;
   conducteurTelephone: string;
@@ -83,7 +85,7 @@ export type Saisie = {
 
 export function saisieVide(dateDuJour: string): Saisie {
   return {
-    type: null, date: dateDuJour, heure: '', lieu: '', autreConducteur: false, conducteurNom: '', conducteurTelephone: '', conducteurPermis: '',
+    type: null, date: dateDuJour, heure: '', lieu: '', position: null, autreConducteur: false, conducteurNom: '', conducteurTelephone: '', conducteurPermis: '',
     autreVehicule: null, tiersImmatriculation: '', tiersAssureur: '', tiersConducteur: '', tiersTelephone: '', blesses: null, constat: null,
     temoins: [], zones: [], photos: [], circonstances: '',
   };
@@ -141,7 +143,7 @@ export function verifierEtape(etape: 1 | 2 | 3, s: Saisie, aujourdhui: string, p
 export function construireDemande(s: Saisie): SinistreDemande {
   const vide = (t: string) => t.trim() || undefined;
   return {
-    type: s.type!, date: lireDate(s.date)!, heure: s.heure, lieu: s.lieu.trim(),
+    type: s.type!, date: lireDate(s.date)!, heure: s.heure, lieu: s.lieu.trim(), position: s.position,
     conducteur: s.autreConducteur
       ? { nom: s.conducteurNom.trim(), telephone: nettoyerTelephone(s.conducteurTelephone), numeroPermis: vide(s.conducteurPermis) }
       : null,
@@ -184,4 +186,17 @@ const DELAI_APRES_FIN = 30;
 /** Contrats sur lesquels on peut déclarer : payés, commencés, finis depuis moins de 30 jours. */
 export function contratsDeclarables(contrats: Contrat[], jour: string): Contrat[] {
   return contrats.filter((c) => (c.statut === 'ACTIF' || c.statut === 'EXPIRE') && c.dateDebut <= jour && c.dateFin >= ajouterJours(jour, -DELAI_APRES_FIN));
+}
+
+/** Statut vu par le client, couleurs de la maquette « Mes déclarations ». */
+export const STATUTS: Record<StatutSinistre, { libelle: string; fond: string; texte: string }> = {
+  ENVOYEE: { libelle: 'Envoyée', fond: '#E6E9FF', texte: '#141C6B' },
+  EN_COURS: { libelle: 'En cours', fond: '#E6E9FF', texte: '#141C6B' },
+  CLOS: { libelle: 'Clos', fond: '#EFFFE6', texte: '#1F6B00' },
+};
+
+/** Dernier message de l'assureur, s'il y en a un. */
+export function dernierMessage(s: Pick<Sinistre, 'suivi'>): string | null {
+  for (let i = s.suivi.length - 1; i >= 0; i -= 1) if (s.suivi[i].message) return s.suivi[i].message;
+  return null;
 }

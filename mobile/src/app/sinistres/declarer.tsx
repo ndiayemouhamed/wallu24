@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, BackHandler, Image, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Image, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { appeler, type Contrat, type Panne } from '../../api/client';
 import { useApiComplete } from '../../api/ContexteApi';
 import { accueil, retour } from '../../session/navigation';
@@ -14,6 +14,7 @@ import {
   CONSTATS, construireDemande, envoyerPhoto, formaterHeure, libelleConstat, libelleType, libelleZones, PHOTOS_MAX, saisieVide,
   TEMOINS_MAX, TYPES, verifierEtape, ZONES_TUILES, type Erreurs, type Saisie, type Zone,
 } from '../../sinistres/outils';
+import { lieuIci } from '../../sinistres/position';
 import { EcranPanne } from '../../ui/EcranPanne';
 import { Icone } from '../../ui/Icone';
 import { MessageErreur, Texte } from '../../ui/composants';
@@ -36,6 +37,7 @@ export default function DeclarerSinistre() {
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const [confirme, setConfirme] = useState(false);
   const [envoi, setEnvoi] = useState(false);
+  const [ici, setIci] = useState<{ enCours: boolean; message: string | null }>({ enCours: false, message: null });
 
   const charger = useCallback(async () => {
     setPanne(null);
@@ -66,6 +68,12 @@ export default function DeclarerSinistre() {
     setErreurs(e);
     if (!Object.values(e).some(Boolean)) setEtape((etape + 1) as Etape);
   };
+  async function localiser() {
+    setIci({ enCours: true, message: null });
+    const r = await lieuIci();
+    if (r.ok) { maj({ lieu: r.lieu, position: r.position }, 'lieu'); setIci({ enCours: false, message: null }); }
+    else setIci({ enCours: false, message: r.message });
+  }
   const basculerZone = (z: Zone) => maj({ zones: saisie.zones.includes(z) ? saisie.zones.filter((x) => x !== z) : [...saisie.zones, z] });
 
   async function choisirPhoto(camera: boolean) {
@@ -137,8 +145,15 @@ export default function DeclarerSinistre() {
               placeholder="18:30" onChangeText={(t) => maj({ heure: formaterHeure(t) }, 'heure')} />
           </Deux>
           <TitreQuestion>Où ?</TitreQuestion>
-          <Case testID="champ-lieu" icone="lieu" libelle="Lieu" requis erreur={erreurs.lieu} value={saisie.lieu} maxLength={200}
-            placeholder="Rond-point Sahm, Dakar" onChangeText={(t) => maj({ lieu: t }, 'lieu')} />
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+            <Case testID="champ-lieu" icone="lieu" libelle="Lieu" requis erreur={erreurs.lieu ?? ici.message ?? undefined} value={saisie.lieu} maxLength={200}
+              placeholder="Rond-point Sahm, Dakar" onChangeText={(t) => { maj({ lieu: t }, 'lieu'); setIci((x) => ({ ...x, message: null })); }} />
+            <Pressable testID="ici" accessibilityRole="button" accessibilityLabel="Utiliser ma position" disabled={ici.enCours} onPress={localiser}
+              style={({ pressed }) => [s.ici, pressed && { opacity: 0.8 }]}>
+              {ici.enCours ? <ActivityIndicator color={V3.bleu} /> : <Icone nom="viser" taille={22} couleur={V3.bleu} epaisseur={2} />}
+              <Texte style={{ fontSize: 10, fontFamily: F.tresGras, color: V3.bleu }}>Ici</Texte>
+            </Pressable>
+          </View>
         </>
       )}
 
@@ -302,6 +317,7 @@ function Bloc({ titre, lignes, surModifier }: { titre: string; lignes: [string, 
 
 const s = StyleSheet.create({
   retirer: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  ici: { width: 64, minHeight: 58, borderRadius: 14, borderWidth: 1, borderColor: C.ligne, backgroundColor: V3.lavande, alignItems: 'center', justifyContent: 'center', gap: 2 },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   photo: { flexBasis: '30%', flexGrow: 0, aspectRatio: 1, borderRadius: 14, overflow: 'hidden', backgroundColor: '#D9DEE8' },
   ajouterPhoto: { borderWidth: 2, borderStyle: 'dashed', borderColor: C.orange, backgroundColor: '#FFF4EE', alignItems: 'center', justifyContent: 'center', gap: 4 },

@@ -55,6 +55,7 @@ export const TRACES = {
   interdit: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM5.6 5.6l12.8 12.8',
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01',
   envoi: 'M4 12 20 4l-6 16-3-7-7-1Z',
+  viser: 'M12 2v3M12 19v3M2 12h3M19 12h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
 } as const;
 export type NomIcone = keyof typeof TRACES;
 

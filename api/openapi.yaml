@@ -1023,16 +1023,28 @@ paths:
     get:
       tags: [Sinistres]
       operationId: listerSinistres
-      summary: Mes déclarations de sinistre
-      description: Déclarations du client connecté (compte `CLIENT`, sinon `403`), plus récentes d'abord.
+      summary: Déclarations de sinistre
+      description: |
+        Un client voit ses déclarations ; un compte de back office avec la permission 40gs
+        (« Gérer les sinistres déclarés »), celles des contrats de son opérateur ; la plateforme,
+        toutes. Sinon `403`. Tri : plus récentes d'abord. `q` cherche dans le numéro du sinistre et
+        l'immatriculation (espaces et tirets ignorés). `compteurs` compte par statut, sans filtre.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+        - name: statut
+          in: query
+          schema: { $ref: '#/components/schemas/StatutSinistre' }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 60 }
       responses:
         '200':
           description: Déclarations
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/Sinistre' }
+              schema: { $ref: '#/components/schemas/PageSinistres' }
+        '400': { $ref: '#/components/responses/Validation' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/AccesRefuse' }
         default: { $ref: '#/components/responses/ErreurInterne' }
@@ -1050,6 +1062,57 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Sinistre' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /sinistres/{id}/suivi:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Sinistres]
+      operationId: suivreSinistre
+      summary: Faire avancer le suivi (back office)
+      description: |
+        Permission 40gs ou plateforme (sinon `403`), sur un sinistre visible (sinon `404`).
+        Statut `EN_COURS` ou `CLOS`, avec un message facultatif montré au client. Un sinistre clos ne
+        change plus ; reprendre le même statut demande un message (sinon `400`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SuiviDemande' }
+      responses:
+        '200':
+          description: Sinistre à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sinistre' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /sinistres/{id}/photos/{photo}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: photo
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Sinistres]
+      operationId: lirePhotoSinistre
+      summary: Une photo de la déclaration
+      description: Pour les comptes qui voient le sinistre (sinon `404`).
+      responses:
+        '200':
+          description: Photo
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/AccesRefuse' }
         '404': { $ref: '#/components/responses/Introuvable' }
@@ -2349,8 +2412,8 @@ components:
       enum: [AVANT, ARRIERE, GAUCHE, DROITE, VITRES, DESSOUS, INCONNUE]
     StatutSinistre:
       type: string
-      description: ENVOYEE dans ce lot ; le suivi par l'assureur viendra ensuite.
-      enum: [ENVOYEE]
+      description: ENVOYEE à la déclaration (« à traiter » en back office), puis EN_COURS et CLOS.
+      enum: [ENVOYEE, EN_COURS, CLOS]
     ConducteurSinistre:
       type: object
       description: Conducteur autre que l'assuré.
@@ -2368,6 +2431,12 @@ components:
         assureur: { type: string, maxLength: 100 }
         conducteur: { type: string, maxLength: 100 }
         telephone: { type: string, pattern: '^[0-9+ ]{7,20}$' }
+    PositionSinistre:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
     TemoinSinistre:
       type: object
       required: [nom]
@@ -2382,6 +2451,11 @@ components:
         date: { type: string, format: date }
         heure: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', examples: ['18:30'], description: 'Heure de Dakar.' }
         lieu: { type: string, minLength: 2, maxLength: 200 }
+        position:
+          description: Position du téléphone (bouton « Ici »), facultative.
+          oneOf:
+            - $ref: '#/components/schemas/PositionSinistre'
+            - type: 'null'
         conducteur:
           description: Absent ou null si l'assuré conduisait.
           oneOf:
@@ -2412,18 +2486,42 @@ components:
         numero: { type: string }
         compagnie: { $ref: '#/components/schemas/CompagnieResume' }
         immatriculation: { type: string }
+    PhotoSinistre:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid, description: 'GET /sinistres/{id}/photos/{photo}' }
+    SuiviSinistre:
+      type: object
+      required: [statut, message, auteur, le]
+      properties:
+        statut: { $ref: '#/components/schemas/StatutSinistre' }
+        message: { type: [string, 'null'], description: 'Montré au client.' }
+        auteur: { type: string, description: 'Gestionnaire du back office.' }
+        le: { type: string, format: date-time }
+    SuiviDemande:
+      type: object
+      required: [statut]
+      properties:
+        statut: { $ref: '#/components/schemas/StatutSinistre' }
+        message: { type: [string, 'null'], maxLength: 500 }
     Sinistre:
       type: object
-      required: [id, numero, statut, contrat, type, date, heure, lieu, conducteur, tiers, blesses, constat, temoins, zones, circonstances, photos, declareLe]
+      required: [id, numero, statut, contrat, assure, type, date, heure, lieu, position, conducteur, tiers, blesses, constat, temoins, zones, circonstances, photos, suivi, declareLe]
       properties:
         id: { type: string, format: uuid }
         numero: { type: string, examples: [SIN-2026-000027] }
         statut: { $ref: '#/components/schemas/StatutSinistre' }
         contrat: { $ref: '#/components/schemas/ContratSinistre' }
+        assure: { $ref: '#/components/schemas/Assure' }
         type: { $ref: '#/components/schemas/TypeSinistre' }
         date: { type: string, format: date }
         heure: { type: string }
         lieu: { type: string }
+        position:
+          oneOf:
+            - $ref: '#/components/schemas/PositionSinistre'
+            - type: 'null'
         conducteur:
           oneOf:
             - $ref: '#/components/schemas/ConducteurSinistre'
@@ -2441,8 +2539,31 @@ components:
           type: array
           items: { $ref: '#/components/schemas/ZoneDegat' }
         circonstances: { type: [string, 'null'] }
-        photos: { type: integer, minimum: 0, maximum: 6, description: 'Nombre de photos reçues.' }
+        photos:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/PhotoSinistre' }
+        suivi:
+          type: array
+          description: Étapes du suivi, de la plus ancienne à la plus récente.
+          items: { $ref: '#/components/schemas/SuiviSinistre' }
         declareLe: { type: string, format: date-time }
+    PageSinistres:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [contenu, compteurs]
+          properties:
+            contenu:
+              type: array
+              items: { $ref: '#/components/schemas/Sinistre' }
+            compteurs:
+              type: object
+              required: [envoyees, enCours, clos]
+              properties:
+                envoyees: { type: integer, minimum: 0 }
+                enCours: { type: integer, minimum: 0 }
+                clos: { type: integer, minimum: 0 }
 
     # ---------- Lot 2 : frais d'opération ----------
     FraisOperation:
