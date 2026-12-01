@@ -2,6 +2,8 @@ import { Route, Routes } from 'react-router-dom';
 import { Cadre } from './cadre/Cadre';
 import { Promotions } from './contenus/Promotions';
 import { TableauDeBord } from './tableau/TableauDeBord';
+import { Connexions } from './statistiques/Connexions';
+import { Statistiques } from './statistiques/Statistiques';
 import { ClientFiche, ClientsListe } from './comptes/Clients';
 import { UtilisateurFiche, UtilisateursListe } from './comptes/Utilisateurs';
 import { ParametresSouscription } from './parametres/ParametresSouscription';
@@ -56,6 +58,8 @@ export function App() {
         <Route path="utilisateurs/:id" element={<UtilisateurFiche />} />
         <Route path="promotions" element={<Promotions />} />
         <Route path="tableau-de-bord" element={<TableauDeBord />} />
+        <Route path="statistiques" element={<Statistiques />} />
+        <Route path="connexions" element={<Connexions />} />
         <Route path="sinistres" element={<SinistresListe />} />
         <Route path="sinistres/:id" element={<SinistreFiche />} />
         <Route path="*" element={<Introuvable />} />

@@ -15,6 +15,7 @@ import { BoutonPrincipal, MessageErreur, Texte } from '../../../ui/composants';
 import { Chargement } from '../../../ui/souscription';
 import { C, F } from '../../../ui/theme';
 import { CocheRonde, nomCourt, V3 } from '../../../ui/v3';
+import { useJournal } from '../../../suivi/ContexteJournal';
 
 /** « 77 412 08 15 » à partir de « +221774120815 ». */
 function numeroLocal(e164: string | undefined): string {
@@ -25,6 +26,7 @@ function numeroLocal(e164: string | undefined): string {
 export default function PaiementDevis() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useApi();
+  const noter = useJournal();
   const { etat } = useSession();
   const marges = useSafeAreaInsets();
   const [devis, setDevis] = useState<Devis | null>(null);
@@ -67,6 +69,7 @@ export default function PaiementDevis() {
     }));
     setEnvoi(false);
     if (r.ok) {
+      noter('paiement_lance', { moyen });
       if (r.donnees.urlPaiement && typeof window !== 'undefined' && moyen === 'CARTE') window.open?.(r.donnees.urlPaiement, '_blank');
       router.replace(`/souscription/attente/${r.donnees.id}`);
       return;

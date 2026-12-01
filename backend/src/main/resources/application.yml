@@ -14,7 +14,7 @@ spring:
   # Un schéma par module ; la table d'historique Flyway reste dans "public".
   flyway:
     default-schema: public
-    schemas: public,common,iam,organisation,catalogue,pricing,souscription,paiement,contenu
+    schemas: public,common,iam,organisation,catalogue,pricing,souscription,paiement,contenu,statistique
     create-schemas: true
     locations: classpath:db/migration
     # Crochets obligatoires : sans eux, Spring Boot retire le « _ » des clés de Map.
@@ -95,6 +95,9 @@ walloo:
   fuseau-horaire: Africa/Dakar
 
 server:
+  # Derrière Caddy et nginx : adresse IP du client lue dans X-Forwarded-For, seulement quand la
+  # requête vient d'un relais interne (réseau Docker), pour le journal des connexions.
+  forward-headers-strategy: native
   tomcat:
     # Une pièce refusée car trop lourde (413) est lue jusqu'au bout pour que le client reçoive la
     # réponse au lieu d'une connexion coupée (la limite de 5 Mo est vérifiée par l'application, P31).

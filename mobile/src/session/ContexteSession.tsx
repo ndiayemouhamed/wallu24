@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { appeler, type Jetons, type Moi, type Panne } from '../api/client';
 import { useApiComplete } from '../api/ContexteApi';
+import { nomAppareil } from '../suivi/appareil';
+import { useJournal } from '../suivi/ContexteJournal';
 
 /** `fermee` : le serveur a refusé la session en cours (compte suspendu, sessions fermées par le back office). */
 type Etat = { statut: 'chargement' } | { statut: 'anonyme'; fermee?: boolean } | { statut: 'connecte'; moi: Moi };
@@ -18,6 +20,7 @@ const Contexte = createContext<Valeur | null>(null);
 
 export function FournisseurSession({ children }: { children: ReactNode }) {
   const { session, client } = useApiComplete();
+  const noter = useJournal();
   const [etat, setEtat] = useState<Etat>({ statut: 'chargement' });
 
   const chargerMoi = useCallback(async () => {
@@ -43,11 +46,12 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
   }, [session, chargerMoi]);
 
   const connecter = useCallback(async (telephone: string, pin: string) => {
-    const r = await appeler(() => client.POST('/auth/login', { body: { type: 'TELEPHONE_PIN', telephone, pin, appareil: 'Application Walloo24' } }));
+    const r = await appeler(() => client.POST('/auth/login', { body: { type: 'TELEPHONE_PIN', telephone, pin, appareil: nomAppareil() } }));
     if (!r.ok) return r.panne;
+    noter('connexion_reussie');
     await ouvrir(r.donnees);
     return null;
-  }, [client, ouvrir]);
+  }, [client, ouvrir, noter]);
 
   const deconnecter = useCallback(async () => {
     const refresh = await session.refreshToken();

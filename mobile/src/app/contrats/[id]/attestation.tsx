@@ -14,6 +14,7 @@ import { BoutonPrincipal, MessageErreur, Texte } from '../../../ui/composants';
 import { Chargement } from '../../../ui/souscription';
 import { C, F } from '../../../ui/theme';
 import { CodeQr, Note, Protections } from '../../../ui/v3';
+import { useJournal } from '../../../suivi/ContexteJournal';
 
 const STATUTS: Record<Contrat['statut'], string> = { ACTIF: 'Active', EXPIRE: 'Terminée', ANNULE: 'Annulée', EN_ATTENTE_PAIEMENT: 'En attente' };
 
@@ -24,6 +25,7 @@ const STATUTS: Record<Contrat['statut'], string> = { ACTIF: 'Active', EXPIRE: 'T
 export default function Attestation() {
   const { id, nouveau } = useLocalSearchParams<{ id: string; nouveau?: string }>();
   const api = useApiComplete();
+  const noter = useJournal();
   const marges = useSafeAreaInsets();
   const [contrat, setContrat] = useState<Contrat | null>(null);
   const [panne, setPanne] = useState<Exclude<Panne, { type: 'saisie' }> | null>(null);
@@ -45,6 +47,7 @@ export default function Attestation() {
     setTelechargement(true);
     const ok = await ouvrirAttestation(api, contrat, partager);
     setTelechargement(false);
+    if (ok) noter('attestation_telechargee', { partage: partager });
     if (!ok) setErreur("L'attestation n'a pas pu être téléchargée. Vérifiez votre connexion et réessayez.");
   };
   const garanties = contrat.lignes.filter((l) => l.statut === 'ACCORDEE');

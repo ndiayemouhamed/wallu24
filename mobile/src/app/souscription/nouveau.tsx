@@ -13,6 +13,7 @@ import { Texte } from '../../ui/composants';
 import { Champ, Chargement, stylesSaisie } from '../../ui/souscription';
 import { BoutonPilule, CarreVoiture, EcranCarte, Note, V3 } from '../../ui/v3';
 import { C, F } from '../../ui/theme';
+import { useJournal } from '../../suivi/ContexteJournal';
 
 /**
  * Création du devis après « Choisir » une offre. L'immatriculation, facultative pour simuler,
@@ -21,6 +22,7 @@ import { C, F } from '../../ui/theme';
 export default function NouveauDevis() {
   const { compagnie } = useLocalSearchParams<{ compagnie: string }>();
   const api = useApi();
+  const noter = useJournal();
   const { reponses: r, modifier } = useSimulation();
   const [type, setType] = useState(() => typeIdentifiant(r.immatriculation));
   const [immat, setImmat] = useState(() => identifiantRepris(r.immatriculation));
@@ -38,6 +40,7 @@ export default function NouveauDevis() {
     }));
     setEnvoi(false);
     if (res.ok) {
+      noter('devis_cree', { compagnie, origine: 'simulation' });
       modifier({ immatriculation: normaliserImmatriculation(plaque) });
       router.replace(`/souscription/devis/${res.donnees.id}`);
     } else if (res.panne.type === 'saisie') {
@@ -48,7 +51,7 @@ export default function NouveauDevis() {
       auto.current = false;
       setPanne(res.panne);
     }
-  }, [api, compagnie, modifier, r]);
+  }, [api, compagnie, modifier, noter, r]);
 
   useEffect(() => { if (auto.current) creer(r.immatriculation); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

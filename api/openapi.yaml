@@ -47,6 +47,8 @@ tags:
     description: Mes objets, les véhicules du client (lot 2, L2-T19).
   - name: Sinistres
     description: Déclaration de sinistre simplifiée par le client.
+  - name: Statistiques
+    description: Journal des parcours de l'application, statistiques d'usage et journal des connexions.
 
 security:
   - jeton: []
@@ -2446,6 +2448,87 @@ paths:
         '403': { $ref: '#/components/responses/AccesRefuse' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  # ======================= Statistiques =======================
+  /evenements:
+    post:
+      tags: [Statistiques]
+      operationId: envoyerEvenements
+      summary: Journal des parcours de l'application
+      description: |
+        Événements de l'application mobile, par lots de 50 au plus, connecté ou non (le compte est
+        rattaché si un jeton valide est présenté). Pas de donnée personnelle : identifiant d'appareil
+        aléatoire, identifiant de session, et au plus 10 propriétés simples (texte de 100 caractères,
+        nombre, booléen). Un horodatage de plus de 7 jours, ou dans le futur, prend l'heure de réception.
+      security: [{}, { jeton: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LotEvenements' }
+      responses:
+        '202': { description: Événements enregistrés }
+        '400': { $ref: '#/components/responses/Validation' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /statistiques:
+    get:
+      tags: [Statistiques]
+      operationId: lireStatistiques
+      summary: Utilisateurs, entonnoir de souscription et écrans vus
+      description: |
+        Plateforme seulement (`ADMIN_PLATEFORME`). Période en jours de Dakar, inclus ; par défaut les
+        30 derniers jours ; un an au plus. Client actif : session ouverte ou renouvelée dans la période.
+        Entonnoir : sessions distinctes de l'application ayant atteint chaque étape.
+      parameters:
+        - $ref: '#/components/parameters/FiltreDu'
+        - $ref: '#/components/parameters/FiltreAu'
+      responses:
+        '200':
+          description: Statistiques
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Statistiques' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /statistiques/connexions:
+    get:
+      tags: [Statistiques]
+      operationId: listerConnexions
+      summary: Journal des connexions
+      description: |
+        Plateforme seulement. Connexions réussies et refusées, déconnexions, blocages après échecs et
+        réutilisations de jeton, plus récentes d'abord, avec l'heure, l'adresse IP, l'appareil et le
+        navigateur. `synthese` porte sur toute la période, sans tenir compte de `resultat` ni de `q`.
+      parameters:
+        - $ref: '#/components/parameters/FiltreDu'
+        - $ref: '#/components/parameters/FiltreAu'
+        - name: resultat
+          in: query
+          schema: { type: string, enum: [SUCCES, ECHEC] }
+        - name: q
+          in: query
+          description: Login, téléphone ou adresse IP, même partiels (2 caractères au moins).
+          schema: { type: string, maxLength: 60 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: taille
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        '200':
+          description: Connexions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageConnexions' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
 components:
   securitySchemes:
     jeton:
@@ -4100,3 +4183,133 @@ components:
               jour: { type: string, format: date }
               nombre: { type: integer }
               montant: { type: integer }
+    LotEvenements:
+      type: object
+      required: [appareil, session, plateforme, evenements]
+      properties:
+        appareil: { type: string, format: uuid, description: Identifiant aléatoire de l'installation. }
+        session: { type: string, format: uuid, description: Identifiant aléatoire de l'ouverture de l'application. }
+        plateforme: { type: string, enum: [ios, android, web] }
+        versionApp: { type: string, maxLength: 20 }
+        evenements:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/EvenementApp' }
+    EvenementApp:
+      type: object
+      required: [nom, survenuLe]
+      properties:
+        nom:
+          type: string
+          pattern: '^[a-z][a-z0-9_]{1,59}$'
+          examples: [ecran_vu, simulation_lancee, paiement_reussi]
+        ecran: { type: string, maxLength: 120, examples: [/simulation/offres] }
+        survenuLe: { type: string, format: date-time }
+        proprietes:
+          type: object
+          maxProperties: 10
+          additionalProperties:
+            oneOf:
+              - { type: string, maxLength: 100 }
+              - { type: number }
+              - { type: boolean }
+              - { type: 'null' }
+    Statistiques:
+      type: object
+      required: [du, au, utilisateurs, parJour, entonnoir, ecrans, parPlateforme]
+      properties:
+        du: { type: string, format: date }
+        au: { type: string, format: date }
+        utilisateurs:
+          type: object
+          required: [inscrits, nouveaux, actifs, appareils, sessions]
+          properties:
+            inscrits: { type: integer, description: Clients inscrits à ce jour. }
+            nouveaux: { type: integer, description: Clients inscrits dans la période. }
+            actifs: { type: integer, description: Clients connectés dans la période. }
+            appareils: { type: integer, description: Appareils ayant utilisé l'application (connectés ou non). }
+            sessions: { type: integer, description: Ouvertures de l'application. }
+        parJour:
+          type: array
+          items:
+            type: object
+            required: [jour, nouveaux, actifs, appareils]
+            properties:
+              jour: { type: string, format: date }
+              nouveaux: { type: integer }
+              actifs: { type: integer }
+              appareils: { type: integer }
+        entonnoir:
+          type: array
+          items:
+            type: object
+            required: [etape, sessions]
+            properties:
+              etape: { type: string, enum: [simulation_lancee, offre_choisie, devis_cree, pieces_deposees, paiement_lance, paiement_reussi] }
+              sessions: { type: integer }
+        ecrans:
+          type: array
+          description: Écrans les plus vus (15 au plus).
+          items:
+            type: object
+            required: [ecran, vues, appareils]
+            properties:
+              ecran: { type: string }
+              vues: { type: integer }
+              appareils: { type: integer }
+        parPlateforme:
+          type: object
+          description: Appareils distincts par plateforme (ios, android, web).
+          additionalProperties: { type: integer }
+    PageConnexions:
+      type: object
+      required: [page, taille, totalElements, totalPages, contenu, synthese]
+      properties:
+        page: { type: integer }
+        taille: { type: integer }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+        contenu:
+          type: array
+          items: { $ref: '#/components/schemas/Connexion' }
+        synthese:
+          type: object
+          required: [reussies, echouees, blocages, comptes, parHeure]
+          properties:
+            reussies: { type: integer }
+            echouees: { type: integer }
+            blocages: { type: integer, description: Comptes bloqués après trop d'échecs. }
+            comptes: { type: integer, description: Comptes distincts connectés. }
+            parHeure:
+              type: array
+              description: 24 entrées, heure de Dakar (0 à 23).
+              items:
+                type: object
+                required: [heure, reussies, echouees]
+                properties:
+                  heure: { type: integer, minimum: 0, maximum: 23 }
+                  reussies: { type: integer }
+                  echouees: { type: integer }
+    Connexion:
+      type: object
+      required: [le, action, resultat]
+      properties:
+        le: { type: string, format: date-time }
+        action: { type: string, enum: [IAM.CONNEXION, IAM.DECONNEXION, IAM.COMPTE_BLOQUE, IAM.REFRESH_TOKEN_REUTILISE] }
+        resultat: { type: string, enum: [SUCCES, ECHEC] }
+        canal: { type: [string, 'null'], examples: [TELEPHONE_PIN, LOGIN_MOT_DE_PASSE, INSCRIPTION] }
+        raison: { type: [string, 'null'], examples: [SECRET_INCORRECT, COMPTE_INCONNU, COMPTE_BLOQUE, COMPTE_INACTIF] }
+        adresseIp: { type: [string, 'null'] }
+        appareil: { type: [string, 'null'], description: Appareil déclaré par l'application. }
+        navigateur: { type: [string, 'null'], description: En-tête User-Agent. }
+        compte:
+          oneOf:
+            - type: object
+              required: [id, client]
+              properties:
+                id: { type: string, format: uuid }
+                login: { type: [string, 'null'] }
+                telephone: { type: [string, 'null'] }
+                client: { type: boolean }
+            - type: 'null'

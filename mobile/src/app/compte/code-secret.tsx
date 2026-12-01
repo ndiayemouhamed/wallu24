@@ -8,11 +8,14 @@ import { terminer } from '../../session/navigation';
 import { CasesCode, Clavier } from '../../ui/Clavier';
 import { BoutonPrincipal, EnteteSimple, MessageErreur, Texte } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
+import { nomAppareil } from '../../suivi/appareil';
+import { useJournal } from '../../suivi/ContexteJournal';
 
 /** Écran V3 « Code secret » : 6 chiffres, tapés deux fois ; crée le compte et connecte le client. */
 export default function CodeSecret() {
   const api = useApi();
   const { ouvrir } = useSession();
+  const noter = useJournal();
   const { id, suite } = useLocalSearchParams<{ id: string; suite?: string }>();
   const [premier, setPremier] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -22,8 +25,9 @@ export default function CodeSecret() {
 
   const finaliser = async (pin: string) => {
     setEnvoi(true);
-    const r = await appeler(() => api.POST('/inscriptions/{id}/finalisation', { params: { path: { id } }, body: { pin, appareil: 'Application Walloo24' } }));
+    const r = await appeler(() => api.POST('/inscriptions/{id}/finalisation', { params: { path: { id } }, body: { pin, appareil: nomAppareil() } }));
     if (r.ok) {
+      noter('inscription_terminee');
       await ouvrir(r.donnees);
       setEnvoi(false);
       terminer(suite);
