@@ -1,5 +1,6 @@
 import type { Moi } from '../api/client';
 import { voitCatalogue, voitOrganisation } from '../auth/SessionContexte';
+import { voitContrats } from '../contrats/outils';
 import { voitSinistres } from '../sinistres/outils';
 import type { NomIcone } from './icones';
 
@@ -11,7 +12,7 @@ export type Section = { titre: string; groupes: Groupe[] };
 export const ARBORESCENCE: Section[] = [
   { titre: 'Activité', groupes: [
     { id: 'act', libelle: 'Souscriptions', icone: 'contrat', entrees: [
-      { id: 'contrats', libelle: 'Contrats' }, { id: 'sinistres', libelle: 'Sinistres', route: '/sinistres', visible: voitSinistres },
+      { id: 'contrats', libelle: 'Contrats', route: '/contrats', visible: voitContrats }, { id: 'sinistres', libelle: 'Sinistres', route: '/sinistres', visible: voitSinistres },
       { id: 'commissions', libelle: 'Commissions des réseaux' } ] } ] },
   { titre: 'Organisation', groupes: [
     { id: 'pays', libelle: 'Pays', icone: 'globe', entrees: [{ id: 'pays', libelle: 'Pays', route: '/pays', visible: voitOrganisation }] } ] },

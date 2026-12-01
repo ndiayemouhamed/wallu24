@@ -59,3 +59,11 @@ export function Initiales({ nom }: { nom: string }) {
   const lettres = nom.split(/\s+/).filter(Boolean).slice(0, 2).map((m) => m[0]).join('').toUpperCase();
   return <span className="initiales" aria-hidden="true">{lettres}</span>;
 }
+
+export function Carte({ titre, children }: { titre: string; children: ReactNode }) {
+  return <section className="carte"><h2 className="titre-carte">{titre}</h2>{children}</section>;
+}
+
+export function Definitions({ lignes }: { lignes: [string, ReactNode][] }) {
+  return <dl className="definitions">{lignes.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>;
+}

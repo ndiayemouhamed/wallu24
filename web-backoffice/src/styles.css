@@ -242,3 +242,12 @@ fieldset.carte legend { float: left; width: 100%; margin-bottom: 4px; }
 .choix-statut label.choisi { border: 2px solid var(--bleu); }
 .champ textarea { border: 1px solid var(--gris-bord); border-radius: var(--rayon); padding: 10px 12px; font: inherit; font-size: 14px; font-weight: 400; resize: vertical; }
 .champ textarea.invalide { border: 1.5px solid #c40a00; }
+
+/* Contrats */
+.actions-entete { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.selecteur { height: 48px; border: 1px solid #b3b4b4; border-radius: 999px; padding: 0 16px; font: inherit; font-size: 14px; background: #fff; color: inherit; }
+.montants { margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.montants > div { display: flex; justify-content: space-between; gap: 16px; }
+.montants dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.montants .total { border-top: 1px solid var(--ligne); padding-top: 10px; font-size: 16px; }
+.montants .total dt { font-weight: 700; }

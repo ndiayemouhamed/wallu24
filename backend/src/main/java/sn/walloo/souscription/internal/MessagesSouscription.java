@@ -78,7 +78,13 @@ final class MessagesSouscription {
             UUID id, String numero, StatutContrat statut, Compagnie compagnie, JsonNode vehicule, JsonNode lignes,
             LocalDate dateDebut, LocalDate dateFin, long totalPaye, Assure assure,
             @JsonInclude(JsonInclude.Include.ALWAYS) ReseauVendeur reseau, boolean attestationDisponible, Instant creeLe,
-            @JsonInclude(JsonInclude.Include.ALWAYS) PaiementContrat paiement) {}
+            @JsonInclude(JsonInclude.Include.ALWAYS) PaiementContrat paiement, long primeTtc, long fraisOperation) {}
+
+    /** Chiffres de la période pour le back office (contrats payés : actifs ou expirés). */
+    record SyntheseContrats(long actifs, long primesTtc, long fraisOperation, long enAttentePaiement) {}
+
+    record PageContrats(int page, int taille, long totalElements, int totalPages, List<Contrat> contenu,
+                        @JsonInclude(JsonInclude.Include.ALWAYS) SyntheseContrats synthese) {}
 
     record Page<T>(int page, int taille, long totalElements, int totalPages, List<T> contenu) {}
 }

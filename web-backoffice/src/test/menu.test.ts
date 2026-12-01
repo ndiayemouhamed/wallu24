@@ -15,10 +15,11 @@ describe('Menu', () => {
     expect(entrees(moi)).toEqual(expect.arrayContaining(['operateurs', 'reseaux']));
   });
 
-  it("cache opérateurs et réseaux à un compte sans opérateur, mais garde les écrans « bientôt »", () => {
+  it("cache opérateurs, réseaux et contrats à un compte sans opérateur, mais garde les écrans « bientôt »", () => {
     const ids = entrees({ ...MOI_PLATEFORME, profils: ['CLIENT'], operateurId: null });
     expect(ids).not.toContain('operateurs');
     expect(ids).not.toContain('reseaux');
-    expect(ids).toContain('contrats');
+    expect(ids).not.toContain('contrats');
+    expect(ids).toContain('commissions');
   });
 });

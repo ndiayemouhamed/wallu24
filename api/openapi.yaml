@@ -990,14 +990,18 @@ paths:
       operationId: listerContrats
       summary: Contrats
       description: |
-        Un client voit ses contrats ; un compte de back office, ceux de son opérateur ; la
-        plateforme, tous. Tri : plus récents d'abord.
+        Un client voit ses contrats ; un compte de back office (permission 39sb), ceux de son
+        opérateur ; la plateforme, tous. Tri : plus récents d'abord. Pour le back office, `synthese`
+        donne les chiffres de la période (`du`, `au`), sans tenir compte de `statut` ni de `q`.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Taille'
         - name: statut
           in: query
           schema: { $ref: '#/components/schemas/StatutContrat' }
+        - $ref: '#/components/parameters/RechercheContrat'
+        - $ref: '#/components/parameters/ContratsDu'
+        - $ref: '#/components/parameters/ContratsAu'
       responses:
         '200':
           description: Contrats
@@ -1006,6 +1010,31 @@ paths:
               schema: { $ref: '#/components/schemas/PageContrats' }
         '400': { $ref: '#/components/responses/Validation' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contrats/export:
+    get:
+      tags: [Contrats]
+      operationId: exporterContrats
+      summary: Export CSV des contrats
+      description: |
+        Comptes de back office seulement (un client reçoit `403`). Mêmes filtres et même périmètre
+        que la liste ; 10 000 lignes au plus. Séparateur « ; », UTF-8 avec BOM (Excel).
+      parameters:
+        - name: statut
+          in: query
+          schema: { $ref: '#/components/schemas/StatutContrat' }
+        - $ref: '#/components/parameters/RechercheContrat'
+        - $ref: '#/components/parameters/ContratsDu'
+        - $ref: '#/components/parameters/ContratsAu'
+      responses:
+        '200':
+          description: Contrats
+          content:
+            text/csv: { schema: { type: string } }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
   /contrats/{id}:
@@ -1685,6 +1714,21 @@ components:
       schema: { type: integer, minimum: 1 }
 
   parameters:
+    RechercheContrat:
+      name: q
+      in: query
+      description: Numéro de contrat ou immatriculation (espaces et tirets ignorés), 2 caractères au moins.
+      schema: { type: string }
+    ContratsDu:
+      name: du
+      in: query
+      description: Souscrits à partir de ce jour (heure de Dakar).
+      schema: { type: string, format: date }
+    ContratsAu:
+      name: au
+      in: query
+      description: Souscrits jusqu'à ce jour inclus (heure de Dakar) ; pas avant `du`.
+      schema: { type: string, format: date }
     CodeCompagnie:
       name: code
       in: path
@@ -2401,7 +2445,7 @@ components:
         telephone: { $ref: '#/components/schemas/Telephone' }
     Contrat:
       type: object
-      required: [id, numero, statut, compagnie, vehicule, lignes, dateDebut, dateFin, totalPaye, assure, attestationDisponible, creeLe]
+      required: [id, numero, statut, compagnie, vehicule, lignes, dateDebut, dateFin, totalPaye, assure, attestationDisponible, creeLe, primeTtc, fraisOperation]
       properties:
         id: { type: string, format: uuid }
         numero: { type: string, examples: [W24-AUTO-2026-000001] }
@@ -2426,6 +2470,8 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PaiementContrat'
             - type: 'null'
+        primeTtc: { type: integer, minimum: 0, description: "Prime TTC de la compagnie, en FCFA." }
+        fraisOperation: { type: integer, minimum: 0, description: "Frais d'opération Walloo24, en FCFA (totalPaye = primeTtc + fraisOperation)." }
     PaiementContrat:
       type: object
       required: [moyen, payeLe]
@@ -2436,11 +2482,24 @@ components:
       allOf:
         - $ref: '#/components/schemas/PageInfo'
         - type: object
-          required: [contenu]
+          required: [contenu, synthese]
           properties:
             contenu:
               type: array
               items: { $ref: '#/components/schemas/Contrat' }
+            synthese:
+              description: Chiffres de la période ; null pour un client.
+              oneOf:
+                - $ref: '#/components/schemas/SyntheseContrats'
+                - type: 'null'
+    SyntheseContrats:
+      type: object
+      required: [actifs, primesTtc, fraisOperation, enAttentePaiement]
+      properties:
+        actifs: { type: integer, minimum: 0, description: Contrats actifs souscrits sur la période. }
+        primesTtc: { type: integer, minimum: 0, description: "Primes TTC des contrats payés, en FCFA." }
+        fraisOperation: { type: integer, minimum: 0, description: "Frais d'opération des contrats payés, en FCFA." }
+        enAttentePaiement: { type: integer, minimum: 0 }
 
     # ---------- Lot 2 : Mes objets ----------
     ObjetDemande:

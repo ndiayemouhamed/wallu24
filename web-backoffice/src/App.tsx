@@ -2,6 +2,8 @@ import { Route, Routes } from 'react-router-dom';
 import { Cadre } from './cadre/Cadre';
 import { CompagnieFiche } from './catalogue/CompagnieFiche';
 import { CompagniesListe } from './catalogue/CompagniesListe';
+import { ContratFiche } from './contrats/ContratFiche';
+import { ContratsListe } from './contrats/ContratsListe';
 import { Generique } from './catalogue/Generique';
 import { ProduitFiche, ProduitsListe } from './catalogue/Produits';
 import { Accueil } from './pages/Accueil';
@@ -34,6 +36,8 @@ export function App() {
         <Route path="catalogue" element={<Generique />} />
         <Route path="produits" element={<ProduitsListe />} />
         <Route path="produits/:code" element={<ProduitFiche />} />
+        <Route path="contrats" element={<ContratsListe />} />
+        <Route path="contrats/:id" element={<ContratFiche />} />
         <Route path="sinistres" element={<SinistresListe />} />
         <Route path="sinistres/:id" element={<SinistreFiche />} />
         <Route path="*" element={<Introuvable />} />
