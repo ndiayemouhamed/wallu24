@@ -64,10 +64,14 @@ final class MessagesSouscription {
 
     record Assure(String prenom, String nom, String telephone) {}
 
+    /** Paiement qui a activé le contrat. */
+    record PaiementContrat(String moyen, Instant payeLe) {}
+
     record Contrat(
             UUID id, String numero, StatutContrat statut, Compagnie compagnie, JsonNode vehicule, JsonNode lignes,
             LocalDate dateDebut, LocalDate dateFin, long totalPaye, Assure assure,
-            @JsonInclude(JsonInclude.Include.ALWAYS) ReseauVendeur reseau, boolean attestationDisponible, Instant creeLe) {}
+            @JsonInclude(JsonInclude.Include.ALWAYS) ReseauVendeur reseau, boolean attestationDisponible, Instant creeLe,
+            @JsonInclude(JsonInclude.Include.ALWAYS) PaiementContrat paiement) {}
 
     record Page<T>(int page, int taille, long totalElements, int totalPages, List<T> contenu) {}
 }

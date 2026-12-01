@@ -8,7 +8,8 @@ public interface Catalogue {
 
     record GarantieVue(String code, String libelle, String description, boolean obligatoire) {}
 
-    record CompagnieVue(String code, String nom) {}
+    /** @param telephone numéro du service client, facultatif (« Appeler Allianz ») */
+    record CompagnieVue(String code, String nom, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String telephone) {}
 
     /** Identifiant de la branche de ce type si elle est proposée (C3), ex. « AUTO ». */
     Optional<Integer> brancheProposee(String type);

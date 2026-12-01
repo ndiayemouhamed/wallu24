@@ -54,8 +54,14 @@ class DevisJdbc {
     }
 
     List<Ligne> recentsDuClient(UUID client, Instant depuis) {
-        return jdbc.sql("SELECT * FROM souscription.devis WHERE client_id = :c AND cree_le >= :d ORDER BY cree_le DESC")
+        return jdbc.sql("SELECT * FROM souscription.devis WHERE client_id = :c AND cree_le >= :d AND NOT masque ORDER BY cree_le DESC")
                 .param("c", client).param("d", utc(depuis)).query(DevisJdbc::ligne).list();
+    }
+
+    /** Masque un devis non payé du client ; faux s'il n'existe pas pour ce client. */
+    boolean masquer(UUID id, UUID client) {
+        return jdbc.sql("UPDATE souscription.devis SET masque = true WHERE id = :id AND client_id = :c")
+                .param("id", id).param("c", client).update() > 0;
     }
 
     /** Un contrat actif (ou programmé) couvre-t-il déjà ce véhicule sur une période qui chevauche (P5) ? */

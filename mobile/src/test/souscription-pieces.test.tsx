@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
 import { CONNECTE, devis, fauxServeur, json, rendreApp } from './outils';
 
 jest.mock('expo-image-picker', () => ({
@@ -6,6 +7,11 @@ jest.mock('expo-image-picker', () => ({
   launchCameraAsync: jest.fn(async () => ({ canceled: false, assets: [{ uri: 'data:image/jpeg;base64,/9j/4AAQ', mimeType: 'image/jpeg' }] })),
   launchImageLibraryAsync: jest.fn(async () => ({ canceled: false, assets: [{ uri: 'data:image/jpeg;base64,/9j/4AAQ', mimeType: 'image/jpeg' }] })),
 }));
+
+// Sur téléphone, un menu propose l'appareil photo ou la galerie : on choisit l'appareil photo.
+beforeEach(() => {
+  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, boutons) => { boutons?.[0]?.onPress?.(); });
+});
 
 const TYPES = ['CARTE_GRISE_RECTO', 'CARTE_GRISE_VERSO', 'PIECE_IDENTITE_RECTO', 'PIECE_IDENTITE_VERSO'];
 const ok = () => new Response(null, { status: 204 });

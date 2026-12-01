@@ -19,6 +19,10 @@ public interface Souscriptions {
     /** @param dejaActif le contrat était déjà actif : ce paiement est un doublon (P7) */
     record Activation(UUID contratId, String numero, boolean dejaActif) {}
 
-    /** Paiement confirmé : contrat ACTIF, devis PAYE. Idempotent. */
-    Activation activer(UUID devisId);
+    /**
+     * Paiement confirmé : contrat ACTIF, devis PAYE, moyen et date du paiement retenus. Idempotent.
+     *
+     * @param moyen WAVE, ORANGE_MONEY, FREE_MONEY ou CARTE
+     */
+    Activation activer(UUID devisId, String moyen);
 }

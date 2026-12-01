@@ -48,6 +48,12 @@ class ControleurDevis {
         return service.lire(id);
     }
 
+    @DeleteMapping("/souscriptions/devis/{id}")
+    ResponseEntity<Void> supprimer(@PathVariable UUID id) {
+        service.masquer(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PutMapping(value = "/souscriptions/devis/{id}/pieces/{type}",
             consumes = {ServicePieces.JPEG, ServicePieces.PNG, ServicePieces.PDF})
     ResponseEntity<Void> deposerPiece(@PathVariable UUID id, @PathVariable TypePiece type, HttpServletRequest requete)

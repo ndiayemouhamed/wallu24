@@ -125,8 +125,8 @@ class CatalogueJdbc implements Catalogue {
 
     @Override
     public List<CompagnieVue> compagniesActives() {
-        return jdbc.sql("SELECT code, nom FROM catalogue.compagnie WHERE actif ORDER BY nom")
-                .query((rs, n) -> new CompagnieVue(rs.getString("code"), rs.getString("nom"))).list();
+        return jdbc.sql("SELECT code, nom, telephone FROM catalogue.compagnie WHERE actif ORDER BY nom")
+                .query((rs, n) -> new CompagnieVue(rs.getString("code"), rs.getString("nom"), rs.getString("telephone"))).list();
     }
 
     @Override

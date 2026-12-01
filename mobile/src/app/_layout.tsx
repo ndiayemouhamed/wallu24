@@ -24,7 +24,10 @@ export default function Racine() {
           <StatusBar style="light" />
           {/* Sur un grand écran (version web), l'application garde une largeur de téléphone. */}
           <View style={Platform.OS === 'web' ? { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center' } : { flex: 1 }}>
-            <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
+            <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+              {/* Paiement : feuille posée sur le devis, qu'on voit derrière le voile (maquette V3). */}
+              <Stack.Screen name="souscription/paiement/[id]" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }} />
+            </Stack>
           </View>
         </FournisseurSimulation>
         </FournisseurSession>

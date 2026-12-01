@@ -472,7 +472,12 @@ export interface paths {
         get: operations["lireDevis"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Retirer un devis de « Mes simulations »
+         * @description Le devis est masqué au client (il reste en base pour les traces du calcul). Un devis payé ne
+         *     peut pas être retiré : `409 PAIEMENT_DEJA_CONFIRME`.
+         */
+        delete: operations["supprimerDevis"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1016,6 +1021,8 @@ export interface components {
             code: string;
             /** @example NSIA Senegal */
             nom: string;
+            /** @description Service client (liste des compagnies seulement), pour « Appeler ». Facultatif. */
+            telephone?: string;
         };
         /**
          * @description Correspond aux énergies des barèmes RC (ESSENCE, DIESEL, ESSENCE/ELECT, DIESEL/ELECT, 100% ELECT).
@@ -1267,6 +1274,13 @@ export interface components {
             attestationDisponible: boolean;
             /** Format: date-time */
             creeLe: string;
+            /** @description Paiement qui a activé le contrat ; null tant qu'il n'est pas payé. */
+            paiement?: components["schemas"]["PaiementContrat"] | null;
+        };
+        PaiementContrat: {
+            moyen: components["schemas"]["MoyenPaiement"];
+            /** Format: date-time */
+            payeLe: string;
         };
         PageContrats: components["schemas"]["PageInfo"] & {
             contenu: components["schemas"]["Contrat"][];
@@ -2236,6 +2250,31 @@ export interface operations {
             };
             401: components["responses"]["NonAuthentifie"];
             404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    supprimerDevis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devis retiré */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
             default: components["responses"]["ErreurInterne"];
         };
     };

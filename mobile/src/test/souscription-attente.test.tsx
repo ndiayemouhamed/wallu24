@@ -21,7 +21,7 @@ it('en démonstration, « Paiement accepté » mène au contrat', async () => {
   expect(screen.getByText('77 589 F · 77 412 08 15')).toBeTruthy();
   expect(screen.getByTestId('compte-a-rebours')).toHaveTextContent(/^1[45]:\d\d$/);
   await fireEvent.press(screen.getByTestId('simuler-accepter'));
-  await waitFor(() => expect(r.getPathname()).toBe('/contrats/contrat-1'));
+  await waitFor(() => expect(r.getPathname()).toBe('/contrats/contrat-1/attestation'));
   expect(appels.some((a) => a.chemin === '/simulateur/paiements/paie-1/accepter')).toBe(true);
   expect(await screen.findByText('Vous êtes assuré')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('retour-accueil'));

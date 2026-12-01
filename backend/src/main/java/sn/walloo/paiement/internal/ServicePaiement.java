@@ -141,7 +141,7 @@ class ServicePaiement {
                     .param("r", n.reference()).param("id", p.id()).update();
             journal.enregistrer(EvenementAudit.echec("PAIEMENT.ECHOUE").surCible("paiement", p.id().toString()));
         } else {
-            var activation = souscriptions.activer(p.devisId());
+            var activation = souscriptions.activer(p.devisId(), p.moyen());
             var statut = activation.dejaActif() ? "REMBOURSE" : "CONFIRME";
             jdbc.sql("UPDATE paiement.paiement SET statut = :s, reference = :r, confirme_le = :m WHERE id = :id")
                     .param("s", statut).param("r", n.reference()).param("m", utc(maintenant)).param("id", p.id()).update();

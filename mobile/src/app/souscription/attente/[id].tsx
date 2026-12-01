@@ -1,24 +1,27 @@
-import { accueil, retour } from '../../../session/navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appeler, type Paiement, type Panne } from '../../../api/client';
 import { useApi } from '../../../api/ContexteApi';
+import { accueil, retour } from '../../../session/navigation';
 import { formaterNumero } from '../../../session/telephone';
 import { formaterMontant } from '../../../simulation/regles';
 import { ATTENTE_PAIEMENT_MS, minutesSecondes, MOYENS } from '../../../souscription/outils';
 import { EcranPanne } from '../../../ui/EcranPanne';
-import { Icone } from '../../../ui/Icone';
-import { BoutonPrincipal, BoutonSecondaire, EnteteSimple, MessageErreur, Pied, Texte } from '../../../ui/composants';
-import { Chargement, Encart } from '../../../ui/souscription';
+import { Icone, type NomIcone } from '../../../ui/Icone';
+import { BoutonPrincipal, BoutonSecondaire, MessageErreur, Texte } from '../../../ui/composants';
+import { Chargement } from '../../../ui/souscription';
 import { C, F } from '../../../ui/theme';
+import { V3 } from '../../../ui/v3';
 
 const RELECTURE_MS = 3000;
 
-/** Attente de la confirmation (maquette V3 Attente). En démonstration, le client choisit l'issue (P29). */
+/** Attente de la confirmation (maquette V3 « attente illustrée »). En démonstration, le client choisit l'issue (P29). */
 export default function AttentePaiement() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useApi();
+  const marges = useSafeAreaInsets();
   const [paiement, setPaiement] = useState<Paiement | null>(null);
   const [panne, setPanne] = useState<Exclude<Panne, { type: 'saisie' }> | null>(null);
   const [maintenant, setMaintenant] = useState(Date.now());
@@ -38,7 +41,9 @@ export default function AttentePaiement() {
     return () => { clearInterval(relecture); clearInterval(horloge); };
   }, [enAttente, lire]);
   useEffect(() => {
-    if (paiement?.statut === 'CONFIRME' && paiement.contratId) router.replace({ pathname: '/contrats/[id]', params: { id: paiement.contratId, nouveau: '1' } });
+    if (paiement?.statut === 'CONFIRME' && paiement.contratId) {
+      router.replace({ pathname: '/contrats/[id]/attestation', params: { id: paiement.contratId, nouveau: '1' } });
+    }
   }, [paiement]);
 
   const simuler = async (issue: 'accepter' | 'refuser') => {
@@ -54,75 +59,106 @@ export default function AttentePaiement() {
   const m = MOYENS.find((x) => x.code === paiement.moyen) ?? MOYENS[0];
   const reste = Date.parse(paiement.creeLe) + ATTENTE_PAIEMENT_MS - maintenant;
   const autrement = () => router.replace(`/souscription/paiement/${paiement.devisId}`);
-
-  if (paiement.statut === 'ECHOUE' || paiement.statut === 'EXPIRE' || (paiement.statut === 'EN_ATTENTE_CONFIRMATION' && reste <= 0)) {
-    const refuse = paiement.statut === 'ECHOUE';
-    return (
-      <View style={{ flex: 1, backgroundColor: C.blanc }}>
-        <EnteteSimple titre="Paiement" surRetour={retour} surAccueil={accueil} />
-        <View style={s.centre}>
-          <View style={[s.illu, { backgroundColor: C.rougeFond }]}><Icone nom="alerte" taille={56} couleur={C.rouge} epaisseur={1.8} /></View>
-          <Texte accessibilityRole="header" style={s.titre}>{refuse ? 'Paiement refusé' : 'Paiement non validé à temps'}</Texte>
-          <Texte style={s.texte}>{refuse ? "Rien n'a été débité. Vérifiez votre solde ou choisissez un autre moyen." : "Le délai de 15 minutes est passé. Si vous avez validé entre-temps, votre contrat s'activera tout seul ; sinon, payez à nouveau."}</Texte>
-        </View>
-        <Pied>
-          <BoutonPrincipal testID="payer-autrement" libelle="Payer à nouveau" icone="fleche" surAppui={autrement} />
-          <BoutonSecondaire testID="retour-accueil" libelle="Retour à l'accueil" icone="maison" surAppui={accueil} />
-        </Pied>
-      </View>
-    );
-  }
+  const echec = paiement.statut === 'ECHOUE' || paiement.statut === 'EXPIRE' || (paiement.statut === 'EN_ATTENTE_CONFIRMATION' && reste <= 0);
+  const refuse = paiement.statut === 'ECHOUE';
+  const numero = paiement.telephonePaiement?.startsWith('+221') ? ` · ${formaterNumero(paiement.telephonePaiement.slice(4))}` : '';
 
   return (
     <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre="Paiement" surRetour={retour} surAccueil={accueil} />
-      <View style={s.centre}>
-        <View style={[s.pastille, { backgroundColor: m.fond }]}><Texte style={{ fontSize: 14, fontFamily: F.tresGras, color: m.couleur }}>{m.nom.toUpperCase()}</Texte></View>
-        <Texte accessibilityRole="header" style={s.titre}>{paiement.moyen === 'CARTE' ? 'Payez sur la page sécurisée' : `Validez dans ${m.application}`}</Texte>
-        <Texte style={{ fontSize: 15, fontFamily: F.gras, color: C.gris }}>
-          {`${formaterMontant(paiement.montant)} F${paiement.telephonePaiement?.startsWith('+221') ? ` · ${formaterNumero(paiement.telephonePaiement.slice(4))}` : ''}`}
-        </Texte>
-        <View style={s.etapes}>
-          <Etape fait libelle="Demande envoyée" />
-          <Etape libelle="Vous validez avec votre code" encours />
-          <Etape libelle="Vous êtes assuré" />
+      <ScrollView contentContainerStyle={[s.contenu, { paddingTop: marges.top + 12, paddingBottom: Math.max(marges.bottom, 16) + 8 }]}>
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+          <Pressable testID="accueil" accessibilityRole="button" accessibilityLabel="Retour à l'accueil" onPress={accueil} style={s.fermer}>
+            <Icone nom="maison" taille={24} couleur={C.bleu} epaisseur={2.1} />
+          </Pressable>
         </View>
-        <Texte testID="compte-a-rebours" accessibilityLabel={`Temps restant ${minutesSecondes(reste)}`} style={{ fontSize: 34, fontFamily: F.tresGras, color: C.bleu }}>{minutesSecondes(reste)}</Texte>
-        {panne?.type === 'reseau' && <MessageErreur>Pas de connexion : nous réessayons.</MessageErreur>}
-      </View>
-      <Pied>
-        {paiement.simulateur && (
-          <Encart icone="exclamation" couleur="#6B4E00" fond="#FFF4D6">
-            <Texte style={{ fontSize: 12, lineHeight: 17, color: '#6B4E00', marginBottom: 8 }}>Démonstration : aucun argent ne circule. Choisissez la réponse du prestataire.</Texte>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={{ flex: 1 }}><BoutonPrincipal testID="simuler-accepter" libelle="Paiement accepté" desactive={demo} surAppui={() => simuler('accepter')} /></View>
-              <View style={{ flex: 1 }}><BoutonSecondaire testID="simuler-refuser" libelle="Refusé" surAppui={() => simuler('refuser')} /></View>
+        <View style={{ alignItems: 'center', gap: 14 }}>
+          {echec ? (
+            <View style={[s.illu, { backgroundColor: C.rougeFond }]}><Icone nom="alerte" taille={60} couleur={C.rouge} epaisseur={1.8} /></View>
+          ) : (
+            <View style={[s.illu, { backgroundColor: '#E6F8FE' }]}>
+              <Icone nom="mobile" taille={64} couleur="#003D57" epaisseur={1.7} />
+              <View style={[s.marque, { backgroundColor: m.fond }]}>
+                <Texte style={{ fontSize: m.logo.length > 5 ? 7 : 10, fontFamily: F.tresGras, color: m.couleur, textAlign: 'center' }}>{m.logo}</Texte>
+              </View>
             </View>
-          </Encart>
+          )}
+          <Texte accessibilityRole="header" style={s.titre}>
+            {echec ? (refuse ? 'Paiement refusé' : 'Paiement non validé à temps') : paiement.moyen === 'CARTE' ? 'Payez sur la page sécurisée' : `Validez dans ${m.application}`}
+          </Texte>
+          <Texte style={{ fontSize: 16, color: C.gris, textAlign: 'center' }}>
+            {echec
+              ? (refuse ? "Rien n'a été débité. Vérifiez votre solde ou choisissez un autre moyen."
+                : "Le délai de 15 minutes est passé. Si vous avez validé entre-temps, votre contrat s'activera tout seul ; sinon, payez à nouveau.")
+              : `${formaterMontant(paiement.montant)} F${numero}`}
+          </Texte>
+        </View>
+
+        {!echec && (
+          <>
+            <View style={s.etapes}>
+              <Etape icone="mobile" fond={C.vert} libelle="Demande envoyée" />
+              <Etape icone="horloge" fond={V3.bleu} libelle="Vous validez avec votre code" encours />
+              <Etape icone="bouclier" fond={C.ligne} couleur={C.gris} libelle="Vous êtes assuré" attente />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <Icone nom="horloge" taille={20} couleur={V3.bleu} epaisseur={2} />
+              <Texte testID="compte-a-rebours" accessibilityLabel={`Temps restant ${minutesSecondes(reste)}`} style={{ fontSize: 15, fontFamily: F.gras }}>{minutesSecondes(reste)}</Texte>
+            </View>
+            {panne?.type === 'reseau' && <MessageErreur>Pas de connexion : nous réessayons.</MessageErreur>}
+          </>
         )}
-        <BoutonSecondaire libelle="Payer autrement" icone="retour" surAppui={autrement} />
-      </Pied>
+
+        <View style={{ marginTop: 'auto', gap: 10 }}>
+          {echec ? (
+            <>
+              <BoutonPrincipal testID="payer-autrement" libelle="Payer à nouveau" icone="fleche" surAppui={autrement} />
+              <BoutonSecondaire testID="retour-accueil" libelle="Retour à l'accueil" icone="maison" surAppui={accueil} />
+            </>
+          ) : (
+            <>
+              {paiement.simulateur && (
+                <>
+                  <Texte style={{ fontSize: 12, lineHeight: 17, color: V3.jauneTexte, textAlign: 'center' }}>Démonstration : aucun argent ne circule. Choisissez la réponse du prestataire.</Texte>
+                  <Pressable testID="simuler-accepter" accessibilityRole="button" disabled={demo} onPress={() => simuler('accepter')}
+                    style={[s.bouton, { backgroundColor: m.fond, borderWidth: m.fond === '#FFFFFF' ? 1 : 0, borderColor: C.ligne }]}>
+                    <Icone nom="mobile" taille={24} couleur={m.couleur} epaisseur={2} />
+                    <Texte style={{ fontSize: 17, fontFamily: F.tresGras, color: m.couleur }}>Paiement accepté</Texte>
+                  </Pressable>
+                  <Pressable testID="simuler-refuser" accessibilityRole="button" disabled={demo} onPress={() => simuler('refuser')} style={s.lien}>
+                    <Texte style={{ fontSize: 14, fontFamily: F.gras, color: C.rouge }}>Simuler un refus</Texte>
+                  </Pressable>
+                </>
+              )}
+              <Pressable accessibilityRole="button" onPress={autrement} style={s.lien}>
+                <Icone nom="retour" taille={20} couleur={V3.bleu} epaisseur={2.2} />
+                <Texte style={{ fontSize: 15, fontFamily: F.gras, color: V3.bleu }}>Payer autrement</Texte>
+              </Pressable>
+            </>
+          )}
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
-function Etape({ libelle, fait, encours }: { libelle: string; fait?: boolean; encours?: boolean }) {
+function Etape({ icone, fond, couleur = C.blanc, libelle, encours, attente }: { icone: NomIcone; fond: string; couleur?: string; libelle: string; encours?: boolean; attente?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={[s.puce, fait && { backgroundColor: C.vert }, encours && { backgroundColor: C.orange }]}>
-        {fait && <Icone nom="coche" taille={14} couleur={C.blanc} epaisseur={3} />}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: fond, alignItems: 'center', justifyContent: 'center' }}>
+        <Icone nom={icone} taille={24} couleur={couleur} epaisseur={2} />
       </View>
-      <Texte style={{ fontSize: 14, fontFamily: encours ? F.tresGras : F.demi, color: fait || encours ? C.encre : C.gris }}>{libelle}</Texte>
+      <Texte style={{ fontSize: 15, fontFamily: encours ? F.tresGras : F.demi, color: attente ? C.gris : C.encre }}>{libelle}</Texte>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 },
+  contenu: { flexGrow: 1, paddingHorizontal: 24, gap: 22 },
+  fermer: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
   illu: { width: 120, height: 120, borderRadius: 60, alignItems: 'center', justifyContent: 'center' },
-  pastille: { paddingHorizontal: 18, height: 44, borderRadius: 14, justifyContent: 'center' },
-  titre: { fontSize: 24, fontFamily: F.tresGras, color: C.bleu, textAlign: 'center' },
-  texte: { fontSize: 15, lineHeight: 22, color: C.gris, textAlign: 'center', maxWidth: 320 },
-  etapes: { alignSelf: 'stretch', gap: 12, padding: 16, borderRadius: 16, backgroundColor: C.doux },
-  puce: { width: 22, height: 22, borderRadius: 11, backgroundColor: C.ligne, alignItems: 'center', justifyContent: 'center' },
+  marque: { position: 'absolute', right: 6, top: 10, width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', padding: 2 },
+  titre: { fontSize: 26, fontFamily: F.tresGras, color: C.bleu, textAlign: 'center' },
+  etapes: { gap: 14, padding: 18, borderRadius: 20, backgroundColor: V3.doux },
+  bouton: { height: 58, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  lien: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

@@ -688,6 +688,20 @@ paths:
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '404': { $ref: '#/components/responses/Introuvable' }
         default: { $ref: '#/components/responses/ErreurInterne' }
+    delete:
+      tags: [Souscription]
+      operationId: supprimerDevis
+      summary: Retirer un devis de « Mes simulations »
+      description: |
+        Le devis est masqué au client (il reste en base pour les traces du calcul). Un devis payé ne
+        peut pas être retiré : `409 PAIEMENT_DEJA_CONFIRME`.
+      responses:
+        '204': { description: Devis retiré }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
 
   /souscriptions/devis/{id}/pieces/{typePiece}:
     parameters:
@@ -1475,6 +1489,7 @@ components:
       properties:
         code: { type: string, examples: [NSIA] }
         nom: { type: string, examples: [NSIA Senegal] }
+        telephone: { type: string, description: 'Service client (liste des compagnies seulement), pour « Appeler ». Facultatif.' }
 
     # ---------- Simulation ----------
     Energie:
@@ -1742,6 +1757,17 @@ components:
             - type: 'null'
         attestationDisponible: { type: boolean }
         creeLe: { type: string, format: date-time }
+        paiement:
+          description: Paiement qui a activé le contrat ; null tant qu'il n'est pas payé.
+          oneOf:
+            - $ref: '#/components/schemas/PaiementContrat'
+            - type: 'null'
+    PaiementContrat:
+      type: object
+      required: [moyen, payeLe]
+      properties:
+        moyen: { $ref: '#/components/schemas/MoyenPaiement' }
+        payeLe: { type: string, format: date-time }
     PageContrats:
       allOf:
         - $ref: '#/components/schemas/PageInfo'

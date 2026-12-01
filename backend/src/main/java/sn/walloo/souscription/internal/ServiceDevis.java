@@ -129,6 +129,17 @@ class ServiceDevis {
         return jdbc.recentsDuClient(client().compteId(), horloge.maintenant().minus(CONSERVATION)).stream().map(this::devis).toList();
     }
 
+    /** « Supprimer ce devis » (Mes simulations) : masqué, sauf s'il est payé. */
+    @Transactional
+    void masquer(UUID id) {
+        var client = client().compteId();
+        var d = jdbc.duClient(id, client).orElseThrow(() -> new ErreurMetier(CodeErreur.RESSOURCE_INTROUVABLE, "Devis introuvable."));
+        if (d.contratId() != null) {
+            throw new ErreurMetier(CodeErreur.PAIEMENT_DEJA_CONFIRME, "Ce devis est payé : il reste dans vos contrats.");
+        }
+        jdbc.masquer(id, client);
+    }
+
     Utilisateur client() {
         var u = utilisateurs.exiger();
         if (!u.profils().contains(PROFIL_CLIENT)) {
