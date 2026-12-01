@@ -218,6 +218,61 @@ class PaiementIT {
         assertThat(envoyer("GET", "/contrats/" + enAttente, plateforme, null).statusCode()).isEqualTo(200);
     }
 
+    /** BO-T7 et BO-T8 : suivi d'un contrat payé dans le back office, puis annulation avec remboursement déclaré. */
+    @Test
+    void suiviPuisAnnulationParLeBackOffice() throws Exception {
+        var devis = devisAvecPieces();
+        var p = lire(payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "WAVE"));
+        envoyer("POST", "/simulateur/paiements/" + p.get("id").asString() + "/accepter", client, null);
+        var contratId = lire(envoyer("GET", "/paiements/" + p.get("id").asString(), client, null)).get("contratId").asString();
+        var plateforme = lire(envoyer("POST", "/auth/login", null,
+                Map.of("type", "LOGIN_MOT_DE_PASSE", "login", "admin.initial", "motDePasse", "Mot-de-passe-initial-1"))).get("accessToken").asString();
+        var contrat = lire(envoyer("GET", "/contrats/" + contratId, plateforme, null));
+        var numero = contrat.get("numero").asString();
+        var plaque = contrat.get("vehicule").get("immatriculation").asString();
+
+        // Liste filtrée et export.
+        var trouve = lire(envoyer("GET", "/contrats?q=" + plaque.toLowerCase() + "&compagnie=AXA&du=" + demain.minusDays(1), plateforme, null));
+        assertThat(contenu(trouve).map(c -> c.get("numero").asString())).containsExactly(numero);
+        assertThat(lire(envoyer("GET", "/contrats?q=" + numero + "&au=" + demain.minusDays(2), plateforme, null)).get("totalElements").asLong()).isZero();
+        var csv = envoyer("GET", "/contrats/export?q=" + numero, plateforme, null);
+        assertThat(csv.headers().firstValue("Content-Type").orElse("")).startsWith("text/csv");
+        assertThat(csv.body()).contains("numero;statut").contains(numero + ";ACTIF;");
+
+        // Pièces et paiements, réservés au back office ; ouverture d'une pièce journalisée.
+        assertThat(lire(envoyer("GET", "/contrats/" + contratId + "/pieces", plateforme, null)).size()).isEqualTo(4);
+        assertThat(envoyer("GET", "/contrats/" + contratId + "/pieces", client, null).statusCode()).isEqualTo(403);
+        var piece = http.send(HttpRequest.newBuilder(uri("/contrats/" + contratId + "/pieces/CARTE_GRISE_RECTO"))
+                .header("Authorization", "Bearer " + plateforme).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(piece.statusCode()).isEqualTo(200);
+        assertThat(piece.body()).isEqualTo(JPEG);
+        assertThat(jdbc.sql("SELECT count(*) FROM common.audit_event WHERE action = 'SOUSCRIPTION.PIECE_CONSULTEE' AND cible_id = :c")
+                .param("c", contratId).query(Long.class).single()).isEqualTo(1);
+        var paiements = lire(envoyer("GET", "/contrats/" + contratId + "/paiements", plateforme, null));
+        assertThat(paiements.get(0).get("statut").asString()).isEqualTo("CONFIRME");
+        assertThat(paiements.get(0).get("notifications").size()).isEqualTo(1);
+        assertThat(envoyer("GET", "/contrats/" + contratId + "/paiements", client, null).statusCode()).isEqualTo(403);
+
+        // Annulation avec remboursement déclaré (BO-D6).
+        var montant = p.get("montant").asLong();
+        assertThat(envoyer("POST", "/contrats/" + contratId + "/annulation", client, Map.of("motif", "Erreur")).statusCode()).isEqualTo(403);
+        var annulation = Map.of("motif", "Doublon signalé par le client",
+                "remboursement", Map.of("reference", "WAVE-RBT-001", "rembourseLe", LocalDate.now(ZoneId.of("Africa/Dakar")).toString(), "montant", montant));
+        assertThat(envoyer("POST", "/contrats/" + contratId + "/annulation", plateforme, annulation).statusCode()).isEqualTo(204);
+        var annule = lire(envoyer("GET", "/contrats/" + contratId, plateforme, null));
+        assertThat(annule.get("statut").asString()).isEqualTo("ANNULE");
+        assertThat(annule.get("attestationDisponible").asBoolean()).isFalse();
+        assertThat(annule.get("annulation").get("motif").asString()).isEqualTo("Doublon signalé par le client");
+        var rembourse = lire(envoyer("GET", "/contrats/" + contratId + "/paiements", plateforme, null)).get(0);
+        assertThat(rembourse.get("statut").asString()).isEqualTo("REMBOURSE");
+        assertThat(rembourse.get("remboursement").get("reference").asString()).isEqualTo("WAVE-RBT-001");
+        assertThat(rembourse.get("remboursement").get("declarePar").asString()).isEqualTo("admin.initial");
+        var encore = envoyer("POST", "/contrats/" + contratId + "/annulation", plateforme, Map.of("motif", "Encore"));
+        assertThat(encore.statusCode()).isEqualTo(409);
+        assertThat(lire(encore).get("code").asString()).isEqualTo("CONTRAT_NON_ANNULABLE");
+        assertThat(envoyer("GET", "/contrats/" + contratId + "/attestation", client, null).statusCode()).isEqualTo(404);
+    }
+
     // ---------- Outils ----------
 
     private String devis() throws Exception {

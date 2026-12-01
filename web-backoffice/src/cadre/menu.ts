@@ -1,6 +1,7 @@
 import type { Moi } from '../api/client';
 import { voitCatalogue, voitOrganisation, voitParametres } from '../auth/SessionContexte';
 import type { NomIcone } from './icones';
+import { voitContrats } from '../contrats/Contrats';
 
 /** Arborescence du menu (docs/specs/Arborescence_menu_sidebar.md, plus « Activité » du lot 2). */
 export type Entree = { id: string; libelle: string; route?: string; visible?: (moi: Moi) => boolean };
@@ -10,7 +11,7 @@ export type Section = { titre: string; groupes: Groupe[] };
 export const ARBORESCENCE: Section[] = [
   { titre: 'Activité', groupes: [
     { id: 'act', libelle: 'Souscriptions', icone: 'contrat', entrees: [
-      { id: 'contrats', libelle: 'Contrats' }, { id: 'commissions', libelle: 'Commissions des réseaux' } ] },
+      { id: 'contrats', libelle: 'Contrats', route: '/contrats', visible: voitContrats }, { id: 'commissions', libelle: 'Commissions des réseaux' } ] },
     { id: 'param', libelle: 'Paramètres', icone: 'calques', entrees: [
       { id: 'parametres', libelle: 'Paramètres de la souscription', route: '/parametres', visible: voitParametres } ] } ] },
   { titre: 'Organisation', groupes: [

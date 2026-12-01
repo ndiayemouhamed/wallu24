@@ -56,6 +56,6 @@ class AttestationPdfTest {
                  {"garantie":{"code":"VOL","libelle":"Vol"},"statut":"NON_DISPONIBLE"}]""");
         return new Contrat(UUID.randomUUID(), "W24-AUTO-2026-000001", StatutContrat.ACTIF, new Compagnie("AXA", "Axa Senegal"), vehicule,
                 lignes, LocalDate.of(2026, 12, 1), LocalDate.of(2027, 5, 31), 51_250, new Assure(prenom, nom, "+221771234567"), null,
-                true, Instant.parse("2026-11-30T10:00:00Z"), null);
+                true, Instant.parse("2026-11-30T10:00:00Z"), null, null);
     }
 }
