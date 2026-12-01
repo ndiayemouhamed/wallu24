@@ -2,12 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { appeler, type Compagnie, type Contrat, type Panne } from '../../../api/client';
-import { useApi } from '../../../api/ContexteApi';
+import { useApiComplete } from '../../../api/ContexteApi';
 import { accueil, retour } from '../../../session/navigation';
 import { aujourdhui, dateCourte } from '../../../simulation/offres';
 import { formaterMontant } from '../../../simulation/regles';
 import { contratsDeclarables } from '../../../sinistres/outils';
-import { bientotFini, echeance, nomFormule, nomMoyen, partEcoulee } from '../../../souscription/outils';
+import { bientotFini, echeance, nomFormule, nomMoyen, ouvrirDocument, partEcoulee } from '../../../souscription/outils';
 import { EcranPanne } from '../../../ui/EcranPanne';
 import { Icone, type NomIcone } from '../../../ui/Icone';
 import { MessageErreur, Texte } from '../../../ui/composants';
@@ -18,7 +18,10 @@ import { Badge, CarreIcone, CarreVoiture, EcranCarte, LogoCompagnie, nomCourt, P
 /** Mon contrat (maquette V3 « Mon contrat ») : résumé, protections, documents, historique, contacts. */
 export default function DetailContrat() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const api = useApi();
+  const apiComplete = useApiComplete();
+  const api = apiComplete.client;
+  const [telechargement, setTelechargement] = useState(false);
+  const [erreurDocument, setErreurDocument] = useState<string | null>(null);
   const [contrat, setContrat] = useState<Contrat | null>(null);
   const [compagnie, setCompagnie] = useState<Compagnie | null>(null);
   const [panne, setPanne] = useState<Exclude<Panne, { type: 'saisie' }> | null>(null);
@@ -44,6 +47,14 @@ export default function DetailContrat() {
   const nom = nomCourt(contrat.compagnie.nom);
   const paiement = contrat.paiement;
   const declarable = contratsDeclarables([contrat], jour).length > 0;
+  const telechargerNote = async () => {
+    if (telechargement) return;
+    setErreurDocument(null);
+    setTelechargement(true);
+    const ok = await ouvrirDocument(apiComplete, contrat, 'note-operation', false);
+    setTelechargement(false);
+    if (!ok) setErreurDocument("La note d'opération n'a pas pu être téléchargée. Vérifiez votre connexion et réessayez.");
+  };
 
   return (
     <EcranCarte titre="Mon contrat" surRetour={retour} surFermer={accueil}>
@@ -68,10 +79,15 @@ export default function DetailContrat() {
 
       <Texte accessibilityRole="header" style={s.titre}>Documents</Texte>
       {contrat.attestationDisponible ? (
-        <LigneDocument testID="document-attestation" icone="qr" titre="Attestation" detail="À montrer en cas de contrôle" surAppui={() => router.push(`/contrats/${contrat.id}/attestation`)} />
+        <>
+          <LigneDocument testID="document-attestation" icone="qr" titre="Attestation" detail="À montrer en cas de contrôle" surAppui={() => router.push(`/contrats/${contrat.id}/attestation`)} />
+          <LigneDocument testID="document-note-operation" icone="document" titre="Note d'opération"
+            detail={telechargement ? 'Un instant…' : `Récapitulatif · PDF · ${nom}`} surAppui={telechargerNote} />
+        </>
       ) : (
         <Texte style={{ fontSize: 13, color: C.gris }}>L'attestation sera disponible quand le contrat sera payé.</Texte>
       )}
+      {erreurDocument && <MessageErreur>{erreurDocument}</MessageErreur>}
       {paiement && (
         <LigneDocument icone="billet" titre="Reçu de paiement" detail={`${formaterMontant(contrat.totalPaye)} F · ${nomMoyen(paiement.moyen)} · ${dateCourte(paiement.payeLe.slice(0, 10))}`} />
       )}

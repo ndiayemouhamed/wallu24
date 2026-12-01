@@ -120,13 +120,21 @@ export async function envoyerPiece(api: Api, devisId: string, type: TypePiece, s
   }
 }
 
+/** Documents PDF d'un contrat payé. */
+export type DocumentContrat = 'attestation' | 'note-operation';
+
+/** Attestation PDF (voir {@link ouvrirDocument}). */
+export function ouvrirAttestation(api: Api, contrat: Contrat, partager: boolean): Promise<boolean> {
+  return ouvrirDocument(api, contrat, 'attestation', partager);
+}
+
 /**
- * Attestation PDF : ouverte dans un nouvel onglet sur le web ; enregistrée puis proposée au
+ * Document PDF du contrat : ouvert dans un nouvel onglet sur le web ; enregistré puis proposé au
  * partage sur téléphone. Renvoie false si le téléchargement a échoué.
  */
-export async function ouvrirAttestation(api: Api, contrat: Contrat, partager: boolean): Promise<boolean> {
-  const url = `${api.session.baseUrl}/contrats/${contrat.id}/attestation`;
-  const nom = `attestation-${contrat.numero}.pdf`;
+export async function ouvrirDocument(api: Api, contrat: Contrat, type: DocumentContrat, partager: boolean): Promise<boolean> {
+  const url = `${api.session.baseUrl}/contrats/${contrat.id}/${type}`;
+  const nom = `${type}-${contrat.numero}.pdf`;
   if (Platform.OS === 'web') {
     const rep = await api.session.fetch(new Request(url)).catch(() => null);
     if (!rep?.ok) return false;
