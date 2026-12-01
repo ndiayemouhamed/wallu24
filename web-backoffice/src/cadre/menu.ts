@@ -29,7 +29,8 @@ export const ARBORESCENCE: Section[] = [
     { id: 'gen', libelle: 'Génériques', icone: 'calques', entrees: [
       { id: 'generique', libelle: 'Branches, catégories et garanties', route: '/catalogue', visible: voitCatalogue } ] },
     { id: 'prod', libelle: 'Produits', icone: 'boite', entrees: [
-      { id: 'produits', libelle: 'Offres des compagnies', route: '/produits', visible: voitCatalogue } ] } ] },
+      { id: 'produits', libelle: 'Offres des compagnies', route: '/produits', visible: voitCatalogue },
+      { id: 'tarifs', libelle: 'Tarifs et barèmes', route: '/tarifs', visible: voitCatalogue } ] } ] },
 ];
 
 /**
