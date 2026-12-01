@@ -37,8 +37,9 @@ class ControleurContrats {
                          @RequestParam(required = false) StatutContrat statut,
                          @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate du,
                          @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate au,
-                         @RequestParam(required = false) String compagnie, @RequestParam(required = false) String q) {
-        return service.lister(page, taille, new ServiceContrats.Filtres(statut, du, au, compagnie, q));
+                         @RequestParam(required = false) String compagnie, @RequestParam(required = false) String q,
+                         @RequestParam(required = false) UUID client) {
+        return service.lister(page, taille, new ServiceContrats.Filtres(statut, du, au, compagnie, q, client));
     }
 
     /** Export CSV (BO-T7), mêmes filtres que la liste. */
@@ -47,7 +48,7 @@ class ControleurContrats {
                                     @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate du,
                          @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate au,
                                     @RequestParam(required = false) String compagnie, @RequestParam(required = false) String q) {
-        var csv = service.exporter(new ServiceContrats.Filtres(statut, du, au, compagnie, q));
+        var csv = service.exporter(new ServiceContrats.Filtres(statut, du, au, compagnie, q, null));
         // BOM UTF-8 : accents lisibles dans Excel.
         var octets = ("\uFEFF" + csv).getBytes(java.nio.charset.StandardCharsets.UTF_8);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))

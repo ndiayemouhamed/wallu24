@@ -91,3 +91,6 @@ export const PERMISSIONS_CATALOGUE = { compagnies: '48ac', generique: '38mca', p
 export const voitCatalogue = (moi: Moi) => Object.values(PERMISSIONS_CATALOGUE).some((p) => peut(moi, p));
 /** Paramètres de la souscription (BO-T6) : lecture avec 36a, 36mr, 38ms ou 48ac. */
 export const voitParametres = (moi: Moi) => ['36a', '36mr', '38ms', '48ac'].some((p) => peut(moi, p));
+/** Utilisateurs du back office (BO-T10) : 48au, dans son opérateur ; clients (BO-T9) : plateforme. */
+export const voitUtilisateurs = (moi: Moi) => estPlateforme(moi) || (!!moi.operateurId && moi.permissions.includes('48au'));
+export const voitClients = (moi: Moi) => estPlateforme(moi);

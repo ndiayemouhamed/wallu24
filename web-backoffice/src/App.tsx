@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { Cadre } from './cadre/Cadre';
+import { ClientFiche, ClientsListe } from './comptes/Clients';
+import { UtilisateurFiche, UtilisateursListe } from './comptes/Utilisateurs';
 import { ContratFiche, ContratsListe } from './contrats/Contrats';
 import { ParametresSouscription } from './parametres/ParametresSouscription';
 import { TarifsCompagnie, TarifsListe } from './tarifs/TarifsListe';
@@ -40,6 +42,11 @@ export function App() {
         <Route path="parametres" element={<ParametresSouscription />} />
         <Route path="contrats" element={<ContratsListe />} />
         <Route path="contrats/:id" element={<ContratFiche />} />
+        <Route path="clients" element={<ClientsListe />} />
+        <Route path="clients/:id" element={<ClientFiche />} />
+        <Route path="utilisateurs" element={<UtilisateursListe />} />
+        <Route path="utilisateurs/nouveau" element={<UtilisateurFiche key="nouveau" />} />
+        <Route path="utilisateurs/:id" element={<UtilisateurFiche />} />
         <Route path="*" element={<Introuvable />} />
       </Route>
     </Routes>
