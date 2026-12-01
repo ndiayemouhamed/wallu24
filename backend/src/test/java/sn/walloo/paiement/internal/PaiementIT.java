@@ -262,7 +262,7 @@ class PaiementIT {
         var plaque = contrat.get("vehicule").get("immatriculation").asString();
 
         // Liste filtrée et export.
-        var trouve = lire(envoyer("GET", "/contrats?q=" + plaque.toLowerCase() + "&compagnie=AXA&du=" + demain.minusDays(1), plateforme, null));
+        var trouve = lire(envoyer("GET", "/contrats?q=" + plaque.toLowerCase().replace(" ", "-") + "&compagnie=AXA&du=" + demain.minusDays(1), plateforme, null));
         assertThat(contenu(trouve).map(c -> c.get("numero").asString())).containsExactly(numero);
         assertThat(lire(envoyer("GET", "/contrats?q=" + numero + "&au=" + demain.minusDays(2), plateforme, null)).get("totalElements").asLong()).isZero();
         var csv = envoyer("GET", "/contrats/export?q=" + numero, plateforme, null);
