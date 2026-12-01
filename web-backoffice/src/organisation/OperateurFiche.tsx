@@ -8,6 +8,7 @@ import { Icone } from '../cadre/icones';
 import { Alerte, Champ, Liste } from '../commun/composants';
 import { E164, EMAIL, PAYS, nettoyer, versE164 } from '../commun/saisie';
 import { Logo } from './Logo';
+import { FraisOperateur } from '../parametres/ParametresSouscription';
 
 type Saisie = components['schemas']['OperateurSaisie'];
 type Operateur = components['schemas']['Operateur'];
@@ -139,6 +140,7 @@ export function OperateurFiche() {
         )}
       </form>
       {!creation && existant && <Logo cible={{ type: 'operateurs', id: existant.id }} modifiable={modifiable} />}
+      {!creation && existant && <FraisOperateur operateurId={existant.id} modifiable={modifiable} />}
     </>
   );
 }

@@ -48,7 +48,8 @@ class ServiceSouscriptions implements Souscriptions {
             throw new ErreurMetier(CodeErreur.DEVIS_EXPIRE, "Ce devis a expiré : refaites le calcul du prix.");
         }
         var deposees = serviceDevis.piecesDeposees(devisId);
-        var manquantes = Arrays.stream(TypePiece.values()).filter(t -> ServiceDevis.PIECES_REQUISES.contains(t) && !deposees.contains(t)).toList();
+        var requises = serviceDevis.piecesRequises(d.compagnieCode());
+        var manquantes = Arrays.stream(TypePiece.values()).filter(t -> requises.contains(t) && !deposees.contains(t)).toList();
         if (!manquantes.isEmpty()) {
             throw new ErreurMetier(CodeErreur.PIECE_MANQUANTE, manquantes.size() == 1 ? "Il manque 1 pièce." : "Il manque " + manquantes.size() + " pièces.",
                     manquantes.stream().map(t -> new ErreurChamp("pieces." + t.name(), "à déposer")).toList());

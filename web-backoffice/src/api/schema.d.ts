@@ -544,7 +544,7 @@ export interface paths {
         };
         /**
          * Moyens de paiement proposés
-         * @description Public. Wave, Orange Money, Free Money et carte bancaire (P3), dans l'ordre d'affichage.
+         * @description Public. Moyens autorisés dans le back office (P3, BO-T6), parmi Wave, Orange Money, Free Money et carte bancaire, dans l'ordre d'affichage.
          */
         get: operations["listerMoyensPaiement"];
         put?: never;
@@ -1112,6 +1112,58 @@ export interface paths {
          *     les devis déjà émis gardent leur prix.
          */
         post: operations["publierVersionTarif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parametres/souscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paramètres de la souscription
+         * @description Comptes ayant l'une des permissions 36a, 36mr, 38ms ou 48ac, ou la plateforme.
+         */
+        get: operations["lireParametresSouscription"];
+        /**
+         * Modifier les paramètres de la souscription
+         * @description `ADMIN_PLATEFORME` seulement. Frais d'opération sans opérateur (P27 ; le taux d'un opérateur reste
+         *     sur `/operateurs/{id}/frais-operation`), moyens de paiement proposés (P3), durée de validité d'un
+         *     devis (P6) et durée d'affichage des devis enregistrés (P18). S'applique aux devis créés ensuite.
+         */
+        put: operations["modifierParametresSouscription"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/produits/{code}/pieces-requises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Pièces exigées pour un produit
+         * @description Par défaut, les quatre pièces (P12).
+         */
+        get: operations["lirePiecesRequises"];
+        /**
+         * Fixer les pièces exigées pour un produit
+         * @description Permission 38ms. S'applique aux devis existants non payés et aux suivants (contrôle au paiement).
+         */
+        put: operations["modifierPiecesRequises"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1968,6 +2020,25 @@ export interface components {
             /** @default false */
             confirmerEcart: boolean;
             version: number;
+        };
+        ParametresSouscriptionSaisie: {
+            /** @description Pourcentage de la prime nette (P27). */
+            fraisOperationDefaut: number;
+            validiteDevisMinutes: number;
+            conservationDevisJours: number;
+            moyensPaiement: components["schemas"]["MoyenPaiement"][];
+        };
+        ParametresSouscription: components["schemas"]["ParametresSouscriptionSaisie"] & {
+            /** Format: date-time */
+            modifieLe?: string | null;
+            modifiePar?: string | null;
+        };
+        PiecesRequisesSaisie: {
+            pieces: components["schemas"]["TypePiece"][];
+        };
+        PiecesRequises: {
+            produit: string;
+            pieces: components["schemas"]["TypePiece"][];
         };
     };
     responses: {
@@ -4106,6 +4177,113 @@ export interface operations {
             404: components["responses"]["Introuvable"];
             409: components["responses"]["Conflit"];
             422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireParametresSouscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paramètres en vigueur (valeurs par défaut tant qu'ils n'ont pas été modifiés) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParametresSouscription"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierParametresSouscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParametresSouscriptionSaisie"];
+            };
+        };
+        responses: {
+            /** @description Paramètres enregistrés */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParametresSouscription"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lirePiecesRequises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pièces exigées */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiecesRequises"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierPiecesRequises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PiecesRequisesSaisie"];
+            };
+        };
+        responses: {
+            /** @description Pièces enregistrées */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiecesRequises"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
             default: components["responses"]["ErreurInterne"];
         };
     };

@@ -89,3 +89,5 @@ export const peut = (moi: Moi, permission: string) => estPlateforme(moi) || moi.
 /** Catalogue (BO-T2) : compagnies 48ac, générique 38mca, produits 38ms. */
 export const PERMISSIONS_CATALOGUE = { compagnies: '48ac', generique: '38mca', produits: '38ms' } as const;
 export const voitCatalogue = (moi: Moi) => Object.values(PERMISSIONS_CATALOGUE).some((p) => peut(moi, p));
+/** Paramètres de la souscription (BO-T6) : lecture avec 36a, 36mr, 38ms ou 48ac. */
+export const voitParametres = (moi: Moi) => ['36a', '36mr', '38ms', '48ac'].some((p) => peut(moi, p));

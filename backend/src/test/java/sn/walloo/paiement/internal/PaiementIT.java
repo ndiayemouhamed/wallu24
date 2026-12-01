@@ -104,6 +104,22 @@ class PaiementIT {
         assertThat(lire(encore).get("code").asString()).isEqualTo("PAIEMENT_DEJA_CONFIRME");
     }
 
+    /** BO-T6 : un moyen retiré dans le back office n'est plus proposé ni accepté. */
+    @Test
+    void unMoyenRetireNEstPlusProposeNiAccepte() throws Exception {
+        var devis = devisAvecPieces();
+        jdbc.sql("INSERT INTO common.parametre (cle, valeur, modifie_le) VALUES ('paiement.moyens', 'WAVE,ORANGE_MONEY', now())").update();
+        try {
+            assertThat(lire(envoyer("GET", "/moyens-paiement", null, null)).toString()).isEqualTo("[\"WAVE\",\"ORANGE_MONEY\"]");
+            var refus = payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "CARTE");
+            assertThat(refus.statusCode()).isEqualTo(422);
+            assertThat(lire(refus).get("code").asString()).isEqualTo("MOYEN_PAIEMENT_NON_AUTORISE");
+            assertThat(payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "WAVE").statusCode()).isEqualTo(201);
+        } finally {
+            jdbc.sql("DELETE FROM common.parametre WHERE cle = 'paiement.moyens'").update();
+        }
+    }
+
     @Test
     void paiementRefusePuisNouvelEssaiSurLeMemeContrat() throws Exception {
         var devis = devisAvecPieces();
