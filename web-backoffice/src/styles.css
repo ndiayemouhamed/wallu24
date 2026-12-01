@@ -203,3 +203,42 @@ fieldset.carte legend { float: left; width: 100%; margin-bottom: 4px; }
 .liste-simple li .lien-ligne { flex: 1 1 200px; }
 .ligne-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .alerte ul { margin: 6px 0 0 18px; }
+
+/* Sinistres (maquettes « BO · Sinistres » et « BO · Fiche sinistre »). */
+.badge.a-traiter { background: #fff4d6; color: #6b4e00; }
+.badge.en-cours { background: var(--bleu-pale); color: var(--bleu); }
+.badge.clos { background: var(--vert-fond); color: var(--vert-texte); }
+.compteurs { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.compteurs > div { background: #fff; border: 1px solid var(--ligne); border-radius: 16px; padding: 18px 20px; }
+.compteurs dt { font-size: 13px; color: var(--gris-texte); }
+.compteurs dd { margin: 6px 0 0; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.compteurs dd.a-traiter { color: #6b4e00; }
+.compteurs dd.en-cours { color: var(--bleu); }
+.compteurs dd.clos { color: var(--vert-texte); }
+.titre-sinistre { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.titre-sinistre .code { font-size: 26px; }
+.colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; align-items: start; max-width: 1280px; }
+.colonne { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.colonne .carte { padding: 20px 24px; gap: 14px; }
+.definitions { margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.definitions > div { display: grid; grid-template-columns: 170px 1fr; gap: 16px; }
+.definitions dt { color: var(--gris-texte); }
+.definitions dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.photo { display: block; aspect-ratio: 4 / 3; border-radius: 12px; background: #d9dee8; overflow: hidden; }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.historique { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.historique li { position: relative; display: flex; gap: 12px; padding-bottom: 16px; font-size: 14px; font-weight: 600; }
+.historique li:not(:last-child)::before { content: ''; position: absolute; left: 7px; top: 20px; bottom: -4px; width: 2px; background: var(--ligne); }
+.puce { flex: none; margin-top: 3px; width: 16px; height: 16px; border-radius: 999px; background: var(--bleu); }
+.puce.declaree, .puce.close { background: var(--vert-texte); }
+.message-client { margin-top: 6px; padding: 10px 12px; border-radius: 12px; background: #f5f6fa; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--encre); }
+.formulaire-suivi { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; border-top: 1px solid var(--ligne); }
+.formulaire-suivi fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; }
+.formulaire-suivi legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.formulaire-suivi .bouton { align-self: flex-start; }
+.choix-statut { display: flex; gap: 8px; }
+.choix-statut label { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--gris-bord); border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.choix-statut label.choisi { border: 2px solid var(--bleu); }
+.champ textarea { border: 1px solid var(--gris-bord); border-radius: var(--rayon); padding: 10px 12px; font: inherit; font-size: 14px; font-weight: 400; resize: vertical; }
+.champ textarea.invalide { border: 1.5px solid #c40a00; }

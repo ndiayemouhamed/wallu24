@@ -54,6 +54,9 @@ class SinistresIT {
     private String autreClient;
     private String immat;
     private String contrat;
+    private String plateforme;
+    private String gestionnaire;
+    private String vendeur;
 
     @BeforeAll
     void preparer() throws Exception {
@@ -67,6 +70,15 @@ class SinistresIT {
         // Le contrat commence demain : on le fait commencer il y a dix jours pour déclarer un sinistre passé.
         jdbc.sql("UPDATE souscription.contrat SET date_debut = :d WHERE id = :id")
                 .param("d", aujourdhui.minusDays(10)).param("id", UUID.fromString(contrat)).update();
+        plateforme = lire(envoyer("POST", "/auth/login", null,
+                Map.of("type", "LOGIN_MOT_DE_PASSE", "login", "admin.initial", "motDePasse", "Mot-de-passe-initial-1")))
+                .get("accessToken").asString();
+        var suffixe = aleatoire();
+        var operateur = envoyer("POST", "/operateurs", plateforme, operateur(suffixe));
+        assertThat(operateur.statusCode()).as(operateur.body()).isEqualTo(201);
+        var operateurId = UUID.fromString(lire(operateur).get("id").asString());
+        gestionnaire = connecterBackOffice(operateurId, "GESTIONNAIRE_OPERATEUR");
+        vendeur = connecterBackOffice(operateurId, "VENDEUR");
     }
 
     @Test
@@ -77,6 +89,7 @@ class SinistresIT {
         corps.put("temoins", List.of(Map.of("nom", "Awa Ndiaye", "telephone", "+221 76 000 00 00")));
         corps.put("zones", List.of("AVANT", "DROITE", "AVANT"));
         corps.put("circonstances", " Le taxi a freiné d'un coup. ");
+        corps.put("position", Map.of("latitude", 14.69281, "longitude", -17.44672));
         var r = envoyer("POST", "/contrats/" + contrat + "/sinistres", client, corps);
 
         assertThat(r.statusCode()).as(r.body()).isEqualTo(201);
@@ -92,7 +105,10 @@ class SinistresIT {
         assertThat(s.get("temoins").get(0).get("nom").asString()).isEqualTo("Awa Ndiaye");
         assertThat(s.get("zones")).hasSize(2);
         assertThat(s.get("circonstances").asString()).isEqualTo("Le taxi a freiné d'un coup.");
-        assertThat(s.get("photos").asInt()).isZero();
+        assertThat(s.get("photos")).isEmpty();
+        assertThat(s.get("position").get("longitude").asDouble()).isEqualTo(-17.44672);
+        assertThat(s.get("suivi")).isEmpty();
+        assertThat(s.get("assure").get("telephone").asString()).startsWith("+2217");
 
         var id = s.get("id").asString();
         assertThat(photo(id, client, "image/jpeg", JPEG).statusCode()).isEqualTo(204);
@@ -104,10 +120,17 @@ class SinistresIT {
         assertThat(photo(id, client, "image/jpeg", JPEG).statusCode()).as("6 photos au plus").isEqualTo(400);
 
         var lu = lire(envoyer("GET", "/sinistres/" + id, client, null));
-        assertThat(lu.get("photos").asInt()).isEqualTo(6);
+        assertThat(lu.get("photos")).hasSize(6);
+        var photo = lu.get("photos").get(0).get("id").asString();
+        var image = http.send(HttpRequest.newBuilder(uri("/sinistres/" + id + "/photos/" + photo)).header("Authorization", "Bearer " + client).build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(image.statusCode()).isEqualTo(200);
+        assertThat(image.headers().firstValue("Content-Type")).hasValue("image/jpeg");
+        assertThat(image.body()).isEqualTo(JPEG);
+        assertThat(envoyer("GET", "/sinistres/" + id + "/photos/" + photo, autreClient, null).statusCode()).isEqualTo(404);
         var liste = lire(envoyer("GET", "/sinistres", client, null));
-        assertThat(liste.findValuesAsString("id")).contains(id);
-        assertThat(lire(envoyer("GET", "/sinistres", autreClient, null))).isEmpty();
+        assertThat(liste.get("contenu").findValuesAsString("numero")).contains(s.get("numero").asString());
+        assertThat(lire(envoyer("GET", "/sinistres", autreClient, null)).get("contenu")).isEmpty();
         assertThat(envoyer("GET", "/sinistres/" + id, autreClient, null).statusCode()).isEqualTo(404);
     }
 
@@ -120,6 +143,9 @@ class SinistresIT {
         assertThat(envoyer("POST", "/contrats/" + contrat + "/sinistres", client, declaration(demain.toString())).statusCode()).isEqualTo(400);
 
         // Heure mal écrite, type inconnu, conducteur sans téléphone.
+        var horsCarte = declaration(aujourdhui.toString());
+        horsCarte.put("position", Map.of("latitude", 95, "longitude", 0));
+        assertThat(envoyer("POST", "/contrats/" + contrat + "/sinistres", client, horsCarte).statusCode()).isEqualTo(400);
         var heure = declaration(aujourdhui.toString());
         heure.put("heure", "25:00");
         assertThat(envoyer("POST", "/contrats/" + contrat + "/sinistres", client, heure).statusCode()).isEqualTo(400);
@@ -141,6 +167,44 @@ class SinistresIT {
         assertThat(photo(lire(ok).get("id").asString(), client, "image/jpeg", PDF).statusCode()).isEqualTo(415);
     }
 
+    @Test
+    void suiviEnBackOffice() throws Exception {
+        var id = lire(envoyer("POST", "/contrats/" + contrat + "/sinistres", client, declaration(aujourdhui.toString()))).get("id").asString();
+        var numero = lire(envoyer("GET", "/sinistres/" + id, client, null)).get("numero").asString();
+
+        // La plateforme voit tout, cherche par numéro, et compte par statut.
+        var page = lire(envoyer("GET", "/sinistres?statut=ENVOYEE&q=" + numero, plateforme, null));
+        assertThat(page.get("totalElements").asLong()).isEqualTo(1);
+        assertThat(page.get("contenu").get(0).get("assure").get("prenom")).isNotNull();
+        assertThat(page.get("compteurs").get("envoyees").asLong()).isPositive();
+        var parPlaque = lire(envoyer("GET", "/sinistres?q=" + java.net.URLEncoder.encode(immat.replace("-", " ").toLowerCase(), java.nio.charset.StandardCharsets.UTF_8), plateforme, null));
+        assertThat(parPlaque.get("contenu").findValuesAsString("numero")).contains(numero);
+
+        // Un client ne suit pas ; un opérateur ne voit pas les sinistres d'un autre ; un vendeur n'a pas le droit.
+        assertThat(envoyer("POST", "/sinistres/" + id + "/suivi", client, Map.of("statut", "EN_COURS")).statusCode()).isEqualTo(403);
+        assertThat(envoyer("GET", "/sinistres/" + id, gestionnaire, null).statusCode()).isEqualTo(404);
+        assertThat(lire(envoyer("GET", "/sinistres?q=" + numero, gestionnaire, null)).get("totalElements").asLong()).isZero();
+        assertThat(envoyer("GET", "/sinistres", vendeur, null).statusCode()).isEqualTo(403);
+
+        // En cours avec un message, puis un second message, puis clos.
+        var enCours = envoyer("POST", "/sinistres/" + id + "/suivi", plateforme, Map.of("statut", "EN_COURS", "message", " Un expert passe mardi. "));
+        assertThat(enCours.statusCode()).as(enCours.body()).isEqualTo(200);
+        assertThat(lire(enCours).get("statut").asString()).isEqualTo("EN_COURS");
+        assertThat(envoyer("POST", "/sinistres/" + id + "/suivi", plateforme, Map.of("statut", "EN_COURS")).statusCode()).as("rien à enregistrer").isEqualTo(400);
+        assertThat(envoyer("POST", "/sinistres/" + id + "/suivi", plateforme, Map.of("statut", "ENVOYEE")).statusCode()).isEqualTo(400);
+        assertThat(envoyer("POST", "/sinistres/" + id + "/suivi", plateforme, Map.of("statut", "CLOS", "message", "Réparation acceptée.")).statusCode())
+                .isEqualTo(200);
+        assertThat(envoyer("POST", "/sinistres/" + id + "/suivi", plateforme, Map.of("statut", "EN_COURS", "message", "x")).statusCode())
+                .as("un sinistre clos ne change plus").isEqualTo(400);
+
+        // Le client voit le statut et les messages.
+        var vu = lire(envoyer("GET", "/sinistres/" + id, client, null));
+        assertThat(vu.get("statut").asString()).isEqualTo("CLOS");
+        assertThat(vu.get("suivi")).hasSize(2);
+        assertThat(vu.get("suivi").get(0).get("message").asString()).isEqualTo("Un expert passe mardi.");
+        assertThat(vu.get("suivi").get(1).get("statut").asString()).isEqualTo("CLOS");
+    }
+
     private static Map<String, Object> declaration(String date) {
         var m = new HashMap<String, Object>();
         m.put("type", "ACCIDENT");
@@ -150,6 +214,33 @@ class SinistresIT {
         m.put("blesses", false);
         m.put("constat", "AMIABLE");
         return m;
+    }
+
+    private static Map<String, Object> operateur(String suffixe) {
+        var m = new HashMap<String, Object>();
+        m.put("nom", "Sinistres " + suffixe);
+        m.put("adresse", "Rue 1");
+        m.put("ville", "Dakar");
+        m.put("pays", "SN");
+        m.put("telephone", "+221338000000");
+        m.put("email", "sin" + suffixe.toLowerCase() + "@exemple.sn");
+        m.put("contactNom", "Diop");
+        m.put("contactPrenom", "Awa");
+        m.put("contactTelephone", "+221770000000");
+        m.put("contactEmail", "awa" + suffixe.toLowerCase() + "@exemple.sn");
+        m.put("ninea", "SIN-" + suffixe);
+        m.put("registreCommerce", "RC-SIN-" + suffixe);
+        return m;
+    }
+
+    private String connecterBackOffice(UUID operateur, String profil) throws Exception {
+        var login = profil.toLowerCase() + "." + UUID.randomUUID().toString().substring(0, 8);
+        var id = jdbc.sql("INSERT INTO iam.account (operateur_id, login, password_hash) VALUES (:o, :l, :h) RETURNING id")
+                .param("o", operateur).param("l", login).param("h", encodeur.encode("Mot-de-passe-sinistres-1")).query(UUID.class).single();
+        jdbc.sql("INSERT INTO iam.account_profile (account_id, profile_code) VALUES (:a, :p)").param("a", id).param("p", profil).update();
+        var r = envoyer("POST", "/auth/login", null, Map.of("type", "LOGIN_MOT_DE_PASSE", "login", login, "motDePasse", "Mot-de-passe-sinistres-1"));
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        return lire(r).get("accessToken").asString();
     }
 
     private HttpResponse<String> photo(String sinistre, String jeton, String type, byte[] contenu) throws Exception {

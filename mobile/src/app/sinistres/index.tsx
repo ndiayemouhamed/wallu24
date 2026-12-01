@@ -5,7 +5,7 @@ import { appeler, type Compagnie, type Contrat, type Panne } from '../../api/cli
 import { useApi } from '../../api/ContexteApi';
 import { accueil, retour } from '../../session/navigation';
 import { aujourdhui, dateCourte } from '../../simulation/offres';
-import { contratsDeclarables, libelleType, TYPES, type Sinistre } from '../../sinistres/outils';
+import { contratsDeclarables, dernierMessage, libelleType, STATUTS, TYPES, type Sinistre } from '../../sinistres/outils';
 import { EcranPanne } from '../../ui/EcranPanne';
 import { Icone } from '../../ui/Icone';
 import { Texte } from '../../ui/composants';
@@ -28,11 +28,11 @@ export default function Sinistres() {
     setPanne(null);
     const [c, s] = await Promise.all([
       appeler(() => api.GET('/contrats', { params: { query: { taille: 100 } } })),
-      appeler(() => api.GET('/sinistres')),
+      appeler(() => api.GET('/sinistres', { params: { query: { taille: 100 } } })),
     ]);
     if (!c.ok) { if (c.panne.type !== 'saisie') setPanne(c.panne); else setContrats([]); return; }
     setContrats(c.donnees.contenu);
-    if (s.ok) setSinistres(s.donnees);
+    if (s.ok) setSinistres(s.donnees.contenu);
   }, [api]);
   useEffect(() => { charger(); }, [charger]);
   useEffect(() => { appeler(() => api.GET('/compagnies')).then((r) => { if (r.ok) setCompagnies(r.donnees); }); }, [api]);
@@ -103,14 +103,22 @@ export default function Sinistres() {
           <Texte accessibilityRole="header" style={s.titre}>Mes déclarations</Texte>
           {sinistres.map((x) => {
             const t = TYPES.find((y) => y.code === x.type) ?? TYPES[TYPES.length - 1];
+            const st = STATUTS[x.statut];
+            const message = dernierMessage(x);
             return (
               <View key={x.id} testID={`sinistre-${x.numero}`} style={s.declaration}>
                 <View style={[s.carre, { backgroundColor: t.couleur }]}><Icone nom={t.icone} taille={22} couleur={C.blanc} epaisseur={2} /></View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Texte style={{ fontSize: 14, fontFamily: F.tresGras }}>{`${libelleType(x.type)} · ${x.contrat.immatriculation}`}</Texte>
                   <Texte style={{ fontSize: 12, color: C.gris }}>{`${dateCourte(x.date)} · ${x.numero}`}</Texte>
+                  {message && (
+                    <View style={s.message}>
+                      <Icone nom="message" taille={16} couleur={V3.bleu} epaisseur={2} />
+                      <Texte style={{ flex: 1, fontSize: 12, lineHeight: 16 }}>{`${nomCourt(x.contrat.compagnie.nom)} : ${message}`}</Texte>
+                    </View>
+                  )}
                 </View>
-                <View style={s.statut}><Texte style={{ fontSize: 11, fontFamily: F.tresGras, color: V3.bleu }}>Envoyée</Texte></View>
+                <View style={[s.statut, { backgroundColor: st.fond }]}><Texte style={{ fontSize: 11, fontFamily: F.tresGras, color: st.texte }}>{st.libelle}</Texte></View>
               </View>
             );
           })}
@@ -131,7 +139,8 @@ const s = StyleSheet.create({
   vide: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: V3.pointille },
   titre: { marginTop: 6, fontSize: 15, fontFamily: F.tresGras, color: V3.bleu },
   choix: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: C.ligne },
-  declaration: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderBottomWidth: 1, borderBottomColor: C.ligne },
+  declaration: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.ligne },
+  message: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 4, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, backgroundColor: V3.doux },
   carre: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   statut: { height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: V3.lavande, justifyContent: 'center' },
 });

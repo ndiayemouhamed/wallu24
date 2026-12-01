@@ -11,6 +11,8 @@ import { OperateurFiche } from './organisation/OperateurFiche';
 import { OperateursListe } from './organisation/OperateursListe';
 import { ReseauFiche } from './organisation/ReseauFiche';
 import { ReseauxListe } from './organisation/ReseauxListe';
+import { SinistreFiche } from './sinistres/SinistreFiche';
+import { SinistresListe } from './sinistres/SinistresListe';
 
 export function App() {
   return (
@@ -30,6 +32,8 @@ export function App() {
         <Route path="catalogue" element={<Generique />} />
         <Route path="produits" element={<ProduitsListe />} />
         <Route path="produits/:code" element={<ProduitFiche />} />
+        <Route path="sinistres" element={<SinistresListe />} />
+        <Route path="sinistres/:id" element={<SinistreFiche />} />
         <Route path="*" element={<Introuvable />} />
       </Route>
     </Routes>

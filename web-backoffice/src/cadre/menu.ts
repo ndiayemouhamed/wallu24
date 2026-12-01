@@ -1,5 +1,6 @@
 import type { Moi } from '../api/client';
 import { voitCatalogue, voitOrganisation } from '../auth/SessionContexte';
+import { voitSinistres } from '../sinistres/outils';
 import type { NomIcone } from './icones';
 
 /** Arborescence du menu (docs/specs/Arborescence_menu_sidebar.md, plus « Activité » du lot 2). */
@@ -10,7 +11,8 @@ export type Section = { titre: string; groupes: Groupe[] };
 export const ARBORESCENCE: Section[] = [
   { titre: 'Activité', groupes: [
     { id: 'act', libelle: 'Souscriptions', icone: 'contrat', entrees: [
-      { id: 'contrats', libelle: 'Contrats' }, { id: 'commissions', libelle: 'Commissions des réseaux' } ] } ] },
+      { id: 'contrats', libelle: 'Contrats' }, { id: 'sinistres', libelle: 'Sinistres', route: '/sinistres', visible: voitSinistres },
+      { id: 'commissions', libelle: 'Commissions des réseaux' } ] } ] },
   { titre: 'Organisation', groupes: [
     { id: 'pays', libelle: 'Pays', icone: 'globe', entrees: [{ id: 'pays', libelle: 'Pays' }] } ] },
   { titre: 'Comptes', groupes: [

@@ -751,8 +751,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Mes déclarations de sinistre
-         * @description Déclarations du client connecté (compte `CLIENT`, sinon `403`), plus récentes d'abord.
+         * Déclarations de sinistre
+         * @description Un client voit ses déclarations ; un compte de back office avec la permission 40gs
+         *     (« Gérer les sinistres déclarés »), celles des contrats de son opérateur ; la plateforme,
+         *     toutes. Sinon `403`. Tri : plus récentes d'abord. `q` cherche dans le numéro du sinistre et
+         *     l'immatriculation (espaces et tirets ignorés). `compteurs` compte par statut, sans filtre.
          */
         get: operations["listerSinistres"];
         put?: never;
@@ -774,6 +777,53 @@ export interface paths {
         };
         /** Une déclaration de sinistre */
         get: operations["lireSinistre"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sinistres/{id}/suivi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Faire avancer le suivi (back office)
+         * @description Permission 40gs ou plateforme (sinon `403`), sur un sinistre visible (sinon `404`).
+         *     Statut `EN_COURS` ou `CLOS`, avec un message facultatif montré au client. Un sinistre clos ne
+         *     change plus ; reprendre le même statut demande un message (sinon `400`).
+         */
+        post: operations["suivreSinistre"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sinistres/{id}/photos/{photo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                photo: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Une photo de la déclaration
+         * @description Pour les comptes qui voient le sinistre (sinon `404`).
+         */
+        get: operations["lirePhotoSinistre"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1686,10 +1736,10 @@ export interface components {
         /** @enum {string} */
         ZoneDegat: "AVANT" | "ARRIERE" | "GAUCHE" | "DROITE" | "VITRES" | "DESSOUS" | "INCONNUE";
         /**
-         * @description ENVOYEE dans ce lot ; le suivi par l'assureur viendra ensuite.
+         * @description ENVOYEE à la déclaration (« à traiter » en back office), puis EN_COURS et CLOS.
          * @enum {string}
          */
-        StatutSinistre: "ENVOYEE";
+        StatutSinistre: "ENVOYEE" | "EN_COURS" | "CLOS";
         /** @description Conducteur autre que l'assuré. */
         ConducteurSinistre: {
             nom: string;
@@ -1702,6 +1752,10 @@ export interface components {
             assureur?: string;
             conducteur?: string;
             telephone?: string;
+        };
+        PositionSinistre: {
+            latitude: number;
+            longitude: number;
         };
         TemoinSinistre: {
             nom: string;
@@ -1717,6 +1771,8 @@ export interface components {
              */
             heure: string;
             lieu: string;
+            /** @description Position du téléphone (bouton « Ici »), facultative. */
+            position?: components["schemas"]["PositionSinistre"] | null;
             /** @description Absent ou null si l'assuré conduisait. */
             conducteur?: components["schemas"]["ConducteurSinistre"] | null;
             /** @description Absent ou null s'il n'y a pas d'autre véhicule. */
@@ -1735,6 +1791,26 @@ export interface components {
             compagnie: components["schemas"]["CompagnieResume"];
             immatriculation: string;
         };
+        PhotoSinistre: {
+            /**
+             * Format: uuid
+             * @description GET /sinistres/{id}/photos/{photo}
+             */
+            id: string;
+        };
+        SuiviSinistre: {
+            statut: components["schemas"]["StatutSinistre"];
+            /** @description Montré au client. */
+            message: string | null;
+            /** @description Gestionnaire du back office. */
+            auteur: string;
+            /** Format: date-time */
+            le: string;
+        };
+        SuiviDemande: {
+            statut: components["schemas"]["StatutSinistre"];
+            message?: string | null;
+        };
         Sinistre: {
             /** Format: uuid */
             id: string;
@@ -1742,11 +1818,13 @@ export interface components {
             numero: string;
             statut: components["schemas"]["StatutSinistre"];
             contrat: components["schemas"]["ContratSinistre"];
+            assure: components["schemas"]["Assure"];
             type: components["schemas"]["TypeSinistre"];
             /** Format: date */
             date: string;
             heure: string;
             lieu: string;
+            position: components["schemas"]["PositionSinistre"] | null;
             conducteur: components["schemas"]["ConducteurSinistre"] | null;
             tiers: components["schemas"]["TiersSinistre"] | null;
             blesses: boolean;
@@ -1754,10 +1832,19 @@ export interface components {
             temoins: components["schemas"]["TemoinSinistre"][];
             zones: components["schemas"]["ZoneDegat"][];
             circonstances: string | null;
-            /** @description Nombre de photos reçues. */
-            photos: number;
+            photos: components["schemas"]["PhotoSinistre"][];
+            /** @description Étapes du suivi, de la plus ancienne à la plus récente. */
+            suivi: components["schemas"]["SuiviSinistre"][];
             /** Format: date-time */
             declareLe: string;
+        };
+        PageSinistres: components["schemas"]["PageInfo"] & {
+            contenu: components["schemas"]["Sinistre"][];
+            compteurs: {
+                envoyees: number;
+                enCours: number;
+                clos: number;
+            };
         };
         FraisOperation: {
             /** @description En pourcentage de la prime nette (P1). */
@@ -3260,7 +3347,13 @@ export interface operations {
     };
     listerSinistres: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Numéro de page, à partir de 0. */
+                page?: components["parameters"]["Page"];
+                taille?: components["parameters"]["Taille"];
+                statut?: components["schemas"]["StatutSinistre"];
+                q?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3273,9 +3366,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Sinistre"][];
+                    "application/json": components["schemas"]["PageSinistres"];
                 };
             };
+            400: components["responses"]["Validation"];
             401: components["responses"]["NonAuthentifie"];
             403: components["responses"]["AccesRefuse"];
             default: components["responses"]["ErreurInterne"];
@@ -3299,6 +3393,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Sinistre"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    suivreSinistre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuiviDemande"];
+            };
+        };
+        responses: {
+            /** @description Sinistre à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sinistre"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lirePhotoSinistre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                photo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
                 };
             };
             401: components["responses"]["NonAuthentifie"];

@@ -1,11 +1,18 @@
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: 14.69281, longitude: -17.44672 } })),
+  reverseGeocodeAsync: jest.fn(async () => [{ name: 'Sahm', street: 'Rond-point Sahm', streetNumber: null, district: 'Médina', city: 'Dakar', subregion: null, region: null }]),
+}));
 import { ajouterJours, aujourdhui, dateCourte } from '../simulation/offres';
 import { CONNECTE, contrat, fauxServeur, json, rendreApp } from './outils';
 
 const jour = aujourdhui();
 const leContrat = contrat({ dateDebut: ajouterJours(jour, -20), dateFin: ajouterJours(jour, 345) });
 const cree = (corps: Record<string, unknown>) => json({
-  id: 'sin-9', numero: 'SIN-2026-000031', statut: 'ENVOYEE', photos: 0, declareLe: new Date().toISOString(), temoins: [], zones: [], circonstances: null,
+  id: 'sin-9', numero: 'SIN-2026-000031', statut: 'ENVOYEE', photos: [], suivi: [], assure: { prenom: 'Karim', nom: 'Sy', telephone: '+221774120815' }, declareLe: new Date().toISOString(), temoins: [], zones: [], circonstances: null,
   conducteur: null, tiers: null,
   contrat: { id: 'contrat-1', numero: 'W24-AUTO-2026-000413', compagnie: { code: 'AXA', nom: 'AXA Sénégal' }, immatriculation: 'DK-4821-BC' }, ...corps,
 }, 201);
@@ -19,7 +26,8 @@ async function remplirEtape1() {
   await fireEvent.press(screen.getByTestId('type-ACCIDENT'));
   await fireEvent.changeText(screen.getByTestId('champ-heure'), '1830');
   expect(screen.getByTestId('champ-heure').props.value).toBe('18:30');
-  await fireEvent.changeText(screen.getByTestId('champ-lieu'), 'Rond-point Sahm, Dakar');
+  await fireEvent.press(screen.getByTestId('ici'));
+  await waitFor(() => expect(screen.getByTestId('champ-lieu').props.value).toBe('Rond-point Sahm, Médina, Dakar'));
   await fireEvent.press(screen.getByTestId('suivant'));
   expect(await screen.findByText('Étape 2 sur 3')).toBeTruthy();
 }
@@ -84,7 +92,7 @@ it('déclare un accident en 3 étapes, vérifie, envoie', async () => {
   expect(screen.getByText('AXA a reçu votre déclaration et va vous appeler.')).toBeTruthy();
   const post = appels.find((a) => a.methode === 'POST' && a.chemin.endsWith('/sinistres'));
   expect(post?.corps).toEqual({
-    type: 'ACCIDENT', date: jour, heure: '18:30', lieu: 'Rond-point Sahm, Dakar', conducteur: null,
+    type: 'ACCIDENT', date: jour, heure: '18:30', lieu: 'Rond-point Sahm, Médina, Dakar', position: { latitude: 14.69281, longitude: -17.44672 }, conducteur: null,
     tiers: { immatriculation: 'DK-1290-AB' }, blesses: false, constat: 'AMIABLE', temoins: [{ nom: 'Awa Ndiaye' }],
     zones: ['AVANT', 'DROITE'], circonstances: "Le taxi a freiné d'un coup.",
   });

@@ -29,7 +29,7 @@ Aucune en attente : #35, #36 et #37 sont mergées et déployées.
 Inscription (code démo/e-mail), frais d'opération, devis, pièces, paiement avec simulateur,
 contrats et attestation PDF (QR code), écrans mobiles du devis à l'attestation fidèles aux maquettes V3,
 Mes contrats (Renouveler), Mes simulations (suppression d'un devis), retour à l'accueil partout.
-Déclaration de sinistre simplifiée (avancée du lot 3, P20) : Sinistres → 3 étapes + vérification, photos ; maquettes « Sinistres › … » du canevas. Suivi par l'assureur et back office : plus tard.
+Déclaration de sinistre simplifiée (avancée du lot 3, P20) : Sinistres → 3 étapes + vérification, photos ; maquettes « Sinistres › … » du canevas. Suivi en back office (Activité › Sinistres : À traiter, En cours, Clos, message au client ; permission 40gs ou plateforme) et bouton « Ici » (position GPS).
 
 ## Reste à faire (lot 2), dans l'ordre
 1. L2-T19 Mes objets (véhicules du client ; marque, modèle, fin de visite technique en facultatif, sauf exemples reçus).
