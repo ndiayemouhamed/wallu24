@@ -1,5 +1,5 @@
 import type { Moi } from '../api/client';
-import { voitOrganisation } from '../auth/SessionContexte';
+import { voitCatalogue, voitOrganisation } from '../auth/SessionContexte';
 import type { NomIcone } from './icones';
 
 /** Arborescence du menu (docs/specs/Arborescence_menu_sidebar.md, plus « Activité » du lot 2). */
@@ -21,15 +21,15 @@ export const ARBORESCENCE: Section[] = [
       { id: 'reseaux', libelle: 'Les réseaux', route: '/reseaux', visible: voitOrganisation },
       { id: 'res-users', libelle: 'Les utilisateurs' } ] },
     { id: 'cie', libelle: "Compagnies d'assurance", icone: 'bouclier', entrees: [
-      { id: 'cie', libelle: 'Les compagnies' }, { id: 'cie-users', libelle: 'Les utilisateurs' } ] },
+      { id: 'cie', libelle: 'Les compagnies', route: '/compagnies', visible: voitCatalogue }, { id: 'cie-users', libelle: 'Les utilisateurs' } ] },
     { id: 'pre', libelle: 'Prestataires de service', icone: 'mallette', entrees: [
       { id: 'pre', libelle: 'Les prestataires' }, { id: 'pre-users', libelle: 'Les utilisateurs' } ] },
     { id: 'cli', libelle: 'Clients', icone: 'personne', entrees: [{ id: 'cli-users', libelle: 'Les utilisateurs' }] } ] },
   { titre: 'Catalogues', groupes: [
     { id: 'gen', libelle: 'Génériques', icone: 'calques', entrees: [
-      { id: 'gen-b', libelle: 'Branches' }, { id: 'gen-sb', libelle: 'Sous-branches' }, { id: 'gen-g', libelle: 'Garanties' } ] },
+      { id: 'generique', libelle: 'Branches, catégories et garanties', route: '/catalogue', visible: voitCatalogue } ] },
     { id: 'prod', libelle: 'Produits', icone: 'boite', entrees: [
-      { id: 'prod-b', libelle: 'Branches' }, { id: 'prod-sb', libelle: 'Sous-branches' }, { id: 'prod-g', libelle: 'Garanties' } ] } ] },
+      { id: 'produits', libelle: 'Offres des compagnies', route: '/produits', visible: voitCatalogue } ] } ] },
 ];
 
 /**

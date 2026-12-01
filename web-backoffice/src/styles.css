@@ -186,3 +186,20 @@ h1, h2 { margin: 0; }
 }
 .depot:focus-within { outline: 2px solid var(--bleu-survol); outline-offset: 2px; }
 .depot-titre { font-weight: 600; }
+
+/* Catalogue (BO-T2) */
+.sous-titre { font-size: 15px; font-weight: 700; color: var(--gris-texte); margin-top: 4px; }
+.ligne-catalogue { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+.ligne-catalogue:last-child { border-bottom: 0; }
+.ligne-libelle { flex: 1 1 240px; }
+.ligne-libelle input { width: 100%; height: 44px; border: 1px solid var(--gris-bord); border-radius: 10px; padding: 0 12px; font: inherit; }
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 20px; }
+.case { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; cursor: pointer; }
+.case input { width: 20px; height: 20px; accent-color: var(--bleu); }
+fieldset.carte { margin: 0; min-width: 0; }
+fieldset.carte legend { float: left; width: 100%; margin-bottom: 4px; }
+.liste-simple { list-style: none; display: flex; flex-direction: column; }
+.liste-simple li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+.liste-simple li .lien-ligne { flex: 1 1 200px; }
+.ligne-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.alerte ul { margin: 6px 0 0 18px; }

@@ -83,3 +83,9 @@ export const LIBELLES_PROFILS: Record<string, string> = {
 export const estPlateforme = (moi: Moi) => moi.profils.includes('ADMIN_PLATEFORME');
 /** Voit des opérateurs et des réseaux : la plateforme, ou un compte rattaché à un opérateur. */
 export const voitOrganisation = (moi: Moi) => estPlateforme(moi) || !!moi.operateurId;
+
+/** Permission (docs/rbac) ; la plateforme les a toutes. */
+export const peut = (moi: Moi, permission: string) => estPlateforme(moi) || moi.permissions.includes(permission);
+/** Catalogue (BO-T2) : compagnies 48ac, générique 38mca, produits 38ms. */
+export const PERMISSIONS_CATALOGUE = { compagnies: '48ac', generique: '38mca', produits: '38ms' } as const;
+export const voitCatalogue = (moi: Moi) => Object.values(PERMISSIONS_CATALOGUE).some((p) => peut(moi, p));
