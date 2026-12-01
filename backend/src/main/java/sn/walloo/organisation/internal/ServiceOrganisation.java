@@ -48,8 +48,11 @@ class ServiceOrganisation {
     private final UtilisateurCourant utilisateurs;
     private final Horloge horloge;
     private final JournalAudit journal;
+    private final ServicePays pays;
 
-    ServiceOrganisation(OrganisationJdbc jdbc, UtilisateurCourant utilisateurs, Horloge horloge, JournalAudit journal) {
+    ServiceOrganisation(OrganisationJdbc jdbc, UtilisateurCourant utilisateurs, Horloge horloge, JournalAudit journal,
+                        ServicePays pays) {
+        this.pays = pays;
         this.jdbc = jdbc;
         this.utilisateurs = utilisateurs;
         this.horloge = horloge;
@@ -82,6 +85,7 @@ class ServiceOrganisation {
             throw refus("Seul un administrateur plateforme peut créer un opérateur.");
         }
         var s = nettoyer(saisie);
+        pays.exigerActif(s.pays(), null);
         verifierUnicitesOperateur(s, null);
         var code = codeOperateur(s.pays(), s.nom(), jdbc.prochainNumeroOperateur());
         var id = jdbc.insererOperateur(code, s, horloge.maintenant());
@@ -92,9 +96,10 @@ class ServiceOrganisation {
     @Transactional
     Operateur modifierOperateur(UUID id, OperateurSaisie saisie) {
         var u = utilisateurs.exiger();
-        operateurVisible(u, id);
+        var actuel = operateurVisible(u, id);
         exigerDroit(u, id, PERMISSION_OPERATEURS, "Votre compte ne peut pas modifier cet opérateur.");
         var s = nettoyer(saisie);
+        pays.exigerActif(s.pays(), actuel.saisie().pays());
         verifierUnicitesOperateur(s, id);
         if (jdbc.modifierOperateur(id, s, horloge.maintenant()) == 0) {
             throw conflitVersion();
@@ -156,6 +161,7 @@ class ServiceOrganisation {
         }
         exigerDroit(u, saisie.operateurId(), PERMISSION_RESEAUX, "Votre compte ne peut pas créer de réseau.");
         var s = nettoyer(saisie);
+        pays.exigerActif(s.pays(), null);
         if (jdbc.valeurPrise(Table.RESEAU, "code", s.code(), null)) {
             throw dejaUtilise("code", "Ce code réseau est déjà utilisé.");
         }
@@ -173,6 +179,7 @@ class ServiceOrganisation {
         var ligne = reseauVisible(u, id);
         exigerDroit(u, ligne.operateurId(), PERMISSION_RESEAUX, "Votre compte ne peut pas modifier ce réseau.");
         var s = nettoyer(saisie);
+        pays.exigerActif(s.pays(), ligne.saisie().pays());
         if (jdbc.valeurPrise(Table.RESEAU, "email", s.email(), id)) {
             throw dejaUtilise("email", "Cet email est déjà utilisé par un autre réseau.");
         }

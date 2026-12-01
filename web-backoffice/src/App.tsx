@@ -9,6 +9,7 @@ import { Connexion } from './pages/Connexion';
 import { Introuvable } from './pages/Introuvable';
 import { OperateurFiche } from './organisation/OperateurFiche';
 import { OperateursListe } from './organisation/OperateursListe';
+import { PaysListe } from './organisation/PaysListe';
 import { ReseauFiche } from './organisation/ReseauFiche';
 import { ReseauxListe } from './organisation/ReseauxListe';
 import { SinistreFiche } from './sinistres/SinistreFiche';
@@ -20,6 +21,7 @@ export function App() {
       <Route path="/connexion" element={<Connexion />} />
       <Route element={<Cadre />}>
         <Route index element={<Accueil />} />
+        <Route path="pays" element={<PaysListe />} />
         <Route path="operateurs" element={<OperateursListe />} />
         <Route path="operateurs/nouveau" element={<OperateurFiche key="nouveau" />} />
         <Route path="operateurs/:id" element={<OperateurFiche />} />

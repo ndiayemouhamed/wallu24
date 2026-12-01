@@ -6,7 +6,8 @@ import type { components } from '../api/schema';
 import { estPlateforme, useSession } from '../auth/SessionContexte';
 import { Icone } from '../cadre/icones';
 import { Alerte, Champ, Liste } from '../commun/composants';
-import { E164, EMAIL, PAYS, nettoyer, versE164 } from '../commun/saisie';
+import { usePaysProposes } from '../commun/pays';
+import { E164, EMAIL, nettoyer, versE164 } from '../commun/saisie';
 import { Logo } from './Logo';
 import { useOperateurs } from './ReseauxListe';
 
@@ -67,6 +68,13 @@ export function ReseauFiche() {
         tauxRemuneration: String(data.tauxRemuneration).replace('.', ',') });
     });
   }, [api, id, creation]);
+
+  // Liste déroulante : pays activés dans l'onglet « Pays » ; une fiche existante garde le sien.
+  const paysProposes = usePaysProposes(api.client, existant?.pays);
+  const paysCourant = f.pays;
+  useEffect(() => {
+    if (paysProposes.length && !paysProposes.some((x) => x.code === paysCourant)) setF((v) => ({ ...v, pays: paysProposes[0].code }));
+  }, [paysProposes, paysCourant]);
 
   const operateurCible = creation ? f.operateurId : existant?.operateurId;
   const modifiable = !!moi && (plateforme || (!!moi.operateurId && moi.operateurId === operateurCible && moi.permissions.includes('37mc')));
@@ -134,8 +142,8 @@ export function ReseauFiche() {
             <Champ libelle="Site web" value={f.siteWeb} onChange={maj('siteWeb')} erreur={erreurs.siteWeb} placeholder="https://" {...p} />
             <Champ libelle="Adresse du siège" obligatoire large value={f.adresse} onChange={maj('adresse')} erreur={erreurs.adresse} {...p} />
             <Champ libelle="Ville" obligatoire value={f.ville} onChange={maj('ville')} erreur={erreurs.ville} {...p} />
-            <Liste libelle="Pays" obligatoire value={f.pays} onChange={maj('pays')} {...p}>
-              {PAYS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+            <Liste libelle="Pays" obligatoire value={f.pays} onChange={maj('pays')} erreur={erreurs.pays} {...p}>
+              {paysProposes.map((x) => <option key={x.code} value={x.code}>{x.libelle}</option>)}
             </Liste>
             <Champ libelle="Téléphone" obligatoire inputMode="tel" value={f.telephone} onChange={maj('telephone')} erreur={erreurs.telephone} {...p} />
             <Champ libelle="E-mail" obligatoire type="email" value={f.email} onChange={maj('email')} erreur={erreurs.email} {...p} />

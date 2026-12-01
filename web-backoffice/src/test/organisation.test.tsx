@@ -140,3 +140,41 @@ describe('Réseaux', () => {
     expect(corps).toMatchObject({ operateurId: OP.id, code: 'TERANGA-PIKINE', tauxRemuneration: 12.5, ninea: null, telephone: '+221338000001' });
   });
 });
+
+describe('Pays', () => {
+  const PAYS = [
+    { code: 'SN', libelle: 'Sénégal', actif: true },
+    { code: 'CI', libelle: "Côte d'Ivoire", actif: false },
+    { code: 'ML', libelle: 'Mali', actif: true },
+  ];
+
+  it('liste les pays et active un pays', async () => {
+    const { fetchFn, appels } = connecte({
+      'GET /pays': () => json(PAYS),
+      'PUT /pays/:code': (_r, corps) => json({ ...PAYS[1], ...(corps as object) }),
+    });
+    rendreApp(fetchFn, '/pays');
+    expect(await screen.findByText("Côte d'Ivoire")).toBeInTheDocument();
+    expect(screen.getByText(/2 actifs sur 3/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: "Proposer Côte d'Ivoire" }));
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: "Proposer Côte d'Ivoire" })).toBeChecked());
+    expect(appels.find((a) => a.methode === 'PUT')).toMatchObject({ chemin: '/pays/CI', corps: { actif: true } });
+  });
+
+  it("ne laisse pas un compte d'opérateur changer les pays", async () => {
+    const moi = { ...MOI_PLATEFORME, profils: ['ADMIN_OPERATEUR'], operateurId: OP.id };
+    const { fetchFn } = connecte({ 'GET /pays': () => json(PAYS) }, moi);
+    rendreApp(fetchFn, '/pays');
+    await screen.findByText('Mali');
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it("ne propose que les pays actifs à la création d'un opérateur, Sénégal par défaut", async () => {
+    const { fetchFn } = connecte({ 'GET /pays': () => json(PAYS) });
+    rendreApp(fetchFn, '/operateurs/nouveau');
+    await screen.findByRole('option', { name: 'Mali' });
+    const liste = screen.getByLabelText(/^Pays/);
+    expect(within(liste).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sénégal', 'Mali']);
+    expect(liste).toHaveValue('SN');
+  });
+});

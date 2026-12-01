@@ -9,12 +9,6 @@ export function versE164(saisie: string, indicatif = '221'): string {
 export const E164 = /^\+[1-9][0-9]{7,14}$/;
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Pays proposés : Sénégal et voisins (ISO 3166-1 alpha-2). */
-export const PAYS: [string, string][] = [
-  ['SN', 'Sénégal'], ['CI', "Côte d'Ivoire"], ['ML', 'Mali'], ['BF', 'Burkina Faso'], ['BJ', 'Bénin'], ['TG', 'Togo'],
-  ['NE', 'Niger'], ['GN', 'Guinée'], ['GW', 'Guinée-Bissau'], ['GM', 'Gambie'], ['MR', 'Mauritanie'], ['CM', 'Cameroun'], ['GA', 'Gabon'],
-];
-
 /** Champs vides → absents ; facultatifs vides → null. */
 export function nettoyer<T extends Record<string, unknown>>(v: T, facultatifs: (keyof T)[] = []): T {
   const r: Record<string, unknown> = {};
