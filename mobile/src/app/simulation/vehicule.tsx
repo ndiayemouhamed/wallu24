@@ -5,9 +5,11 @@ import Svg, { Path } from 'react-native-svg';
 import { CATEGORIES } from '../../simulation/categories';
 import { useSimulation } from '../../simulation/ContexteSimulation';
 import {
-  bornerCv, bornerPlaces, CARBURANTS, CV_MAX, CV_MIN, formaterImmatriculation, formaterSaisie, nombreErreurs, PLACES_MAX, PLACES_MIN,
+  bornerCv, bornerPlaces, CARBURANTS, CV_MAX, CV_MIN, formaterSaisie, nombreErreurs, PLACES_MAX, PLACES_MIN,
   verifierVehicule, type ErreursVehicule, type Reponses,
 } from '../../simulation/regles';
+import { typeIdentifiant } from '../../souscription/outils';
+import { ChoixIdentifiant, formaterIdentifiant, IDENTIFIANT } from '../../ui/Identifiant';
 import { Icone, TRACES } from '../../ui/Icone';
 import { BarreEtapes, BoutonPrincipal, MessageErreur, Pied, Texte, TitreSection, Tuile } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
@@ -59,6 +61,7 @@ function Champ({ id, libelle, aide, erreur, suffixe, children }: { id: string; l
 export default function Vehicule() {
   const { reponses: r, modifier } = useSimulation();
   const [erreurs, setErreurs] = useState<ErreursVehicule>({});
+  const [identifiant, setIdentifiant] = useState(() => typeIdentifiant(r.immatriculation));
   const defilement = useRef<ScrollViewInstance>(null);
   const categorie = CATEGORIES.find((c) => c.numero === r.categorie) ?? CATEGORIES[0];
   const n = nombreErreurs(erreurs);
@@ -103,9 +106,11 @@ export default function Vehicule() {
         </View>
 
         <TitreSection icone="auto">La voiture</TitreSection>
-        <Champ id="immat" libelle="N° d'immatriculation ou de châssis" aide="Facultatif : utile pour l'attestation.">
-          <TextInput testID="immatriculation" accessibilityLabel="Numéro d'immatriculation ou de châssis, facultatif" autoCapitalize="characters" autoCorrect={false}
-            placeholder="DK-1234-AB" placeholderTextColor="#9A9DA6" value={r.immatriculation} onChangeText={(t) => changer({ immatriculation: formaterImmatriculation(t) })} style={s.champTexte} />
+        <ChoixIdentifiant type={identifiant} surChoix={(t) => { if (t !== identifiant) { setIdentifiant(t); changer({ immatriculation: '' }); } }} />
+        <Champ id="immat" libelle={IDENTIFIANT[identifiant].libelle} aide={`Facultatif : utile pour l'attestation. ${IDENTIFIANT[identifiant].aide}`}>
+          <TextInput testID="immatriculation" accessibilityLabel={`${IDENTIFIANT[identifiant].libelle}, facultatif`} autoCapitalize="characters" autoCorrect={false}
+            maxLength={IDENTIFIANT[identifiant].longueur} placeholder={IDENTIFIANT[identifiant].exemple} placeholderTextColor="#9A9DA6"
+            value={formaterIdentifiant(identifiant, r.immatriculation)} onChangeText={(t) => changer({ immatriculation: formaterIdentifiant(identifiant, t) })} style={s.champTexte} />
         </Champ>
         <Champ id="annee" libelle="Année du véhicule *" erreur={erreurs.annee} aide="Sur la carte grise : date de première mise en circulation.">
           <TextInput testID="annee" accessibilityLabel="Année du véhicule" inputMode="numeric" keyboardType="number-pad" maxLength={4} placeholder="2018" placeholderTextColor="#9A9DA6"

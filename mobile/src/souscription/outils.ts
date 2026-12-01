@@ -58,12 +58,52 @@ export function garantiesChoisies(r: Reponses): readonly string[] {
   return f ? f.garanties : r.garantiesPerso;
 }
 
-/** « dk 1234 ab » → « DK 1234 AB » (format accepté par l'API). */
+/**
+ * Identification du véhicule : plaque « DK 1234 AB » (2 lettres, 4 chiffres, 2 lettres), ou, quand le
+ * véhicule n'a pas encore de plaque, numéro de châssis (VIN) de 17 caractères sans I, O ni Q.
+ */
+export type TypeIdentifiant = 'plaque' | 'chassis';
+const PLAQUE = /^[A-Z]{2} \d{4} [A-Z]{2}$/;
+const CHASSIS = /^[A-HJ-NPR-Z0-9]{17}$/;
+export const LONGUEUR_CHASSIS = 17;
+
+/** Saisie de la plaque mise en forme au fil de la frappe : « dk1234ab » → « DK 1234 AB ». */
+export function formaterPlaque(saisie: string): string {
+  let region = '', chiffres = '', serie = '';
+  for (const c of saisie.toUpperCase().replace(/[^A-Z0-9]/g, '')) {
+    if (!chiffres && /[A-Z]/.test(c) && region.length < 2) region += c;
+    else if (region.length === 2 && !serie && /\d/.test(c) && chiffres.length < 4) chiffres += c;
+    else if (chiffres.length === 4 && /[A-Z]/.test(c) && serie.length < 2) serie += c;
+  }
+  return [region, chiffres, serie].filter(Boolean).join(' ');
+}
+
+/** Numéro de châssis : lettres et chiffres en majuscules, 17 au plus. */
+export function formaterChassis(saisie: string): string {
+  return saisie.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LONGUEUR_CHASSIS);
+}
+
+export const plaqueValide = (s: string) => PLAQUE.test(s);
+export const chassisValide = (s: string) => CHASSIS.test(s);
+
+/** Plaque ou châssis : « DK-1234-AB » (ancien format) → « DK 1234 AB » ; un châssis perd ses espaces. */
 export function normaliserImmatriculation(saisie: string): string {
-  return saisie.toUpperCase().replace(/[^A-Z0-9 -]/g, '').replace(/\s+/g, ' ').trim();
+  const compact = saisie.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return /^[A-Z]{2}\d{4}[A-Z]{2}$/.test(compact) ? formaterPlaque(compact) : compact;
 }
 export function immatriculationValide(saisie: string): boolean {
-  return /^[A-Z0-9][A-Z0-9 -]{1,29}$/.test(normaliserImmatriculation(saisie));
+  const n = normaliserImmatriculation(saisie);
+  return plaqueValide(n) || chassisValide(n);
+}
+/** Type d'une valeur déjà saisie (pour rouvrir le bon onglet) : châssis seulement si elle en a la forme. */
+export function typeIdentifiant(valeur: string): TypeIdentifiant {
+  return chassisValide(normaliserImmatriculation(valeur)) ? 'chassis' : 'plaque';
+}
+/** Message d'aide quand la saisie n'est pas encore valide. */
+export function erreurIdentifiant(type: TypeIdentifiant, valeur: string): string {
+  if (type === 'plaque') return 'Écrivez la plaque comme ceci : DK 1234 AB';
+  if (/[IOQ]/.test(valeur)) return 'Pas de lettre I, O ou Q : mettez 1 ou 0';
+  return `Le numéro de châssis a ${LONGUEUR_CHASSIS} caractères (${valeur.length} saisis)`;
 }
 
 /** Clé d'idempotence d'un appui sur « Payer » (8 à 64 caractères). */

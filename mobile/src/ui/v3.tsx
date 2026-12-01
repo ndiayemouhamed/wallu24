@@ -3,6 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
+import { chassisValide } from '../souscription/outils';
 import { Pastille } from './Garantie';
 import { Icone, Picto, type NomIcone } from './Icone';
 import { EnteteBleu, Texte } from './composants';
@@ -57,7 +58,7 @@ export function EcranCarte({ titre, surRetour, surFermer, pied, children, gap = 
 /** Plaque d'immatriculation (cadre noir, chiffres à chasse fixe). */
 export function Plaque({ numero, grand, etiree }: { numero: string; grand?: boolean; etiree?: boolean }) {
   return (
-    <View style={[s.plaque, grand && { height: 32 }, etiree && { alignSelf: 'stretch' }]} accessible accessibilityLabel={`Plaque ${numero}`}>
+    <View style={[s.plaque, grand && { height: 32 }, etiree && { alignSelf: 'stretch' }]} accessible accessibilityLabel={`${chassisValide(numero) ? 'Châssis' : 'Plaque'} ${numero}`}>
       <Texte style={{ fontFamily: MONO, fontWeight: '800', fontSize: grand ? 16 : 14, letterSpacing: 1, color: C.encre }}>{numero}</Texte>
     </View>
   );

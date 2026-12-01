@@ -23,6 +23,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import sn.walloo.support.Plaques;
 import sn.walloo.support.PostgresTestcontainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -64,7 +65,7 @@ class ObjetsIT {
 
     @Test
     void vehiculePayeApparaitSansSaisie() throws Exception {
-        var immat = "DK-" + aleatoire() + "-P";
+        var immat = Plaques.aleatoire("DK");
         var devis = devisAvecPieces(immat);
         var paiement = lire(payer(devis)).get("id").asString();
         assertThat(envoyer("POST", "/simulateur/paiements/" + paiement + "/accepter", client, null).statusCode()).isEqualTo(204);
@@ -85,7 +86,7 @@ class ObjetsIT {
 
         // L'immatriculation d'un véhicule sous contrat ne change plus ; le reste, oui.
         var id = objet.get("id").asString();
-        var changement = envoyer("PUT", "/objets/" + id, client, demande("AB-" + aleatoire(), "Kia", "Picanto", 2018, 7, null));
+        var changement = envoyer("PUT", "/objets/" + id, client, demande(Plaques.aleatoire("AB"), "Kia", "Picanto", 2018, 7, null));
         assertThat(changement.statusCode()).isEqualTo(400);
         assertThat(lire(changement).get("erreurs").get(0).get("champ").asString()).isEqualTo("immatriculation");
         var modifie = envoyer("PUT", "/objets/" + id, client, demande(immat, "Kia", "Picanto", 2018, 7, "2027-03-15"));
@@ -101,7 +102,7 @@ class ObjetsIT {
 
     @Test
     void vehiculeAjouteALaMainPuisLuEtModifie() throws Exception {
-        var immat = "TH-" + aleatoire() + "-M";
+        var immat = Plaques.aleatoire("TH");
         var cree = envoyer("POST", "/objets", client, demande(immat, " Kia ", "", 2021, 5, "2027-03-15"));
 
         assertThat(cree.statusCode()).as(cree.body()).isEqualTo(201);
@@ -124,7 +125,7 @@ class ObjetsIT {
         assertThat(doublon.statusCode()).isEqualTo(409);
         assertThat(lire(doublon).get("code").asString()).isEqualTo("VALEUR_DEJA_UTILISEE");
 
-        var autreImmat = "TH-" + aleatoire() + "-N";
+        var autreImmat = Plaques.aleatoire("TH");
         var modifie = envoyer("PUT", "/objets/" + o.get("id").asString(), client, demande(autreImmat, "Kia", "Rio", 2021, 6, null));
         assertThat(modifie.statusCode()).as(modifie.body()).isEqualTo(200);
         assertThat(lire(modifie).get("immatriculation").asString()).isEqualTo(autreImmat);
@@ -133,29 +134,41 @@ class ObjetsIT {
 
     @Test
     void controlesEtDroits() throws Exception {
-        var o = lire(envoyer("POST", "/objets", client, demande("DK-" + aleatoire() + "-D", null, null, 2015, 8, null)));
+        var o = lire(envoyer("POST", "/objets", client, demande(Plaques.aleatoire("DK"), null, null, 2015, 8, null)));
         var id = o.get("id").asString();
 
         // Un autre client ne voit ni ne modifie le véhicule ; la plateforme n'a pas de « Mes objets ».
         assertThat(envoyer("GET", "/objets/" + id, autreClient, null).statusCode()).isEqualTo(404);
-        assertThat(envoyer("PUT", "/objets/" + id, autreClient, demande("DK-1-A", null, null, 2015, 8, null)).statusCode()).isEqualTo(404);
+        assertThat(envoyer("PUT", "/objets/" + id, autreClient, demande("DK 0001 AA", null, null, 2015, 8, null)).statusCode()).isEqualTo(404);
         assertThat(parImmatriculation(lire(envoyer("GET", "/objets", autreClient, null)), o.get("immatriculation").asString())).isNull();
         assertThat(envoyer("GET", "/objets", plateforme, null).statusCode()).isEqualTo(403);
         assertThat(envoyer("GET", "/objets", null, null).statusCode()).isEqualTo(401);
 
-        var anneeFuture = envoyer("POST", "/objets", client, demande("DK-" + aleatoire(), null, null, LocalDate.now().getYear() + 2, 8, null));
+        var anneeFuture = envoyer("POST", "/objets", client, demande(Plaques.aleatoire(), null, null, LocalDate.now().getYear() + 2, 8, null));
         assertThat(anneeFuture.statusCode()).isEqualTo(400);
-        var sansCv = new HashMap<String, Object>(demande("DK-" + aleatoire(), null, null, 2015, 8, null));
+        var sansCv = new HashMap<String, Object>(demande(Plaques.aleatoire(), null, null, 2015, 8, null));
         sansCv.remove("puissanceFiscaleCv");
         assertThat(envoyer("POST", "/objets", client, sansCv).statusCode()).isEqualTo(400);
         assertThat(envoyer("POST", "/objets", client, demande("dk minuscules", null, null, 2015, 8, null)).statusCode()).isEqualTo(400);
     }
 
-    // ---------- Outils ----------
-
-    private static String aleatoire() {
-        return Long.toString(ThreadLocalRandom.current().nextLong(1L << 30), 36).toUpperCase();
+    @Test
+    void plaqueAuFormatDk1234AbOuNumeroDeChassis() throws Exception {
+        for (var refusee : List.of("DK-1234-AB", "DK1234AB", "DK 123 AB", "D 1234 AB", "DK 1234 A", "ABC")) {
+            var r = envoyer("POST", "/objets", client, demande(refusee, null, null, 2015, 8, null));
+            assertThat(r.statusCode()).as(refusee).isEqualTo(400);
+        }
+        var plaque = envoyer("POST", "/objets", client, demande(Plaques.aleatoire("TH"), null, null, 2015, 8, null));
+        assertThat(plaque.statusCode()).as(plaque.body()).isEqualTo(201);
+        var chassis = Plaques.chassis();
+        var parChassis = envoyer("POST", "/objets", client, demande(chassis, null, null, 2015, 8, null));
+        assertThat(parChassis.statusCode()).as(parChassis.body()).isEqualTo(201);
+        assertThat(lire(parChassis).get("immatriculation").asString()).isEqualTo(chassis);
+        // VIN : 17 caractères, sans I, O ni Q.
+        assertThat(envoyer("POST", "/objets", client, demande("VF1RFB00I12345678", null, null, 2015, 8, null)).statusCode()).isEqualTo(400);
     }
+
+    // ---------- Outils ----------
 
     private static Map<String, Object> demande(String immat, String marque, String modele, int annee, int cv, String finVt) {
         var m = new HashMap<String, Object>();

@@ -23,6 +23,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import sn.walloo.support.Plaques;
 import sn.walloo.support.PostgresTestcontainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -162,7 +163,7 @@ class PaiementIT {
         var contrat = lire(envoyer("GET", "/contrats/" + enAttente, client, null));
         assertThat(contrat.get("statut").asString()).isEqualTo("ACTIF");
         assertThat(contrat.get("attestationDisponible").asBoolean()).isTrue();
-        assertThat(contrat.get("vehicule").get("immatriculation").asString()).startsWith("DK-");
+        assertThat(contrat.get("vehicule").get("immatriculation").asString()).startsWith("DK ");
         assertThat(contrat.get("assure").get("telephone").asString()).startsWith("+2217");
         assertThat(contrat.get("reseau").isNull()).isTrue();
         assertThat(contrat.get("totalPaye").asLong()).isPositive();
@@ -219,7 +220,7 @@ class PaiementIT {
         v.put("nombrePlaces", 5);
         v.put("valeurNeuve", 8_000_000);
         v.put("valeurDeclaree", 5_000_000);
-        v.put("immatriculation", "DK-" + Long.toString(ThreadLocalRandom.current().nextLong(1L << 40), 36).toUpperCase());
+        v.put("immatriculation", Plaques.aleatoire());
         v.put("annee", 2018);
         var r = envoyer("POST", "/souscriptions/devis", client, Map.of("vehicule", v, "garanties", List.of("RC"),
                 "dureeMois", 6, "dateDebut", demain.toString(), "compagnie", "AXA"));

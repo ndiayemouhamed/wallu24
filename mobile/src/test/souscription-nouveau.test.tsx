@@ -19,6 +19,6 @@ it('crée le devis avec la simulation en cours puis ouvre le devis', async () =>
   await waitFor(() => expect(r.getPathname()).toBe('/souscription/devis/devis-1'));
   expect(appels.find((a) => a.chemin === '/souscriptions/devis')?.corps).toMatchObject({
     compagnie: 'AXA', dureeMois: VOITURE.dureeMois,
-    vehicule: { immatriculation: 'DK-4821-BC', annee: 2018, energie: 'ESSENCE', puissanceFiscaleCv: 8, valeurNeuve: 8_000_000, valeurDeclaree: 6_000_000 },
+    vehicule: { immatriculation: 'DK 4821 BC', annee: 2018, energie: 'ESSENCE', puissanceFiscaleCv: 8, valeurNeuve: 8_000_000, valeurDeclaree: 6_000_000 },
   });
 });

@@ -22,6 +22,13 @@ final class MessagesSouscription {
 
     private MessagesSouscription() {}
 
+    /**
+     * Véhicule du client : plaque sénégalaise « DK 1234 AB » (2 lettres, 4 chiffres, 2 lettres, séparés par
+     * une espace), ou, sans plaque, numéro de châssis (VIN) de 17 caractères sans I, O ni Q.
+     */
+    static final String PLAQUE_OU_CHASSIS = "^([A-Z]{2} [0-9]{4} [A-Z]{2}|[A-HJ-NPR-Z0-9]{17})$";
+    static final String MESSAGE_PLAQUE = "plaque au format DK 1234 AB, ou numéro de châssis de 17 caractères";
+
     enum StatutDevis { VALIDE, EXPIRE, PAYE }
 
     enum TypePiece { CARTE_GRISE_RECTO, CARTE_GRISE_VERSO, PIECE_IDENTITE_RECTO, PIECE_IDENTITE_VERSO }
@@ -35,7 +42,7 @@ final class MessagesSouscription {
             @NotNull @Min(1) @Max(100) Integer nombrePlaces,
             @NotNull @PositiveOrZero Long valeurNeuve,
             @NotNull @PositiveOrZero Long valeurDeclaree,
-            @NotBlank @Pattern(regexp = "^[A-Z0-9][A-Z0-9 -]{1,29}$", message = "majuscules, chiffres, espaces et tirets, 2 à 30 caractères")
+            @NotBlank @Pattern(regexp = MessagesSouscription.PLAQUE_OU_CHASSIS, message = MessagesSouscription.MESSAGE_PLAQUE)
             String immatriculation,
             @NotNull @Min(1950) Integer annee) {}
 

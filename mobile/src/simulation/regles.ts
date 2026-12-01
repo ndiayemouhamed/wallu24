@@ -89,11 +89,6 @@ export function borner(n: number, min: number, max: number): number {
 export const bornerCv = (cv: number) => borner(cv, CV_MIN, CV_MAX);
 export const bornerPlaces = (p: number) => borner(p, PLACES_MIN, PLACES_MAX);
 
-/** Immatriculation ou numéro de châssis : majuscules, chiffres, espaces et tirets. */
-export function formaterImmatriculation(saisie: string): string {
-  return saisie.toUpperCase().replace(/[^A-Z0-9 -]/g, '').slice(0, 30);
-}
-
 export type ChampVehicule = 'annee' | 'carburant' | 'moteurHybride' | 'valeurNeuve' | 'valeurDeclaree';
 export type ErreursVehicule = Partial<Record<ChampVehicule, string>>;
 
