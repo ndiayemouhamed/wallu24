@@ -61,7 +61,7 @@ class ServiceSouscriptions implements Souscriptions {
 
     @Override
     @Transactional
-    public Activation activer(UUID devisId) {
+    public Activation activer(UUID devisId, String moyen) {
         var ligne = jdbc.sql("SELECT id, numero, statut, client_id FROM souscription.contrat WHERE devis_id = :d FOR UPDATE")
                 .param("d", devisId).query((rs, n) -> new Object[] {rs.getObject("id", UUID.class), rs.getString("numero"),
                         rs.getString("statut"), rs.getObject("client_id", UUID.class)}).optional()
@@ -72,7 +72,8 @@ class ServiceSouscriptions implements Souscriptions {
             return new Activation(id, numero, true);
         }
         var maintenant = horloge.maintenant();
-        jdbc.sql("UPDATE souscription.contrat SET statut = 'ACTIF' WHERE id = :id").param("id", id).update();
+        jdbc.sql("UPDATE souscription.contrat SET statut = 'ACTIF', moyen_paiement = :m, paye_le = :le WHERE id = :id")
+                .param("m", moyen).param("le", DevisJdbc.utc(maintenant)).param("id", id).update();
         jdbc.sql("UPDATE souscription.devis SET contrat_id = :c WHERE id = :d").param("c", id).param("d", devisId).update();
         journal.enregistrer(EvenementAudit.succes("SOUSCRIPTION.CONTRAT_ACTIVE").parActeur((UUID) ligne[3], null)
                 .surCible("contrat", id.toString()).avecDetails(Map.of("numero", numero, "le", maintenant.toString())));

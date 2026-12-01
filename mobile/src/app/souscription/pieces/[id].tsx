@@ -1,18 +1,19 @@
 import * as ImagePicker from 'expo-image-picker';
-import { accueil, retour } from '../../../session/navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { appeler, type Panne, type TypePiece } from '../../../api/client';
 import { useApiComplete } from '../../../api/ContexteApi';
+import { accueil, retour } from '../../../session/navigation';
 import { envoyerPiece, PIECES } from '../../../souscription/outils';
 import { EcranPanne } from '../../../ui/EcranPanne';
 import { Icone } from '../../../ui/Icone';
-import { BoutonPrincipal, EnteteSimple, MessageErreur, Pied, Texte } from '../../../ui/composants';
-import { Chargement, Encart } from '../../../ui/souscription';
+import { MessageErreur, Texte } from '../../../ui/composants';
+import { Chargement } from '../../../ui/souscription';
 import { C, F } from '../../../ui/theme';
+import { BoutonPilule, EcranCarte, EtapesSouscription, IllustrationPiece, Note, V3 } from '../../../ui/v3';
 
-/** Pièces justificatives (maquette V3 Pièces) : carte grise et pièce d'identité, devant et dos (P31). */
+/** Pièces justificatives : carte grise et pièce d'identité, devant et dos (P31). */
 export default function Pieces() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useApiComplete();
@@ -30,7 +31,7 @@ export default function Pieces() {
   }, [api, id]);
   useEffect(() => { charger(); }, [charger]);
 
-  const ajouter = async (type: TypePiece, camera: boolean) => {
+  const envoyer = async (type: TypePiece, camera: boolean) => {
     setErreur(null);
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6, allowsEditing: false };
     let choix: ImagePicker.ImagePickerResult;
@@ -61,54 +62,70 @@ export default function Pieces() {
     }
   };
 
+  // Sur téléphone : appareil photo ou galerie ; sur le web : choix d'un fichier.
+  const ajouter = (type: TypePiece) => {
+    if (Platform.OS === 'web') { envoyer(type, false); return; }
+    Alert.alert('Ajouter la photo', undefined, [
+      { text: 'Prendre une photo', onPress: () => envoyer(type, true) },
+      { text: 'Choisir dans la galerie', onPress: () => envoyer(type, false) },
+      { text: 'Annuler', style: 'cancel' },
+    ]);
+  };
+
   if (panne) return <EcranPanne panne={panne} surReessayer={charger} surRevenir={retour} />;
   if (!deposees) return erreur ? <View style={{ flex: 1, padding: 24 }}><MessageErreur>{erreur}</MessageErreur></View> : <Chargement libelle="Chargement" />;
   const complet = PIECES.every((p) => deposees.includes(p.type));
 
+  const pied = (
+    <>
+      <BoutonPilule libelle="RETOUR" icone="retour" ton="gris" surAppui={retour} />
+      <BoutonPilule testID="continuer" libelle="CONTINUER" icone="coche" flex={1.3} desactive={!complet || !!enCours}
+        surAppui={() => router.replace(`/souscription/paiement/${id}`)} />
+    </>
+  );
+
   return (
-    <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre="Pièces · étape 1 sur 2" surRetour={retour} surAccueil={accueil} />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-        <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Photos des papiers</Texte>
-        <View style={s.grille}>
-          {PIECES.map((p) => {
-            const ok = deposees.includes(p.type);
-            const envoi = enCours === p.type;
-            return (
-              <View key={p.type} testID={`piece-${p.type}`} style={[s.tuile, ok && s.tuileOk]}>
-                <View style={[s.rond, ok && { backgroundColor: C.vert }]}>
-                  {envoi ? <ActivityIndicator color={C.bleu} /> : <Icone nom={ok ? 'coche' : 'objets'} taille={22} couleur={ok ? C.blanc : C.bleu} epaisseur={2.2} />}
-                </View>
-                <Texte style={{ fontSize: 14, fontFamily: F.tresGras, textAlign: 'center' }}>{p.titre}</Texte>
-                <Texte style={{ fontSize: 12, color: C.gris }}>{ok ? `${p.face} · ajoutée` : p.face}</Texte>
-                <Pressable testID={`photo-${p.type}`} accessibilityRole="button" accessibilityLabel={`${ok ? 'Remplacer' : 'Ajouter'} : ${p.titre}, ${p.face}`}
-                  disabled={!!enCours} onPress={() => ajouter(p.type, Platform.OS !== 'web')} style={s.bouton}>
-                  <Texte style={{ fontSize: 13, fontFamily: F.tresGras, color: C.bleu }}>{ok ? 'Remplacer' : 'Photo'}</Texte>
-                </Pressable>
-                {Platform.OS !== 'web' && (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Choisir dans la galerie : ${p.titre}, ${p.face}`} disabled={!!enCours} onPress={() => ajouter(p.type, false)}>
-                    <Texte style={{ fontSize: 12, fontFamily: F.gras, color: C.gris, textDecorationLine: 'underline' }}>Galerie</Texte>
-                  </Pressable>
-                )}
-              </View>
-            );
-          })}
+    <EcranCarte titre="Pièces d'identification" surRetour={retour} surFermer={accueil} pied={pied} gap={14}>
+      <EtapesSouscription active={1} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={s.carreAppareil}><Icone nom="appareil" taille={28} couleur={C.blanc} epaisseur={2} /></View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Texte accessibilityRole="header" style={{ fontSize: 20, fontFamily: F.tresGras, color: V3.bleu }}>Photos des papiers</Texte>
+          <Texte style={{ fontSize: 13, color: C.gris }}>Carte grise et pièce d'identité, devant et dos</Texte>
         </View>
-        {erreur && <MessageErreur>{erreur}</MessageErreur>}
-        <Encart icone="exclamation"><Texte style={{ fontSize: 13, lineHeight: 18, color: C.gris }}>Photo nette, papier en entier, sans reflet. JPEG, PNG ou PDF, 5 Mo au plus.</Texte></Encart>
-      </ScrollView>
-      <Pied>
-        <BoutonPrincipal testID="continuer" libelle="Continuer" icone="fleche" desactive={!complet || !!enCours}
-          surAppui={() => router.replace(`/souscription/paiement/${id}`)} />
-      </Pied>
-    </View>
+      </View>
+      <View style={s.grille}>
+        {PIECES.map((p) => {
+          const ok = deposees.includes(p.type);
+          const envoi = enCours === p.type;
+          return (
+            <Pressable key={p.type} testID={`piece-${p.type}`} accessibilityRole="button"
+              accessibilityLabel={`${p.titre}, ${p.face} : ${ok ? 'photo ajoutée, toucher pour refaire' : 'prendre en photo'}`}
+              disabled={!!enCours} onPress={() => ajouter(p.type)} style={[s.tuile, ok ? s.tuileOk : s.tuileVide]}>
+              <IllustrationPiece identite={p.type.startsWith('PIECE')} recto={p.type.endsWith('RECTO')} />
+              <Texte style={{ fontSize: 13, fontFamily: F.tresGras, textAlign: 'center', lineHeight: 16 }}>
+                {`${p.titre}\n`}<Texte style={{ fontSize: 13, fontFamily: F.demi, color: C.gris }}>{p.face}</Texte>
+              </Texte>
+              <View testID={`photo-${p.type}`} style={[s.etat, { backgroundColor: ok ? V3.vertFond : V3.bleu }]}>
+                {envoi ? <ActivityIndicator size="small" color={ok ? C.vert : C.blanc} />
+                  : <Icone nom={ok ? 'coche' : 'appareil'} taille={16} couleur={ok ? C.vert : C.blanc} epaisseur={2.4} />}
+                <Texte style={{ fontSize: 12, fontFamily: F.tresGras, color: ok ? C.vert : C.blanc }}>{ok ? 'Ajoutée' : 'Photo'}</Texte>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      {erreur && <MessageErreur>{erreur}</MessageErreur>}
+      <Note icone="info">Photo nette, papier en entier, sans reflet.</Note>
+    </EcranCarte>
   );
 }
 
 const s = StyleSheet.create({
-  grille: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  tuile: { width: '47%', flexGrow: 1, minHeight: 150, padding: 12, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: '#C9CCD8', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  tuileOk: { borderStyle: 'solid', borderColor: C.vert, backgroundColor: '#F4FFEE' },
-  rond: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.lavande, alignItems: 'center', justifyContent: 'center' },
-  bouton: { marginTop: 4, height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: C.lavande, justifyContent: 'center' },
+  carreAppareil: { width: 52, height: 52, borderRadius: 14, backgroundColor: V3.bleu, alignItems: 'center', justifyContent: 'center' },
+  grille: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tuile: { width: '48%', flexGrow: 1, minHeight: 150, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  tuileOk: { borderWidth: 3, borderColor: C.vert, backgroundColor: '#F6FFF2' },
+  tuileVide: { borderWidth: 2, borderStyle: 'dashed', borderColor: V3.pointille, backgroundColor: C.blanc },
+  etat: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999 },
 });

@@ -21,6 +21,7 @@ import sn.walloo.souscription.internal.MessagesSouscription.Assure;
 import sn.walloo.souscription.internal.MessagesSouscription.Compagnie;
 import sn.walloo.souscription.internal.MessagesSouscription.Contrat;
 import sn.walloo.souscription.internal.MessagesSouscription.Page;
+import sn.walloo.souscription.internal.MessagesSouscription.PaiementContrat;
 import sn.walloo.souscription.internal.MessagesSouscription.ReseauVendeur;
 import sn.walloo.souscription.internal.MessagesSouscription.StatutContrat;
 import tools.jackson.databind.json.JsonMapper;
@@ -112,13 +113,13 @@ class ServiceContrats {
     }
 
     private static final String SELECT = """
-            SELECT c.id, c.numero, %s AS statut_affiche, c.client_id, c.date_debut, c.date_fin, c.cree_le,
+            SELECT c.id, c.numero, %s AS statut_affiche, c.client_id, c.date_debut, c.date_fin, c.cree_le, c.moyen_paiement, c.paye_le,
                    d.compagnie_code, d.compagnie_nom, d.vehicule, d.lignes, d.total_a_payer, d.reseau_code, d.reseau_nom
             FROM souscription.contrat c JOIN souscription.devis d ON d.id = c.devis_id""".formatted(STATUT);
 
     record Ligne(UUID id, String numero, StatutContrat statut, UUID clientId, LocalDate dateDebut, LocalDate dateFin, Instant creeLe,
                  String compagnieCode, String compagnieNom, String vehicule, String lignes, long totalPaye,
-                 String reseauCode, String reseauNom) {
+                 String reseauCode, String reseauNom, String moyenPaiement, Instant payeLe) {
 
         boolean attestationDisponible() {
             return statut == StatutContrat.ACTIF || statut == StatutContrat.EXPIRE;
@@ -130,13 +131,15 @@ class ServiceContrats {
                 rs.getObject("client_id", UUID.class), rs.getObject("date_debut", LocalDate.class), rs.getObject("date_fin", LocalDate.class),
                 rs.getObject("cree_le", OffsetDateTime.class).toInstant(), rs.getString("compagnie_code"), rs.getString("compagnie_nom"),
                 rs.getString("vehicule"), rs.getString("lignes"), rs.getLong("total_a_payer"), rs.getString("reseau_code"),
-                rs.getString("reseau_nom"));
+                rs.getString("reseau_nom"), rs.getString("moyen_paiement"),
+                rs.getObject("paye_le", OffsetDateTime.class) == null ? null : rs.getObject("paye_le", OffsetDateTime.class).toInstant());
     }
 
     Contrat contrat(Ligne l) {
         var i = clients.identite(l.clientId());
         return new Contrat(l.id(), l.numero(), l.statut(), new Compagnie(l.compagnieCode(), l.compagnieNom()), json.readTree(l.vehicule()),
                 json.readTree(l.lignes()), l.dateDebut(), l.dateFin(), l.totalPaye(), new Assure(i.prenom(), i.nom(), i.telephone()),
-                l.reseauCode() == null ? null : new ReseauVendeur(l.reseauCode(), l.reseauNom()), l.attestationDisponible(), l.creeLe());
+                l.reseauCode() == null ? null : new ReseauVendeur(l.reseauCode(), l.reseauNom()), l.attestationDisponible(), l.creeLe(),
+                l.moyenPaiement() == null ? null : new PaiementContrat(l.moyenPaiement(), l.payeLe()));
     }
 }

@@ -1,27 +1,29 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { appeler, type Devis, type Panne } from '../api/client';
 import { useApi } from '../api/ContexteApi';
-import { retour } from '../session/navigation';
+import { accueil, retour } from '../session/navigation';
 import { useSimulation } from '../simulation/ContexteSimulation';
 import { ajouterJours, aujourdhui, dateCourte } from '../simulation/offres';
 import { formaterMontant } from '../simulation/regles';
 import { demandeDepuisDevis, nomFormule } from '../souscription/outils';
 import { EcranPanne } from '../ui/EcranPanne';
 import { Icone } from '../ui/Icone';
-import { BoutonPrincipal, EnteteSimple, MessageErreur, Pied, Texte } from '../ui/composants';
+import { MessageErreur, Texte } from '../ui/composants';
 import { Chargement } from '../ui/souscription';
 import { C, F } from '../ui/theme';
+import { Badge, BoutonCarte, BoutonPilule, CarreVoiture, EcranCarte, LogoCompagnie, nomCourt, V3 } from '../ui/v3';
 
-/** Mes simulations (maquette V3, P18) : devis des 15 derniers jours ; prix recalculé après 30 minutes. */
+/** Mes simulations (maquette V3 « mes simulations », P18) : devis des 15 derniers jours ; prix recalculé après 30 minutes. */
 export default function MesSimulations() {
   const api = useApi();
   const { recommencer } = useSimulation();
   const [devis, setDevis] = useState<Devis[] | null>(null);
   const [panne, setPanne] = useState<Panne | null>(null);
   const [maintenant, setMaintenant] = useState(Date.now());
-  const [recalcul, setRecalcul] = useState<string | null>(null);
+  const [occupe, setOccupe] = useState<string | null>(null);
+  const [recherche, setRecherche] = useState('');
 
   const charger = useCallback(async () => {
     setPanne(null);
@@ -38,72 +40,95 @@ export default function MesSimulations() {
   if (!devis) return <Chargement libelle="Chargement de vos simulations" />;
 
   const nouveauPrix = async (d: Devis) => {
-    setRecalcul(d.id);
+    setOccupe(d.id);
     const r = await appeler(() => api.POST('/souscriptions/devis', { body: demandeDepuisDevis(d, ajouterJours(aujourdhui(), 1)) }));
-    setRecalcul(null);
+    setOccupe(null);
     if (r.ok) router.push(`/souscription/devis/${r.donnees.id}`); else setPanne(r.panne);
   };
+  const supprimer = async (d: Devis) => {
+    setOccupe(d.id);
+    const r = await appeler(() => api.DELETE('/souscriptions/devis/{id}', { params: { path: { id: d.id } } }));
+    setOccupe(null);
+    if (r.ok) setDevis((liste) => (liste ?? []).filter((x) => x.id !== d.id)); else setPanne(r.panne);
+  };
+
+  const filtre = recherche.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const visibles = devis.filter((d) => !filtre
+    || d.vehicule.immatriculation.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(filtre)
+    || d.compagnie.nom.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(filtre));
+
+  const pied = <BoutonPilule testID="nouvelle-simulation" libelle="NOUVELLE SIMULATION" icone="auto" surAppui={() => { recommencer(); router.push('/simulation/branche'); }} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre="Mes simulations" surRetour={retour} />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-        <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Mes simulations</Texte>
-        <Texte style={{ fontSize: 13, color: C.gris }}>{`${devis.length} devis gardé${devis.length > 1 ? 's' : ''} 15 jours. Le prix est garanti 30 minutes, puis recalculé.`}</Texte>
-        {panne?.type === 'saisie' && <MessageErreur>{panne.probleme.detail ?? 'Le prix n\'a pas pu être recalculé.'}</MessageErreur>}
-        {devis.length === 0 && (
-          <View style={{ alignItems: 'center', gap: 12, paddingVertical: 32 }}>
-            <Icone nom="simulations" taille={48} couleur={C.inactif} epaisseur={1.6} />
-            <Texte style={{ color: C.gris, textAlign: 'center', maxWidth: 280 }}>Choisissez une offre après une simulation : votre devis sera gardé ici 15 jours.</Texte>
-          </View>
-        )}
-        {devis.map((d) => {
-          const valide = d.statut === 'VALIDE' && Date.parse(d.valideJusquA) > maintenant;
-          const minutes = Math.max(1, Math.ceil((Date.parse(d.valideJusquA) - maintenant) / 60_000));
-          const titre = `Auto · ${d.compagnie.nom} ${nomFormule(d.lignes.map((l) => l.garantie.code))}`;
-          return (
-            <View key={d.id} testID={`devis-${d.id}`} style={s.carte}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`${titre}, ${formaterMontant(d.totalAPayer)} francs`}
-                onPress={() => router.push(`/souscription/devis/${d.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={s.logo}><Texte style={{ fontSize: 10, fontFamily: F.tresGras, color: C.bleu }}>{d.compagnie.code}</Texte></View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Texte style={{ fontSize: 15, fontFamily: F.tresGras }}>{titre}</Texte>
-                  <Texte style={{ fontSize: 12, color: C.gris }}>{`${d.vehicule.immatriculation} · ${dateCourte(d.creeLe.slice(0, 10))}`}</Texte>
-                </View>
-                <Texte style={{ fontSize: 17, fontFamily: F.tresGras, color: C.bleu }}>{`${formaterMontant(d.totalAPayer)} F`}</Texte>
-              </Pressable>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <Texte testID={`etat-${d.id}`} style={{ flex: 1, fontSize: 13, fontFamily: F.gras, color: d.statut === 'PAYE' ? C.vert : valide ? C.bleu : '#6B4E00' }}>
-                  {d.statut === 'PAYE' ? 'Payé · contrat actif' : valide ? `Prix garanti encore ${minutes} min` : 'Prix à mettre à jour'}
-                </Texte>
-                {d.statut === 'PAYE' && d.contratId ? (
-                  <Pressable accessibilityRole="button" onPress={() => router.push(`/contrats/${d.contratId}`)} style={[s.action, { backgroundColor: C.lavande }]}>
-                    <Texte style={[s.actionTexte, { color: C.bleu }]}>Attestation</Texte>
-                  </Pressable>
-                ) : valide ? (
-                  <Pressable testID={`payer-${d.id}`} accessibilityRole="button" onPress={() => router.push(`/souscription/devis/${d.id}`)} style={s.action}>
-                    <Texte style={s.actionTexte}>Payer</Texte>
-                  </Pressable>
-                ) : (
-                  <Pressable testID={`nouveau-prix-${d.id}`} accessibilityRole="button" disabled={!!recalcul} onPress={() => nouveauPrix(d)} style={[s.action, { backgroundColor: C.bleu }]}>
-                    <Texte style={s.actionTexte}>{recalcul === d.id ? 'Un instant…' : 'Nouveau prix'}</Texte>
-                  </Pressable>
-                )}
+    <EcranCarte titre="Mes simulations" surRetour={retour} surFermer={accueil} pied={pied}>
+      <View style={s.recherche}>
+        <Icone nom="loupe" taille={20} couleur={C.gris} epaisseur={2} />
+        <TextInput testID="recherche" accessibilityLabel="Rechercher" value={recherche} onChangeText={setRecherche} placeholder="Immatriculation ou assureur"
+          placeholderTextColor="#6B6E75" autoCapitalize="characters" style={s.saisie} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={[s.puce, { backgroundColor: V3.bleu }]}><Texte style={{ fontSize: 13, fontFamily: F.gras, color: C.blanc }}>{`Tous · ${devis.length}`}</Texte></View>
+        <View style={s.puce}><Icone nom="auto" taille={18} couleur={V3.bleu} epaisseur={2} /><Texte style={{ fontSize: 13, fontFamily: F.gras }}>{`Auto · ${devis.length}`}</Texte></View>
+      </View>
+      {panne?.type === 'saisie' && <MessageErreur>{panne.probleme.detail ?? "L'action n'a pas abouti."}</MessageErreur>}
+      {devis.length === 0 && (
+        <View style={{ alignItems: 'center', gap: 12, paddingVertical: 32 }}>
+          <Icone nom="simulations" taille={48} couleur={C.inactif} epaisseur={1.6} />
+          <Texte style={{ color: C.gris, textAlign: 'center', maxWidth: 280 }}>Choisissez une offre après une simulation : votre devis sera gardé ici 15 jours.</Texte>
+        </View>
+      )}
+      {visibles.map((d) => {
+        const valide = d.statut === 'VALIDE' && Date.parse(d.valideJusquA) > maintenant;
+        const minutes = Math.max(1, Math.ceil((Date.parse(d.valideJusquA) - maintenant) / 60_000));
+        const titre = `Auto · ${nomCourt(d.compagnie.nom)} ${nomFormule(d.lignes.map((l) => l.garantie.code))}`;
+        return (
+          <View key={d.id} testID={`devis-${d.id}`} style={s.carte}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${titre}, ${formaterMontant(d.totalAPayer)} francs`}
+              onPress={() => router.push(`/souscription/devis/${d.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <CarreVoiture />
+              <LogoCompagnie code={d.compagnie.code} largeur={56} hauteur={44} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Texte style={{ fontSize: 14, fontFamily: F.tresGras }}>{titre}</Texte>
+                <Texte style={{ fontSize: 11, color: C.gris }}>{`${d.vehicule.immatriculation} · ${dateCourte(d.creeLe.slice(0, 10))}`}</Texte>
               </View>
+              <Texte style={{ fontSize: 18, fontFamily: F.tresGras, color: V3.bleu }}>{`${formaterMontant(d.totalAPayer)} F`}</Texte>
+            </Pressable>
+            {d.statut === 'PAYE' ? (
+              <Badge testID={`etat-${d.id}`} libelle="Payé · contrat actif" icone="bouclier" fond={V3.vertFond} couleur={C.vert} />
+            ) : valide ? (
+              <Badge testID={`etat-${d.id}`} libelle={`Prix garanti encore ${minutes} min`} fond={V3.vertFond} couleur={C.vert} />
+            ) : (
+              <Badge testID={`etat-${d.id}`} libelle="Prix à mettre à jour" icone="recharger" fond={V3.jaune} couleur={V3.jauneTexte} />
+            )}
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {d.statut === 'PAYE' && d.contratId ? (
+                <BoutonCarte libelle="Attestation" icone="qr" fond={V3.lavande} couleur={V3.bleu} hauteur={48}
+                  surAppui={() => router.push(`/contrats/${d.contratId}/attestation`)} />
+              ) : valide ? (
+                <BoutonCarte testID={`payer-${d.id}`} libelle="Payer" icone="billet" fond={C.orange} couleur={C.blanc} hauteur={48}
+                  surAppui={() => router.push(`/souscription/devis/${d.id}`)} />
+              ) : (
+                <BoutonCarte testID={`nouveau-prix-${d.id}`} libelle={occupe === d.id ? 'Un instant…' : 'Nouveau prix'} icone="recharger" fond={V3.bleu} couleur={C.blanc}
+                  hauteur={48} desactive={!!occupe} surAppui={() => nouveauPrix(d)} />
+              )}
+              {d.statut !== 'PAYE' && (
+                <Pressable testID={`supprimer-${d.id}`} accessibilityRole="button" accessibilityLabel="Supprimer ce devis" disabled={!!occupe}
+                  onPress={() => supprimer(d)} style={s.supprimer}>
+                  <Icone nom="poubelle" taille={22} couleur={C.rouge} epaisseur={2} />
+                </Pressable>
+              )}
             </View>
-          );
-        })}
-      </ScrollView>
-      <Pied>
-        <BoutonPrincipal testID="nouvelle-simulation" libelle="Nouvelle simulation" icone="auto" surAppui={() => { recommencer(); router.push('/simulation/branche'); }} />
-      </Pied>
-    </View>
+          </View>
+        );
+      })}
+    </EcranCarte>
   );
 }
 
 const s = StyleSheet.create({
-  carte: { padding: 14, borderRadius: 18, borderWidth: 1, borderColor: C.ligne, gap: 12 },
-  logo: { width: 52, height: 40, borderRadius: 10, borderWidth: 1, borderColor: C.ligne, backgroundColor: '#F4F6FF', alignItems: 'center', justifyContent: 'center' },
-  action: { height: 38, paddingHorizontal: 16, borderRadius: 12, backgroundColor: C.orange, justifyContent: 'center' },
-  actionTexte: { fontSize: 14, fontFamily: F.tresGras, color: C.blanc },
+  recherche: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 16, borderRadius: 999, backgroundColor: V3.doux },
+  saisie: { flex: 1, minWidth: 0, fontSize: 15, fontFamily: F.demi, color: C.encre, paddingVertical: 10 },
+  puce: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: V3.doux },
+  carte: { padding: 14, borderRadius: 18, borderWidth: 1, borderColor: C.ligne, backgroundColor: C.blanc, gap: 12 },
+  supprimer: { width: 48, height: 48, borderRadius: 14, backgroundColor: C.rougeFond, alignItems: 'center', justifyContent: 'center' },
 });

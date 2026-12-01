@@ -27,6 +27,21 @@ export const TRACES = {
   calendrier: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4',
   horloge: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2',
   maison: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5h4v5',
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z',
+  telecharger: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14',
+  partager: 'M4 12v7h16v-7M12 3v12M7.5 7.5 12 3l4.5 4.5',
+  recharger: 'M4 4v6h6M20 20v-6h-6M5.5 15A7.5 7.5 0 0 0 19 16M18.5 9A7.5 7.5 0 0 0 5 8',
+  poubelle: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
+  loupe: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4',
+  mobile: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5ZM11 18.5h2',
+  document: 'M7 3.5h7l4 4v13H7zM14 3.5v4h4M9.5 12h6M9.5 15.5h6',
+  papiers: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
+  appareil: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z',
+  groupe: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.5 20c.8-3.5 3-5 5.5-5s4.7 1.5 5.5 5M16 11a3 3 0 1 0 0-6M17.5 15c2 .4 3.5 2 4 5',
+  message: 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 8v5M12 16h.01',
+  combine: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
+  bouclierVide: 'M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-2.5Z',
 } as const;
 export type NomIcone = keyof typeof TRACES;
 

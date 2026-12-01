@@ -165,6 +165,18 @@ class PaiementIT {
         assertThat(contrat.get("assure").get("telephone").asString()).startsWith("+2217");
         assertThat(contrat.get("reseau").isNull()).isTrue();
         assertThat(contrat.get("totalPaye").asLong()).isPositive();
+        assertThat(contrat.get("paiement").get("moyen").asString()).isEqualTo("WAVE");
+        assertThat(contrat.get("paiement").get("payeLe").isNull()).isFalse();
+        assertThat(avant.get("paiement").isNull()).isTrue();
+
+        // Un devis payé ne peut pas être retiré de « Mes simulations » ; un devis non payé, si.
+        assertThat(envoyer("DELETE", "/souscriptions/devis/" + devis, client, null).statusCode()).isEqualTo(409);
+        var autre = devis();
+        assertThat(envoyer("DELETE", "/souscriptions/devis/" + autre, autreClient, null).statusCode()).isEqualTo(404);
+        assertThat(envoyer("DELETE", "/souscriptions/devis/" + autre, client, null).statusCode()).isEqualTo(204);
+        var mesDevis = lire(envoyer("GET", "/souscriptions/devis", client, null));
+        assertThat(java.util.stream.StreamSupport.stream(mesDevis.spliterator(), false).map(d -> d.get("id").asString()))
+                .contains(devis).doesNotContain(autre);
 
         var actifs = lire(envoyer("GET", "/contrats?statut=ACTIF&taille=100", client, null));
         assertThat(contenu(actifs).map(c -> c.get("id").asString())).contains(enAttente.toString());

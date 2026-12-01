@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import type { Api, Contrat, Devis, MoyenPaiement, Panne, TypePiece } from '../api/client';
 import { referenceCourte } from '../api/client';
-import { energie, lireMontant, type Reponses } from '../simulation/regles';
+import { energie, formaterMontant, lireMontant, type Reponses } from '../simulation/regles';
 import { FORMULES } from '../simulation/offres';
 
 export const PIECES: { type: TypePiece; titre: string; face: string }[] = [
@@ -11,11 +11,11 @@ export const PIECES: { type: TypePiece; titre: string; face: string }[] = [
   { type: 'PIECE_IDENTITE_VERSO', titre: "Pièce d'identité", face: 'dos' },
 ];
 
-export const MOYENS: { code: MoyenPaiement; nom: string; couleur: string; fond: string; application: string }[] = [
-  { code: 'WAVE', nom: 'Wave', couleur: '#1A5FD0', fond: '#E3F1FF', application: 'Wave' },
-  { code: 'ORANGE_MONEY', nom: 'Orange Money', couleur: '#B34700', fond: '#FFEDE0', application: 'Orange Money' },
-  { code: 'FREE_MONEY', nom: 'Free Money', couleur: '#A3001B', fond: '#FFE6EA', application: 'Free Money' },
-  { code: 'CARTE', nom: 'Carte bancaire', couleur: '#1A1E1D', fond: '#EEF0F3', application: 'la page de paiement' },
+export const MOYENS: { code: MoyenPaiement; nom: string; logo: string; fond: string; couleur: string; application: string }[] = [
+  { code: 'WAVE', nom: 'Wave', logo: 'WAVE', fond: '#1DC8F2', couleur: '#003D57', application: 'Wave' },
+  { code: 'ORANGE_MONEY', nom: 'Orange Money', logo: 'ORANGE MONEY', fond: '#FF7900', couleur: '#1A1E1D', application: 'Orange Money' },
+  { code: 'FREE_MONEY', nom: 'Free Money', logo: 'FREE MONEY', fond: '#E2001A', couleur: '#FFFFFF', application: 'Free Money' },
+  { code: 'CARTE', nom: 'Carte bancaire', logo: 'VISA · MASTERCARD', fond: '#FFFFFF', couleur: '#1A1E1D', application: 'la page de paiement' },
 ];
 
 /** Délai pour valider un paiement (P32). */
@@ -157,4 +157,39 @@ export async function ouvrirAttestation(api: Api, contrat: Contrat, partager: bo
 export function nomFormule(codes: readonly string[]): string {
   const tri = [...codes].sort().join();
   return FORMULES.find((f) => [...f.garanties].sort().join() === tri)?.nom ?? 'Sur mesure';
+}
+
+/** Part de la période du contrat déjà écoulée, de 0 à 1 (barre de « Mes contrats »). */
+export function partEcoulee(c: Pick<Contrat, 'dateDebut' | 'dateFin'>, aujourdhui: string): number {
+  const total = joursEntre(c.dateDebut, c.dateFin) + 1;
+  return total <= 0 ? 0 : Math.min(1, Math.max(0, joursEntre(c.dateDebut, aujourdhui) / total));
+}
+
+/** Le contrat se termine dans moins de 30 jours (ou est terminé) : on propose de le renouveler. */
+export function bientotFini(c: Contrat, aujourdhui: string): boolean {
+  if (c.statut === 'EXPIRE') return true;
+  return c.statut === 'ACTIF' && c.dateDebut <= aujourdhui && joursEntre(aujourdhui, c.dateFin) <= 30;
+}
+
+/** « Renouveler » : la simulation repart du véhicule du contrat. */
+export function reponsesDepuisVehicule(v: Contrat['vehicule']): Partial<Reponses> {
+  const hybride = v.energie.startsWith('HYBRIDE_');
+  return {
+    brancheId: 1,
+    categorie: v.categorie,
+    immatriculation: v.immatriculation,
+    annee: String(v.annee),
+    places: v.nombrePlaces,
+    carburant: hybride ? 'HYBRIDE' : (v.energie as 'ESSENCE' | 'DIESEL' | 'ELECTRIQUE'),
+    moteurHybride: hybride ? (v.energie.slice(8) as 'ESSENCE' | 'DIESEL') : null,
+    cv: v.puissanceFiscaleCv,
+    valeurNeuve: formaterMontant(v.valeurNeuve),
+    valeurDeclaree: formaterMontant(v.valeurDeclaree),
+    remorque: v.remorque,
+  };
+}
+
+/** Moyen de paiement lisible (« Wave »). */
+export function nomMoyen(code: string | undefined | null): string {
+  return MOYENS.find((m) => m.code === code)?.nom ?? 'paiement';
 }

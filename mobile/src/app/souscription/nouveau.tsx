@@ -1,16 +1,17 @@
 import { accueil, retour } from '../../session/navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { appeler, type Panne } from '../../api/client';
 import { useApi } from '../../api/ContexteApi';
 import { useSimulation } from '../../simulation/ContexteSimulation';
 import { ajouterJours, aujourdhui } from '../../simulation/offres';
 import { demandeDevis, garantiesChoisies, immatriculationValide, normaliserImmatriculation } from '../../souscription/outils';
 import { EcranPanne } from '../../ui/EcranPanne';
-import { BoutonPrincipal, EnteteSimple, Pied, Texte } from '../../ui/composants';
-import { Champ, Chargement, Encart, stylesSaisie } from '../../ui/souscription';
-import { C, F } from '../../ui/theme';
+import { Texte } from '../../ui/composants';
+import { Champ, Chargement, stylesSaisie } from '../../ui/souscription';
+import { BoutonPilule, CarreVoiture, EcranCarte, Note, V3 } from '../../ui/v3';
+import { F } from '../../ui/theme';
 
 /**
  * Création du devis après « Choisir » une offre. L'immatriculation, facultative pour simuler,
@@ -53,23 +54,24 @@ export default function NouveauDevis() {
   if (auto.current) return <Chargement libelle="Préparation de votre devis" />;
 
   const valide = immatriculationValide(immat);
+  const pied = (
+    <>
+      <BoutonPilule libelle="RETOUR" icone="retour" ton="gris" surAppui={retour} />
+      <BoutonPilule testID="voir-devis" libelle={envoi ? 'UN INSTANT…' : 'VOIR MON DEVIS'} icone="fleche" flex={1.3} desactive={!valide || envoi} surAppui={() => creer(immat)} />
+    </>
+  );
   return (
-    <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre="Votre devis" surRetour={retour} surAccueil={accueil} />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
-        <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Quelle est la plaque du véhicule ?</Texte>
-        <Champ libelle="N° d'immatriculation ou de châssis" erreur={erreur}>
-          <TextInput testID="immatriculation" accessibilityLabel="Numéro d'immatriculation ou de châssis" value={immat} autoCapitalize="characters"
-            autoCorrect={false} maxLength={30} placeholder="DK-1234-AB" placeholderTextColor="#9A9DA6"
-            onChangeText={(t) => { setImmat(t.toUpperCase()); setErreur(null); }} style={stylesSaisie.saisie} />
-        </Champ>
-        <Encart icone="bouclier">
-          <Texte style={{ fontSize: 13, lineHeight: 18, color: C.gris }}>Elle figure sur l'attestation et évite d'assurer deux fois le même véhicule.</Texte>
-        </Encart>
-      </ScrollView>
-      <Pied>
-        <BoutonPrincipal testID="voir-devis" libelle={envoi ? 'Un instant…' : 'Voir mon devis'} icone="fleche" desactive={!valide || envoi} surAppui={() => creer(immat)} />
-      </Pied>
-    </View>
+    <EcranCarte titre="Votre devis" surRetour={retour} surFermer={accueil} pied={pied} gap={16}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <CarreVoiture taille={52} />
+        <Texte accessibilityRole="header" style={{ flex: 1, fontSize: 20, fontFamily: F.tresGras, color: V3.bleu }}>Quelle est la plaque du véhicule ?</Texte>
+      </View>
+      <Champ libelle="N° d'immatriculation ou de châssis" erreur={erreur}>
+        <TextInput testID="immatriculation" accessibilityLabel="Numéro d'immatriculation ou de châssis" value={immat} autoCapitalize="characters"
+          autoCorrect={false} maxLength={30} placeholder="DK-1234-AB" placeholderTextColor="#9A9DA6"
+          onChangeText={(t) => { setImmat(t.toUpperCase()); setErreur(null); }} style={stylesSaisie.saisie} />
+      </Champ>
+      <Note icone="bouclier">Elle figure sur l'attestation et évite d'assurer deux fois le même véhicule.</Note>
+    </EcranCarte>
   );
 }

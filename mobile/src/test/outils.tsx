@@ -26,7 +26,8 @@ import Pieces from '../app/souscription/pieces/[id]';
 import PaiementDevis from '../app/souscription/paiement/[id]';
 import AttentePaiement from '../app/souscription/attente/[id]';
 import MesContrats from '../app/contrats/index';
-import DetailContrat from '../app/contrats/[id]';
+import DetailContrat from '../app/contrats/[id]/index';
+import Attestation from '../app/contrats/[id]/attestation';
 import MesSimulations from '../app/simulations';
 
 export const json = (corps: unknown, status = 200, entetes: Record<string, string> = {}) =>
@@ -70,7 +71,7 @@ export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Repo
     'simulation/offres': Offres, 'simulation/aucune-offre': AucuneOffre, 'simulation/garanties': ChoixGaranties,
     'souscription/nouveau': NouveauDevis, 'souscription/devis/[id]': DetailDevis, 'souscription/pieces/[id]': Pieces,
     'souscription/paiement/[id]': PaiementDevis, 'souscription/attente/[id]': AttentePaiement,
-    contrats: MesContrats, 'contrats/[id]': DetailContrat, simulations: MesSimulations,
+    contrats: MesContrats, 'contrats/[id]/index': DetailContrat, 'contrats/[id]/attestation': Attestation, simulations: MesSimulations,
   }, { initialUrl });
 }
 
@@ -130,6 +131,7 @@ export function contrat(changement: Record<string, unknown> = {}) {
   return {
     id: 'contrat-1', numero: 'W24-AUTO-2026-000413', statut: 'ACTIF', compagnie: { code: 'AXA', nom: 'AXA Sénégal' }, vehicule: VEHICULE_DEVIS,
     lignes: [RC, VOL], dateDebut: '2026-12-01', dateFin: '2027-11-30', totalPaye: 77589,
-    assure: { prenom: 'Karim', nom: 'Sy', telephone: '+221774120815' }, reseau: null, attestationDisponible: true, creeLe: new Date().toISOString(), ...changement,
+    assure: { prenom: 'Karim', nom: 'Sy', telephone: '+221774120815' }, reseau: null, attestationDisponible: true, creeLe: new Date().toISOString(),
+    paiement: { moyen: 'WAVE', payeLe: '2026-11-30T10:05:00Z' }, ...changement,
   };
 }

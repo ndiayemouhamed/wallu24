@@ -72,7 +72,7 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
     await (await choix).setFiles({ name: `${type}.jpg`, mimeType: 'image/jpeg', buffer: jpeg });
     const reponse = await envoi;
     expect(reponse.status(), await reponse.text()).toBe(204);
-    await expect(page.getByTestId(`piece-${type}`)).toContainText('ajoutée');
+    await expect(page.getByTestId(`piece-${type}`)).toContainText('Ajoutée');
   }
   await page.getByTestId('continuer').click();
   await page.getByTestId('moyen-WAVE').click();
@@ -81,7 +81,8 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await expect(page.getByText('Validez dans Wave')).toBeVisible();
   await page.getByTestId('simuler-accepter').click();
   await expect(page.getByRole('heading', { name: 'Vous êtes assuré' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId('numero-contrat')).toContainText(/W24-AUTO-\d{4}-\d{6}/);
+  await expect(page.getByTestId('numero-attestation')).toContainText(/W24-AUTO-\d{4}-\d{6}/);
+  await expect(page.getByText(/Paiement Wave reçu/)).toBeVisible();
   const pdf = page.waitForResponse((r) => r.url().includes('/attestation'));
   await page.getByTestId('telecharger').click();
   const reponse = await pdf;

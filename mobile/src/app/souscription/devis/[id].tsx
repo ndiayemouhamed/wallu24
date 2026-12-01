@@ -1,22 +1,25 @@
-import { accueil, retour } from '../../../session/navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { appeler, type Devis, type Panne } from '../../../api/client';
 import { useApi } from '../../../api/ContexteApi';
+import { accueil, retour } from '../../../session/navigation';
 import { ajouterJours, aujourdhui, dateCourte } from '../../../simulation/offres';
 import { formaterMontant } from '../../../simulation/regles';
-import { demandeDepuisDevis, minutesSecondes } from '../../../souscription/outils';
+import { demandeDepuisDevis, minutesSecondes, nomFormule } from '../../../souscription/outils';
 import { EcranPanne } from '../../../ui/EcranPanne';
-import { BoutonPrincipal, BoutonSecondaire, EnteteSimple, MessageErreur, Pied, Texte } from '../../../ui/composants';
-import { Chargement, Encart, LigneMontant } from '../../../ui/souscription';
+import { Pastille } from '../../../ui/Garantie';
+import { Icone, type NomIcone } from '../../../ui/Icone';
+import { MessageErreur, Texte } from '../../../ui/composants';
+import { Chargement } from '../../../ui/souscription';
 import { C, F } from '../../../ui/theme';
+import { BoutonPilule, EcranCarte, LogoCompagnie, nomCourt, Note, V3 } from '../../../ui/v3';
 
 const ENERGIES: Record<string, string> = {
   ESSENCE: 'essence', DIESEL: 'gazole', ELECTRIQUE: 'électrique', HYBRIDE_ESSENCE: 'hybride essence', HYBRIDE_DIESEL: 'hybride gazole',
 };
 
-/** Détail du devis (maquette V3 Devis) : garanties, frais, total, puis « Payer ». */
+/** Offre d'assurance (maquette V3 « détail d'un devis ») : garanties, frais, total, puis « Payer ». */
 export default function DetailDevis() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useApi();
@@ -44,6 +47,7 @@ export default function DetailDevis() {
   const accordees = devis.lignes.filter((l) => l.statut === 'ACCORDEE');
   const v = devis.vehicule;
   const piecesManquantes = devis.piecesRequises.filter((p) => !devis.piecesDeposees.includes(p)).length;
+  const cree = dateCourte(devis.creeLe.slice(0, 10)).slice(0, 5);
 
   const recalculer = async () => {
     setRecalcul(true);
@@ -52,65 +56,96 @@ export default function DetailDevis() {
     if (r.ok) router.replace(`/souscription/devis/${r.donnees.id}`); else setPanne(r.panne);
   };
 
+  const pied = (
+    <>
+      <BoutonPilule libelle="FERMER" icone="fermer" ton="gris" surAppui={accueil} />
+      {devis.statut === 'PAYE' && devis.contratId ? (
+        <BoutonPilule libelle="MON CONTRAT" icone="bouclier" flex={1.3} surAppui={() => router.replace(`/contrats/${devis.contratId}`)} />
+      ) : expire ? (
+        <BoutonPilule testID="recalculer" libelle={recalcul ? 'UN INSTANT…' : 'NOUVEAU PRIX'} icone="recharger" ton="bleu" flex={1.3} desactive={recalcul} surAppui={recalculer} />
+      ) : (
+        <BoutonPilule testID="payer" libelle="PAYER" icone="billet" flex={1.3}
+          surAppui={() => router.push(piecesManquantes > 0 ? `/souscription/pieces/${devis.id}` : `/souscription/paiement/${devis.id}`)} />
+      )}
+    </>
+  );
+
   return (
-    <View style={{ flex: 1, backgroundColor: C.blanc }}>
-      <EnteteSimple titre="Offre d'assurance" surRetour={retour} surAccueil={accueil} />
-      <ScrollView contentContainerStyle={s.contenu}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={s.logo}><Texte style={{ fontSize: 11, fontFamily: F.tresGras, color: C.bleu }}>{devis.compagnie.code}</Texte></View>
-          <View style={{ flex: 1 }}>
-            <Texte accessibilityRole="header" style={{ fontSize: 20, fontFamily: F.tresGras, color: C.bleu }}>{devis.compagnie.nom}</Texte>
-            <Texte style={{ fontSize: 13, color: C.gris }}>{`Auto · ${devis.dureeMois} mois`}</Texte>
-          </View>
+    <EcranCarte titre="Offre d'assurance" surRetour={retour} surFermer={accueil} pied={pied}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <LogoCompagnie code={devis.compagnie.code} largeur={56} hauteur={44} />
+        <View style={{ flex: 1 }}>
+          <Texte accessibilityRole="header" style={{ fontSize: 17, fontFamily: F.tresGras }}>
+            {`${nomCourt(devis.compagnie.nom)} Auto · ${nomFormule(devis.lignes.map((l) => l.garantie.code))}`}
+          </Texte>
+          <Texte style={{ fontSize: 12, color: C.gris }}>{`Devis du ${dateCourte(devis.creeLe.slice(0, 10))} · ${devis.dureeMois} mois`}</Texte>
         </View>
+      </View>
 
-        {devis.statut === 'PAYE' ? (
-          <Encart icone="bouclier" couleur={C.vert} fond="#EFFFE6"><Texte style={{ fontSize: 13, fontFamily: F.gras, color: C.vert }}>Ce devis est payé : votre contrat est actif.</Texte></Encart>
-        ) : expire ? (
-          <Encart icone="horloge" couleur="#6B4E00" fond="#FFF4D6">
-            <Texte testID="devis-expire" style={{ fontSize: 13, lineHeight: 18, color: '#6B4E00' }}>Le prix n'est plus garanti. Recalculez-le : il peut avoir changé.</Texte>
-          </Encart>
-        ) : (
-          <Encart icone="horloge">
-            <Texte style={{ fontSize: 13, lineHeight: 18, color: C.gris }}>
-              {'Prix garanti encore '}<Texte testID="validite" style={{ fontSize: 13, fontFamily: F.tresGras, color: C.bleu }}>{minutesSecondes(reste)}</Texte>
+      {devis.statut === 'PAYE' ? (
+        <Note icone="bouclier" fond={V3.vertFond} couleur={C.vert} texte={C.vert}>Ce devis est payé : votre contrat est actif.</Note>
+      ) : expire ? (
+        <Note icone="recharger" fond={V3.jaune} couleur={V3.jauneTexte} texte={V3.jauneTexte}>
+          <Texte testID="devis-expire" style={{ fontSize: 13, lineHeight: 18, color: V3.jauneTexte }}>
+            {`Ce devis date du ${cree}. `}<Texte style={{ fontSize: 13, fontFamily: F.tresGras, color: V3.jauneTexte }}>Le prix n'est plus garanti</Texte> : demandez le nouveau prix.
+          </Texte>
+        </Note>
+      ) : (
+        <Note icone="horloge" fond={V3.lavande}>
+          <Texte style={{ fontSize: 13, lineHeight: 18 }}>
+            {'Prix garanti encore '}<Texte testID="validite" style={{ fontSize: 13, fontFamily: F.tresGras, color: V3.bleu }}>{minutesSecondes(reste)}</Texte>
+          </Texte>
+        </Note>
+      )}
+      {panne?.type === 'saisie' && <MessageErreur>{panne.probleme.detail ?? 'Une réponse est à vérifier.'}</MessageErreur>}
+
+      <View style={s.trait} />
+      <Ligne icone="auto" libelle="Véhicule" valeur={`${v.immatriculation} · ${ENERGIES[v.energie] ?? v.energie} ${v.puissanceFiscaleCv} CV`} />
+      <Ligne icone="calendrier" libelle="Période" valeur={`${dateCourte(devis.dateDebut)} → ${dateCourte(devis.dateFin)}`} />
+      <View style={s.trait} />
+      {accordees.map((l) => (
+        <View key={l.garantie.code} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pastille code={l.garantie.code} taille={32} />
+          <Texte style={{ flex: 1, fontSize: 14, fontFamily: F.demi }}>{l.garantie.libelle}</Texte>
+          <Texte style={{ fontSize: 14, fontFamily: F.gras }}>{`${formaterMontant(l.montant ?? 0)} F`}</Texte>
+        </View>
+      ))}
+      <View style={s.trait} />
+      <View style={s.ligne}>
+        <Texte style={{ fontSize: 14, fontFamily: F.tresGras }}>Prime nette</Texte>
+        <Texte style={{ fontSize: 14, fontFamily: F.tresGras, color: V3.bleu }}>{`${formaterMontant(devis.primeNette)} F`}</Texte>
+      </View>
+      {devis.totalFrais > 0 && <Ligne libelle="Coût de police, taxes, FGA" valeur={`${formaterMontant(devis.totalFrais)} F`} />}
+      <Ligne libelle="Frais d'opération" valeur={`${formaterMontant(devis.fraisOperation.montant)} F`} />
+      <View style={s.trait} />
+      <View style={[s.ligne, { alignItems: 'flex-start' }]}>
+        <Texte style={{ fontSize: 18, fontFamily: F.tresGras, marginTop: 6 }}>À payer</Texte>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Texte testID="total-a-payer" style={{ fontSize: 26, fontFamily: F.tresGras, color: V3.bleu }}>{`${formaterMontant(devis.totalAPayer)} F`}</Texte>
+          {!expire && devis.statut === 'VALIDE' && (
+            <Texte style={{ fontSize: 12, fontFamily: F.gras, color: C.vert }}>
+              {`Prix garanti jusqu'à ${new Date(devis.valideJusquA).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`}
             </Texte>
-          </Encart>
-        )}
-        {panne?.type === 'saisie' && <MessageErreur>{panne.probleme.detail ?? 'Une réponse est à vérifier.'}</MessageErreur>}
+          )}
+        </View>
+      </View>
+    </EcranCarte>
+  );
+}
 
-        <View style={s.bloc}>
-          <LigneMontant libelle="Véhicule" valeur={`${v.immatriculation} · ${ENERGIES[v.energie] ?? v.energie} ${v.puissanceFiscaleCv} CV`} />
-          <LigneMontant libelle="Période" valeur={`${dateCourte(devis.dateDebut)} → ${dateCourte(devis.dateFin)}`} />
-        </View>
-        <View style={s.bloc}>
-          {accordees.map((l) => <LigneMontant key={l.garantie.code} libelle={l.garantie.libelle} valeur={`${formaterMontant(l.montant ?? 0)} F`} />)}
-          <View style={s.trait} />
-          <LigneMontant libelle="Prime nette" valeur={`${formaterMontant(devis.primeNette)} F`} />
-          {devis.totalFrais > 0 && <LigneMontant libelle="Coût de police, taxes, FGA" valeur={`${formaterMontant(devis.totalFrais)} F`} />}
-          <LigneMontant libelle="Frais d'opération" valeur={`${formaterMontant(devis.fraisOperation.montant)} F`} />
-          <View style={s.trait} />
-          <LigneMontant fort libelle="À payer" valeur={`${formaterMontant(devis.totalAPayer)} F`} testID="total-a-payer" />
-        </View>
-      </ScrollView>
-      <Pied>
-        {devis.statut === 'PAYE' && devis.contratId ? (
-          <BoutonPrincipal libelle="Voir mon contrat" icone="bouclier" surAppui={() => router.replace(`/contrats/${devis.contratId}`)} />
-        ) : expire ? (
-          <BoutonPrincipal testID="recalculer" libelle={recalcul ? 'Un instant…' : 'Recalculer le prix'} icone="calendrier" desactive={recalcul} surAppui={recalculer} />
-        ) : (
-          <BoutonPrincipal testID="payer" libelle="Payer" icone="fleche"
-            surAppui={() => router.push(piecesManquantes > 0 ? `/souscription/pieces/${devis.id}` : `/souscription/paiement/${devis.id}`)} />
-        )}
-        <BoutonSecondaire libelle="Fermer" icone="fermer" surAppui={() => accueil()} />
-      </Pied>
+function Ligne({ icone, libelle, valeur }: { icone?: NomIcone; libelle: string; valeur: string }) {
+  return (
+    <View style={s.ligne}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {icone && <Icone nom={icone} taille={18} couleur={V3.bleu} epaisseur={2} />}
+        <Texte style={{ fontSize: 14, color: C.gris }}>{libelle}</Texte>
+      </View>
+      <Texte style={{ flexShrink: 1, fontSize: 14, fontFamily: F.demi, textAlign: 'right' }}>{valeur}</Texte>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  contenu: { padding: 20, gap: 14 },
-  logo: { width: 64, height: 48, borderRadius: 12, borderWidth: 1, borderColor: C.ligne, backgroundColor: '#F4F6FF', alignItems: 'center', justifyContent: 'center' },
-  bloc: { padding: 14, borderRadius: 16, borderWidth: 1, borderColor: C.ligne },
-  trait: { height: 1, backgroundColor: C.ligne, marginVertical: 4 },
+  trait: { height: 1, backgroundColor: C.ligne },
+  ligne: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
 });

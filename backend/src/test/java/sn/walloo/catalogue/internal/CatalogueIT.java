@@ -71,6 +71,7 @@ class CatalogueIT {
         var compagnies = get("/compagnies");
         assertThat(codes(compagnies)).containsExactly("ALLIANZ", "AXA", "NSIA");     // tri par nom
         assertThat(compagnies.get(2).get("nom").asString()).isEqualTo("NSIA Senegal");
+        assertThat(compagnies.get(1).get("telephone").asString()).startsWith("+221");     // « Appeler AXA »
     }
 
     @Test
