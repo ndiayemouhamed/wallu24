@@ -189,12 +189,12 @@ class ControleurStatistiques {
                        count(*) FILTER (WHERE e.action = 'IAM.CONNEXION' AND e.resultat = 'ECHEC'),
                        count(*) FILTER (WHERE e.action = 'IAM.COMPTE_BLOQUE'),
                        count(DISTINCT e.acteur_compte_id) FILTER (WHERE e.action = 'IAM.CONNEXION' AND e.resultat = 'SUCCES')
-                FROM common.audit_event e WHERE """ + clause).params(params)
+                FROM common.audit_event e WHERE""" + " " + clause).params(params)
                 .query((rs, n) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4)}).single();
         var heures = new long[24][2];
         jdbc.sql("""
                 SELECT extract(hour FROM e.survenu_le AT TIME ZONE :fuseau)::int, e.resultat, count(*)
-                FROM common.audit_event e WHERE e.action = 'IAM.CONNEXION' AND """ + clause + " GROUP BY 1, 2")
+                FROM common.audit_event e WHERE e.action = 'IAM.CONNEXION' AND""" + " " + clause + " GROUP BY 1, 2")
                 .params(params)
                 .query((rs, n) -> heures[rs.getInt(1)][rs.getString(2).equals("SUCCES") ? 0 : 1] = rs.getLong(3)).list();
         var parHeure = new ArrayList<Heure>();
