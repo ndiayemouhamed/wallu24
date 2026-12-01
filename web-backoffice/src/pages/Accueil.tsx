@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useSession, voitCatalogue, voitOrganisation } from '../auth/SessionContexte';
 import { Icone } from '../cadre/icones';
+import { TableauDeBord, voitTableau } from '../tableau/TableauDeBord';
 
 export function Accueil() {
   const { etat } = useSession();
@@ -10,6 +11,7 @@ export function Accueil() {
   return (
     <>
       <h1 className="titre-page">Bienvenue</h1>
+      {voitTableau(etat.moi) && <TableauDeBord compact />}
       {org ? (
         <div className="raccourcis">
           <Link to="/operateurs" className="raccourci"><Icone nom="batiment" taille={28} /><strong>Opérateurs</strong><span>Liste, création, logo</span></Link>

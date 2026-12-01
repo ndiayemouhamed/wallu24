@@ -2,6 +2,8 @@ import type { Moi } from '../api/client';
 import { voitCatalogue, voitClients, voitOrganisation, voitParametres, voitUtilisateurs } from '../auth/SessionContexte';
 import type { NomIcone } from './icones';
 import { voitContrats } from '../contrats/Contrats';
+import { voitPromotions } from '../contenus/Promotions';
+import { voitTableau } from '../tableau/TableauDeBord';
 
 /** Arborescence du menu (docs/specs/Arborescence_menu_sidebar.md, plus « Activité » du lot 2). */
 export type Entree = { id: string; libelle: string; route?: string; visible?: (moi: Moi) => boolean };
@@ -11,9 +13,11 @@ export type Section = { titre: string; groupes: Groupe[] };
 export const ARBORESCENCE: Section[] = [
   { titre: 'Activité', groupes: [
     { id: 'act', libelle: 'Souscriptions', icone: 'contrat', entrees: [
+      { id: 'tableau', libelle: 'Tableau de bord', route: '/tableau-de-bord', visible: voitTableau },
       { id: 'contrats', libelle: 'Contrats', route: '/contrats', visible: voitContrats }, { id: 'commissions', libelle: 'Commissions des réseaux' } ] },
     { id: 'param', libelle: 'Paramètres', icone: 'calques', entrees: [
-      { id: 'parametres', libelle: 'Paramètres de la souscription', route: '/parametres', visible: voitParametres } ] } ] },
+      { id: 'parametres', libelle: 'Paramètres de la souscription', route: '/parametres', visible: voitParametres },
+      { id: 'promotions', libelle: "Promotions de l'accueil", route: '/promotions', visible: voitPromotions } ] } ] },
   { titre: 'Organisation', groupes: [
     { id: 'pays', libelle: 'Pays', icone: 'globe', entrees: [{ id: 'pays', libelle: 'Pays' }] } ] },
   { titre: 'Comptes', groupes: [

@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { Cadre } from './cadre/Cadre';
+import { Promotions } from './contenus/Promotions';
+import { TableauDeBord } from './tableau/TableauDeBord';
 import { ClientFiche, ClientsListe } from './comptes/Clients';
 import { UtilisateurFiche, UtilisateursListe } from './comptes/Utilisateurs';
 import { ContratFiche, ContratsListe } from './contrats/Contrats';
@@ -47,6 +49,8 @@ export function App() {
         <Route path="utilisateurs" element={<UtilisateursListe />} />
         <Route path="utilisateurs/nouveau" element={<UtilisateurFiche key="nouveau" />} />
         <Route path="utilisateurs/:id" element={<UtilisateurFiche />} />
+        <Route path="promotions" element={<Promotions />} />
+        <Route path="tableau-de-bord" element={<TableauDeBord />} />
         <Route path="*" element={<Introuvable />} />
       </Route>
     </Routes>
