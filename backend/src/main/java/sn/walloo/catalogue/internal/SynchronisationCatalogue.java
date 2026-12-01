@@ -19,7 +19,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Au démarrage : lit {@code docs/catalogue/}, applique les corrections (C6, C7), contrôle
- * l'intégrité et recharge la base si le contenu a changé. Toute anomalie fait échouer le démarrage.
+ * l'intégrité et charge la base <strong>la première fois seulement</strong>. Ensuite, la base est
+ * la source du catalogue (back office, BO-T2) : un fichier modifié n'écrase plus les saisies,
+ * il est seulement signalé. Toute anomalie fait échouer le démarrage.
  */
 @Component
 @Order(1)
@@ -48,6 +50,13 @@ class SynchronisationCatalogue implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         var ref = referentielCorrige(lecteur);
         var empreinte = empreinte(json.writeValueAsString(ref));
+        var dejaCharge = jdbc.empreinteChargee();
+        if (dejaCharge.isPresent()) {
+            if (!dejaCharge.get().equals(empreinte)) {
+                LOG.warn("docs/catalogue/ diffère du catalogue chargé : ignoré, la base (back office) fait foi.");
+            }
+            return;
+        }
         if (jdbc.charger(ref, empreinte, horloge.maintenant())) {
             LOG.info("Catalogue chargé : {} branches, {} garanties, {} compagnies", ref.branches().size(),
                     ref.garanties().size(), ref.compagnies().size());

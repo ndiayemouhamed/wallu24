@@ -36,6 +36,7 @@ Toute erreur est renvoyée au format RFC 9457 (`application/problem+json`) avec,
 | `VEHICULE_DEJA_ASSURE` | 409 | Véhicule déjà assuré | Le véhicule a déjà un contrat actif ou programmé sur une période qui chevauche (P5) |
 | `PAIEMENT_DEJA_CONFIRME` | 409 | Paiement déjà confirmé | Le devis est déjà payé : un contrat existe |
 | `SIGNATURE_INVALIDE` | 401 | Signature invalide | Notification de prestataire sans signature HMAC valide |
+| `PRODUIT_INCOMPLET` | 422 | Produit incomplet | Activation d'un produit (back office) sans responsabilité civile accordée, sans catégorie ou sans barème RC pour une catégorie proposée |
 | `TROP_DE_REQUETES` | 429 | Trop de requêtes | Limite de débit atteinte ; en-tête `Retry-After` |
 | `ERREUR_INTERNE` | 500 | Erreur interne | Erreur inattendue ; aucun détail technique renvoyé, trace dans les journaux |
 

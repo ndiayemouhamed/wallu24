@@ -39,6 +39,7 @@ public enum CodeErreur {
     VEHICULE_DEJA_ASSURE(409, "Véhicule déjà assuré"),
     PAIEMENT_DEJA_CONFIRME(409, "Paiement déjà confirmé"),
     SIGNATURE_INVALIDE(401, "Signature invalide"),
+    PRODUIT_INCOMPLET(422, "Produit incomplet"),
     TROP_DE_REQUETES(429, "Trop de requêtes"),
     ERREUR_INTERNE(500, "Erreur interne");
 

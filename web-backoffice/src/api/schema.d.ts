@@ -792,6 +792,213 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalogue/compagnies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compagnies (back office)
+         * @description Toutes les compagnies, actives ou non. Comptes ayant l'une des permissions du catalogue
+         *     (48ac, 38mca, 38ms). Le catalogue est commun à la plateforme (C11, 1er temps).
+         */
+        get: operations["listerCompagniesAdmin"];
+        put?: never;
+        /**
+         * Créer une compagnie
+         * @description Permission 48ac. La compagnie est créée active, sans produit.
+         */
+        post: operations["creerCompagnie"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/compagnies/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        /** Une compagnie (back office) */
+        get: operations["lireCompagnieAdmin"];
+        /**
+         * Modifier, activer ou désactiver une compagnie
+         * @description Permission 48ac. Une compagnie désactivée disparaît des simulations et des nouveaux
+         *     devis ; ses contrats en cours restent valides.
+         */
+        put: operations["modifierCompagnie"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/compagnies/{code}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        /** Lire le logo d'une compagnie */
+        get: operations["lireLogoCompagnie"];
+        /**
+         * Déposer ou remplacer le logo d'une compagnie
+         * @description Corps : l'image brute, PNG ou JPEG, 1 Mo au plus. Permission 48ac.
+         */
+        put: operations["deposerLogoCompagnie"];
+        post?: never;
+        /** Supprimer le logo d'une compagnie */
+        delete: operations["supprimerLogoCompagnie"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalogue générique (back office)
+         * @description Toutes les branches, avec leurs sous-branches (catégories) et leurs garanties, actives ou non.
+         */
+        get: operations["listerBranchesAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/branches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Modifier une branche
+         * @description Permission 38mca. Les codes et types ne changent pas.
+         */
+        put: operations["modifierBranche"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/sous-branches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Modifier une sous-branche (catégorie)
+         * @description Permission 38mca.
+         */
+        put: operations["modifierSousBranche"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/garanties/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Modifier une garantie générique
+         * @description Permission 38mca. Une garantie obligatoire (RC) ne peut pas être désactivée (`400`).
+         */
+        put: operations["modifierGarantie"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/produits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Produits (offre d'une compagnie sur une branche) */
+        get: operations["listerProduits"];
+        put?: never;
+        /**
+         * Créer un produit
+         * @description Permission 38ms. Code : compagnie et type de branche (`AXA-AUTO`). Le produit est créé
+         *     inactif, sans catégorie ni garantie ; il s'active une fois complet.
+         */
+        post: operations["creerProduit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/produits/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        /** Un produit, ses catégories et ses garanties accordées */
+        get: operations["lireProduit"];
+        /**
+         * Modifier un produit, ses catégories et ses garanties accordées
+         * @description Permission 38ms. Les listes remplacent les catégories proposées et les garanties accordées
+         *     de la compagnie dans cette branche. Activation refusée (`422 PRODUIT_INCOMPLET`, manques
+         *     dans `erreurs`) sans catégorie, sans garantie obligatoire (RC) ou, en Auto, sans barème RC
+         *     de la compagnie pour une catégorie proposée.
+         */
+        put: operations["modifierProduit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -826,7 +1033,7 @@ export interface components {
          * @description Code d'erreur stable. Statut HTTP associé dans api/codes-erreur.md.
          * @enum {string}
          */
-        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
         /** @description Écran « Nouveau compte » (V3). */
         InscriptionRequete: {
             /** @enum {string} */
@@ -1386,6 +1593,141 @@ export interface components {
             /** @description En pourcentage de la prime nette (P1). */
             taux: number;
         };
+        CompagnieCreation: {
+            /** @example SONAM */
+            code: string;
+            nom: string;
+            adresse?: string | null;
+            contactNom?: string | null;
+            telephone?: string | null;
+            /** Format: email */
+            email?: string | null;
+            registreCommerce?: string | null;
+        };
+        CompagnieModification: {
+            nom: string;
+            adresse?: string | null;
+            contactNom?: string | null;
+            telephone?: string | null;
+            /** Format: email */
+            email?: string | null;
+            registreCommerce?: string | null;
+            actif: boolean;
+            version: number;
+        };
+        CompagnieAdmin: {
+            code: string;
+            nom: string;
+            adresse?: string | null;
+            contactNom?: string | null;
+            telephone?: string | null;
+            email?: string | null;
+            registreCommerce?: string | null;
+            actif: boolean;
+            logo: components["schemas"]["LogoLien"];
+            nombreProduitsActifs: number;
+            version: number;
+        };
+        SousBrancheAdmin: {
+            id: number;
+            code: number;
+            /** @example CAT1 */
+            categorie: string;
+            libelle: string;
+            description?: string | null;
+            slogan?: string | null;
+            actif: boolean;
+            version: number;
+        };
+        GarantieAdmin: {
+            code: string;
+            libelle: string;
+            description?: string | null;
+            obligatoire: boolean;
+            actif: boolean;
+            version: number;
+        };
+        BrancheAdmin: {
+            id: number;
+            code: number;
+            type: string;
+            libelle: string;
+            description?: string | null;
+            slogan?: string | null;
+            actif: boolean;
+            version: number;
+            sousBranches: components["schemas"]["SousBrancheAdmin"][];
+            garanties: components["schemas"]["GarantieAdmin"][];
+        };
+        LibellesModification: {
+            libelle: string;
+            description?: string | null;
+            slogan?: string | null;
+            actif: boolean;
+            version: number;
+        };
+        GarantieModification: {
+            libelle: string;
+            description?: string | null;
+            actif: boolean;
+            version: number;
+        };
+        ProduitCreation: {
+            /** @example AXA */
+            compagnie: string;
+            brancheId: number;
+        };
+        ProduitResume: {
+            code: string;
+            compagnie: string;
+            compagnieNom: string;
+            brancheId: number;
+            brancheType: string;
+            brancheLibelle: string;
+            libelle?: string | null;
+            actif: boolean;
+            nombreGaranties: number;
+            nombreCategories: number;
+        };
+        CategorieProduit: {
+            categorie: string;
+            libelle: string;
+            proposee: boolean;
+            /** @description La compagnie a un barème RC pour cette catégorie (Auto). */
+            bareme: boolean;
+        };
+        GarantieProduit: {
+            code: string;
+            libelle: string;
+            obligatoire: boolean;
+            accordee: boolean;
+        };
+        Produit: {
+            code: string;
+            compagnie: string;
+            compagnieNom: string;
+            brancheId: number;
+            brancheType: string;
+            brancheLibelle: string;
+            libelle?: string | null;
+            description?: string | null;
+            slogan?: string | null;
+            actif: boolean;
+            version: number;
+            categories: components["schemas"]["CategorieProduit"][];
+            garanties: components["schemas"]["GarantieProduit"][];
+        };
+        ProduitModification: {
+            libelle?: string | null;
+            description?: string | null;
+            slogan?: string | null;
+            actif: boolean;
+            /** @description Catégories proposées (CAT1…), parmi les sous-branches de la branche. */
+            categories: string[];
+            /** @description Codes des garanties accordées, parmi celles de la branche. */
+            garanties: string[];
+            version: number;
+        };
     };
     responses: {
         /** @description Requête illisible ou champs invalides (`REQUETE_INVALIDE`, `VALIDATION_ECHOUEE`). */
@@ -1533,6 +1875,7 @@ export interface components {
         };
     };
     parameters: {
+        CodeCompagnie: string;
         Id: string;
         /** @description Numéro de page, à partir de 0. */
         Page: number;
@@ -2878,6 +3221,426 @@ export interface operations {
             403: components["responses"]["AccesRefuse"];
             404: components["responses"]["Introuvable"];
             409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerCompagniesAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Compagnies, triées par nom */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompagnieAdmin"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    creerCompagnie: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompagnieCreation"];
+            };
+        };
+        responses: {
+            /** @description Compagnie créée */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompagnieAdmin"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireCompagnieAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Compagnie */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompagnieAdmin"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierCompagnie: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompagnieModification"];
+            };
+        };
+        responses: {
+            /** @description Compagnie modifiée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompagnieAdmin"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireLogoCompagnie: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image du logo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    deposerLogoCompagnie: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description Logo enregistré */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            413: components["responses"]["FichierTropVolumineux"];
+            415: components["responses"]["TypeMediaNonSupporte"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    supprimerLogoCompagnie: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Logo supprimé, ou déjà absent */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerBranchesAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Branches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrancheAdmin"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierBranche: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibellesModification"];
+            };
+        };
+        responses: {
+            /** @description Branche modifiée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrancheAdmin"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierSousBranche: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibellesModification"];
+            };
+        };
+        responses: {
+            /** @description Sous-branche modifiée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierGarantie: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GarantieModification"];
+            };
+        };
+        responses: {
+            /** @description Garantie modifiée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerProduits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Produits, par compagnie puis branche */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProduitResume"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    creerProduit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProduitCreation"];
+            };
+        };
+        responses: {
+            /** @description Produit créé */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Produit"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireProduit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Produit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Produit"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierProduit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProduitModification"];
+            };
+        };
+        responses: {
+            /** @description Produit modifié */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Produit"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            422: components["responses"]["RegleMetier"];
             default: components["responses"]["ErreurInterne"];
         };
     };

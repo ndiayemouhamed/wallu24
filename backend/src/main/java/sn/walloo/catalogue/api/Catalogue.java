@@ -19,6 +19,9 @@ public interface Catalogue {
 
     List<CompagnieVue> compagniesActives();
 
+    /** Compagnies actives dont le produit de cette branche (ex. « AUTO ») est actif (BO-T2). */
+    List<CompagnieVue> compagniesProposant(String typeBranche);
+
     /** La compagnie accorde-t-elle cette garantie (garanties.json) ? Sinon : NON_ACCORDEE (T10). */
     boolean garantieAccordee(String compagnie, String garantie);
 }
