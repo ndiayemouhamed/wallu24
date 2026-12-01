@@ -1554,7 +1554,7 @@ export interface components {
         };
         /** @description Champs de la simulation, plus l'identification du véhicule (M5). */
         VehiculeSouscription: components["schemas"]["VehiculeSimulation"] & {
-            /** @description Plaque au format « DK 1234 AB » (2 lettres, 4 chiffres, 2 lettres, séparés par une espace) ou, sans plaque, numéro de châssis (VIN) de 17 caractères sans I, O ni Q. Sert au contrôle de double assurance (P5), qui ignore espaces et tirets. */
+            /** @description Plaque au format « DK 123 AB » (2 lettres, 3 chiffres, 2 lettres, séparés par une espace) ou, sans plaque, numéro de châssis (VIN) de 17 caractères sans I, O ni Q. Sert au contrôle de double assurance (P5), qui ignore espaces et tirets. */
             immatriculation: string;
             /** @description Année du véhicule. */
             annee: number;
@@ -1705,7 +1705,7 @@ export interface components {
             contenu: components["schemas"]["Contrat"][];
         };
         ObjetDemande: {
-            /** @description Plaque « DK 1234 AB » ou numéro de châssis (VIN) de 17 caractères. */
+            /** @description Plaque « DK 123 AB » ou numéro de châssis (VIN) de 17 caractères. */
             immatriculation: string;
             /** @description Facultatif. */
             marque?: string | null;

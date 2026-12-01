@@ -23,7 +23,7 @@ it('détaille le prix puis envoie vers les pièces quand elles manquent', async 
   expect(await screen.findByTestId('total-a-payer')).toHaveTextContent('77 589 F');
   expect(screen.getByText('Responsabilité civile')).toBeTruthy();
   expect(screen.getByText('3 695 F')).toBeTruthy();
-  expect(screen.getByText('DK-4821-BC · essence 8 CV')).toBeTruthy();
+  expect(screen.getByText('DK-482-BC · essence 8 CV')).toBeTruthy();
   expect(screen.getByTestId('validite')).toHaveTextContent(/^2[45]:\d\d$/);
   await fireEvent.press(screen.getByTestId('payer'));
   await waitFor(() => expect(r.getPathname()).toBe('/souscription/pieces/devis-1'));

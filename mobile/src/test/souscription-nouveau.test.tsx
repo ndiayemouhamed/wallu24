@@ -14,11 +14,11 @@ it("demande la plaque si elle manque, et signale un véhicule déjà assuré", a
 it('crée le devis avec la simulation en cours puis ouvre le devis', async () => {
   const { fetchFn, appels } = fauxServeur({ ...CONNECTE, 'POST /souscriptions/devis': () => json(devis(), 201), 'GET /souscriptions/devis/devis-1': () => json(devis()) });
   const r = await rendreApp(fetchFn, '/souscription/nouveau?compagnie=AXA', { ...VOITURE, formule: 'CONFORT' }, 'r'.repeat(40));
-  await fireEvent.changeText(await screen.findByTestId('immatriculation'), 'dk-4821-bc');
+  await fireEvent.changeText(await screen.findByTestId('immatriculation'), 'dk-482-bc');
   await fireEvent.press(screen.getByTestId('voir-devis'));
   await waitFor(() => expect(r.getPathname()).toBe('/souscription/devis/devis-1'));
   expect(appels.find((a) => a.chemin === '/souscriptions/devis')?.corps).toMatchObject({
     compagnie: 'AXA', dureeMois: VOITURE.dureeMois,
-    vehicule: { immatriculation: 'DK 4821 BC', annee: 2018, energie: 'ESSENCE', puissanceFiscaleCv: 8, valeurNeuve: 8_000_000, valeurDeclaree: 6_000_000 },
+    vehicule: { immatriculation: 'DK 482 BC', annee: 2018, energie: 'ESSENCE', puissanceFiscaleCv: 8, valeurNeuve: 8_000_000, valeurDeclaree: 6_000_000 },
   });
 });

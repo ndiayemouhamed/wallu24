@@ -182,7 +182,7 @@ export default function DeclarerSinistre() {
             <View style={stylesSinistre.encadre}>
               <Texte style={{ fontSize: 13, fontFamily: F.tresGras, color: V3.bleu }}>L'autre véhicule</Texte>
               <Case testID="champ-tiers-immat" icone="plaque" libelle="Immatriculation" requis erreur={erreurs.tiersImmatriculation} value={saisie.tiersImmatriculation}
-                autoCapitalize="characters" autoCorrect={false} maxLength={30} placeholder="DK-1234-AB"
+                autoCapitalize="characters" autoCorrect={false} maxLength={30} placeholder="DK 123 AB"
                 onChangeText={(t) => maj({ tiersImmatriculation: t.toUpperCase() }, 'tiersImmatriculation')} />
               <Case icone="bouclierVide" libelle="Son assureur" value={saisie.tiersAssureur} maxLength={100} placeholder="AXA, Allianz…" onChangeText={(t) => maj({ tiersAssureur: t })} />
               <Deux>

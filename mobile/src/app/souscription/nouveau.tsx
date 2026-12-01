@@ -6,7 +6,7 @@ import { appeler, type Panne } from '../../api/client';
 import { useApi } from '../../api/ContexteApi';
 import { useSimulation } from '../../simulation/ContexteSimulation';
 import { ajouterJours, aujourdhui } from '../../simulation/offres';
-import { demandeDevis, erreurIdentifiant, garantiesChoisies, immatriculationValide, normaliserImmatriculation, typeIdentifiant } from '../../souscription/outils';
+import { demandeDevis, erreurIdentifiant, garantiesChoisies, identifiantRepris, immatriculationValide, normaliserImmatriculation, typeIdentifiant } from '../../souscription/outils';
 import { ChoixIdentifiant, formaterIdentifiant, IDENTIFIANT } from '../../ui/Identifiant';
 import { EcranPanne } from '../../ui/EcranPanne';
 import { Texte } from '../../ui/composants';
@@ -23,7 +23,7 @@ export default function NouveauDevis() {
   const api = useApi();
   const { reponses: r, modifier } = useSimulation();
   const [type, setType] = useState(() => typeIdentifiant(r.immatriculation));
-  const [immat, setImmat] = useState(() => formaterIdentifiant(typeIdentifiant(r.immatriculation), r.immatriculation));
+  const [immat, setImmat] = useState(() => identifiantRepris(r.immatriculation));
   const [erreur, setErreur] = useState<string | null>(null);
   const [panne, setPanne] = useState<Exclude<Panne, { type: 'saisie' }> | null>(null);
   const [envoi, setEnvoi] = useState(false);

@@ -5,7 +5,7 @@ import { ajouterJours } from '../simulation/offres';
 
 /**
  * Plaque de l'autre véhicule : format libre (véhicule étranger, ancienne plaque), contrairement au
- * véhicule du client (« DK 1234 AB » ou châssis).
+ * véhicule du client (« DK 123 AB » ou châssis).
  */
 const normaliserPlaqueTiers = (saisie: string) => saisie.toUpperCase().replace(/[^A-Z0-9 -]/g, '').replace(/\s+/g, ' ').trim();
 const plaqueTiersValide = (saisie: string) => /^[A-Z0-9][A-Z0-9 -]{1,29}$/.test(normaliserPlaqueTiers(saisie));
@@ -135,7 +135,7 @@ export function verifierEtape(etape: 1 | 2 | 3, s: Saisie, aujourdhui: string, p
     }
     if (s.autreVehicule === null) e.autreVehicule = 'Répondez oui ou non';
     if (s.autreVehicule) {
-      if (!plaqueTiersValide(s.tiersImmatriculation)) e.tiersImmatriculation = 'Écrivez la plaque, par exemple DK-1234-AB';
+      if (!plaqueTiersValide(s.tiersImmatriculation)) e.tiersImmatriculation = 'Écrivez la plaque, par exemple DK 123 AB';
       if (s.tiersTelephone.trim() && !telephoneValide(s.tiersTelephone)) e.tiersTelephone = 'Numéro de téléphone, par exemple 77 123 45 67';
     }
     if (s.blesses === null) e.blesses = 'Répondez oui ou non';

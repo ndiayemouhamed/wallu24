@@ -139,7 +139,7 @@ class ObjetsIT {
 
         // Un autre client ne voit ni ne modifie le véhicule ; la plateforme n'a pas de « Mes objets ».
         assertThat(envoyer("GET", "/objets/" + id, autreClient, null).statusCode()).isEqualTo(404);
-        assertThat(envoyer("PUT", "/objets/" + id, autreClient, demande("DK 0001 AA", null, null, 2015, 8, null)).statusCode()).isEqualTo(404);
+        assertThat(envoyer("PUT", "/objets/" + id, autreClient, demande("DK 001 AA", null, null, 2015, 8, null)).statusCode()).isEqualTo(404);
         assertThat(parImmatriculation(lire(envoyer("GET", "/objets", autreClient, null)), o.get("immatriculation").asString())).isNull();
         assertThat(envoyer("GET", "/objets", plateforme, null).statusCode()).isEqualTo(403);
         assertThat(envoyer("GET", "/objets", null, null).statusCode()).isEqualTo(401);
@@ -153,8 +153,8 @@ class ObjetsIT {
     }
 
     @Test
-    void plaqueAuFormatDk1234AbOuNumeroDeChassis() throws Exception {
-        for (var refusee : List.of("DK-1234-AB", "DK1234AB", "DK 123 AB", "D 1234 AB", "DK 1234 A", "ABC")) {
+    void plaqueAuFormatDk123AbOuNumeroDeChassis() throws Exception {
+        for (var refusee : List.of("DK-123-AB", "DK123AB", "DK 1234 AB", "D 123 AB", "DK 123 A", "ABC")) {
             var r = envoyer("POST", "/objets", client, demande(refusee, null, null, 2015, 8, null));
             assertThat(r.statusCode()).as(refusee).isEqualTo(400);
         }

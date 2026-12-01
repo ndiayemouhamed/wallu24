@@ -14,7 +14,7 @@ it('liste les devis avec leur état : prix garanti, à mettre à jour, payé', a
   expect(screen.getByTestId('etat-d-vieux')).toHaveTextContent('Prix à mettre à jour');
   expect(screen.getByTestId('etat-d-paye')).toHaveTextContent('Payé · contrat actif');
   expect(screen.getAllByText('Auto · AXA Sur mesure').length).toBe(3);
-  expect(screen.getByText('DK-4821-BC · 28/11/2026')).toBeTruthy();
+  expect(screen.getByText('DK-482-BC · 28/11/2026')).toBeTruthy();
 });
 
 it('retire un devis non payé de la liste', async () => {

@@ -7,7 +7,7 @@ import { dateCourte } from '../../simulation/offres';
 import { formaterDate, lireDate } from '../../objets/outils';
 import { accueil, retour } from '../../session/navigation';
 import { ANNEE_MIN, CV_MAX } from '../../simulation/regles';
-import { erreurIdentifiant, immatriculationValide, normaliserImmatriculation, typeIdentifiant } from '../../souscription/outils';
+import { erreurIdentifiant, identifiantRepris, immatriculationValide, normaliserImmatriculation, typeIdentifiant } from '../../souscription/outils';
 import { ChoixIdentifiant, formaterIdentifiant, IDENTIFIANT } from '../../ui/Identifiant';
 import { EcranPanne } from '../../ui/EcranPanne';
 import { Icone, type NomIcone } from '../../ui/Icone';
@@ -41,8 +41,8 @@ export default function AjoutObjet() {
     appeler(() => api.GET('/objets/{id}', { params: { path: { id } } })).then((r) => {
       if (r.ok) {
         const o = r.donnees;
-        const t = typeIdentifiant(o.immatriculation);
-        setType(t); setImmat(formaterIdentifiant(t, o.immatriculation)); setMarque(o.marque ?? ''); setModele(o.modele ?? ''); setAnnee(String(o.annee));
+        const repris = identifiantRepris(o.immatriculation);
+        setType(typeIdentifiant(repris)); setImmat(repris); setMarque(o.marque ?? ''); setModele(o.modele ?? ''); setAnnee(String(o.annee));
         setCv(String(o.puissanceFiscaleCv)); setVisite(o.finVisiteTechnique ? dateCourte(o.finVisiteTechnique) : '');
       } else if (r.panne.type !== 'saisie') setPanne(r.panne);
       else setMessage(r.panne.probleme.detail ?? 'Véhicule introuvable.');

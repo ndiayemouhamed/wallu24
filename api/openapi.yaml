@@ -2199,9 +2199,9 @@ components:
           properties:
             immatriculation:
               type: string
-              pattern: '^([A-Z]{2} [0-9]{4} [A-Z]{2}|[A-HJ-NPR-Z0-9]{17})$'
+              pattern: '^([A-Z]{2} [0-9]{3} [A-Z]{2}|[A-HJ-NPR-Z0-9]{17})$'
               description: >-
-                Plaque au format « DK 1234 AB » (2 lettres, 4 chiffres, 2 lettres, séparés par une espace) ou,
+                Plaque au format « DK 123 AB » (2 lettres, 3 chiffres, 2 lettres, séparés par une espace) ou,
                 sans plaque, numéro de châssis (VIN) de 17 caractères sans I, O ni Q. Sert au contrôle de
                 double assurance (P5), qui ignore espaces et tirets.
             annee: { type: integer, minimum: 1950, description: 'Année du véhicule.' }
@@ -2382,8 +2382,8 @@ components:
       properties:
         immatriculation:
           type: string
-          pattern: '^([A-Z]{2} [0-9]{4} [A-Z]{2}|[A-HJ-NPR-Z0-9]{17})$'
-          description: Plaque « DK 1234 AB » ou numéro de châssis (VIN) de 17 caractères.
+          pattern: '^([A-Z]{2} [0-9]{3} [A-Z]{2}|[A-HJ-NPR-Z0-9]{17})$'
+          description: Plaque « DK 123 AB » ou numéro de châssis (VIN) de 17 caractères.
         marque: { type: [string, 'null'], maxLength: 40, description: 'Facultatif.' }
         modele: { type: [string, 'null'], maxLength: 40, description: 'Facultatif.' }
         annee: { type: integer, minimum: 1950, description: 'Au plus l''année suivante.' }

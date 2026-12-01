@@ -118,7 +118,7 @@ const RC = { garantie: { code: 'RC', libelle: 'Responsabilité civile' }, statut
 const VOL = { garantie: { code: 'VOL', libelle: 'Vol' }, statut: 'ACCORDEE', montant: 12600 };
 export const VEHICULE_DEVIS = {
   categorie: 1, energie: 'ESSENCE', puissanceFiscaleCv: 8, remorque: false, nombrePlaces: 5,
-  valeurNeuve: 8_000_000, valeurDeclaree: 6_000_000, immatriculation: 'DK-4821-BC', annee: 2018,
+  valeurNeuve: 8_000_000, valeurDeclaree: 6_000_000, immatriculation: 'DK-482-BC', annee: 2018,
 };
 export function devis(changement: Record<string, unknown> = {}) {
   return {

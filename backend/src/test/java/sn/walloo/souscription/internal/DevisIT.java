@@ -49,10 +49,10 @@ class DevisIT {
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final String suffixe = Long.toString(ThreadLocalRandom.current().nextLong(1L << 40), 36).toUpperCase();
-    private final String chiffres = "%04d".formatted(ThreadLocalRandom.current().nextInt(10_000));
+    private final String chiffres = "%03d".formatted(ThreadLocalRandom.current().nextInt(1_000));
     private final char serie = (char) ('A' + ThreadLocalRandom.current().nextInt(26));
 
-    /** Plaque propre à ce test : « DK 0427 MA », « DK 0427 MB »… */
+    /** Plaque propre à ce test : « DK 427 MA », « DK 427 MB »… */
     private String plaque(char lettre) {
         return "DK " + chiffres + " " + serie + lettre;
     }
