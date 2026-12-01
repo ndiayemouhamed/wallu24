@@ -7,7 +7,7 @@ branchées sur `https://api.walloo24.tech`. Workflow : `.github/workflows/applic
 
 1. Créer un compte gratuit sur https://expo.dev.
 2. expo.dev > *Account settings* > *Access tokens* > *Create token*.
-3. GitHub > dépôt > *Settings* > *Secrets and variables* > *Actions* > *New repository secret* :
+3. GitHub > dépôt > *Settings* > *Environments* > `production` > *Add environment secret* :
    nom `EXPO_TOKEN`, valeur = le jeton. (Ne le communiquer à personne.)
 
 ## Android (APK)

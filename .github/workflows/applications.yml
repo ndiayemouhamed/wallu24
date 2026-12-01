@@ -17,6 +17,8 @@ jobs:
   eas:
     name: EAS Build (${{ inputs.plateforme }})
     runs-on: ubuntu-latest
+    # EXPO_TOKEN est un secret de l'environnement « production », comme ceux du serveur.
+    environment: production
     defaults:
       run:
         working-directory: mobile
