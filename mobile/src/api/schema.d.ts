@@ -666,7 +666,8 @@ export interface paths {
         /**
          * Contrats
          * @description Un client voit ses contrats ; un compte de back office, ceux de son opérateur ; la
-         *     plateforme, tous. Tri : plus récents d'abord.
+         *     plateforme, tous. Tri : plus récents d'abord. Filtres du back office (BO-T7) : période de
+         *     création, compagnie, numéro ou immatriculation.
          */
         get: operations["listerContrats"];
         put?: never;
@@ -1170,6 +1171,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contrats/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export CSV des contrats
+         * @description Mêmes filtres et même portée que la liste ; 5 000 lignes au plus, plus récents d'abord. Séparateur `;`,
+         *     UTF-8 avec BOM (lisible dans Excel).
+         */
+        get: operations["exporterContrats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/{id}/pieces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Pièces déposées pour un contrat (back office) */
+        get: operations["listerPiecesContrat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/{id}/pieces/{typePiece}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                typePiece: components["schemas"]["TypePiece"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Ouvrir une pièce déposée
+         * @description `ADMIN_PLATEFORME` et `ADMIN_OPERATEUR` seulement (BO-D7) ; chaque ouverture est journalisée.
+         */
+        get: operations["lirePieceContrat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/{id}/paiements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Paiements d'un contrat et notifications reçues (back office) */
+        get: operations["listerPaiementsContrat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/{id}/annulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annuler un contrat
+         * @description Permission 39m. Contrat actif ou en attente de paiement (`409 CONTRAT_NON_ANNULABLE` sinon) :
+         *     il passe ANNULE, l'attestation n'est plus délivrée. Le remboursement, fait hors de l'application
+         *     tant que les prestataires réels ne sont pas branchés (BO-D6), peut être déclaré ici ou plus tard.
+         */
+        post: operations["annulerContrat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/paiements/{id}/remboursement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Déclarer un remboursement
+         * @description Permission 39m. Paiement confirmé d'un contrat annulé, ou paiement en double déjà marqué REMBOURSE (P7),
+         *     sans déclaration antérieure. Montant au plus égal au montant payé ; date au plus aujourd'hui.
+         */
+        post: operations["declarerRemboursement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1204,7 +1334,7 @@ export interface components {
          * @description Code d'erreur stable. Statut HTTP associé dans api/codes-erreur.md.
          * @enum {string}
          */
-        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "CONTROLE_TARIF_REQUIS" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "CONTROLE_TARIF_REQUIS" | "CONTRAT_NON_ANNULABLE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
         /** @description Écran « Nouveau compte » (V3). */
         InscriptionRequete: {
             /** @enum {string} */
@@ -1704,6 +1834,8 @@ export interface components {
             creeLe: string;
             /** @description Paiement qui a activé le contrat ; null tant qu'il n'est pas payé. */
             paiement?: components["schemas"]["PaiementContrat"] | null;
+            /** @description Annulation par le back office (BO-T8) ; null sinon. */
+            annulation?: components["schemas"]["Annulation"] | null;
         };
         PaiementContrat: {
             moyen: components["schemas"]["MoyenPaiement"];
@@ -2040,6 +2172,62 @@ export interface components {
             produit: string;
             pieces: components["schemas"]["TypePiece"][];
         };
+        Annulation: {
+            /** Format: date-time */
+            le: string;
+            motif: string;
+        };
+        PieceDeposee: {
+            type: components["schemas"]["TypePiece"];
+            /** @enum {string} */
+            typeContenu: "image/jpeg" | "image/png" | "application/pdf";
+            taille: number;
+            /** Format: date-time */
+            deposeLe: string;
+        };
+        NotificationRecue: {
+            /** Format: date-time */
+            recueLe: string;
+            prestataire: string;
+            reference: string;
+            traitee: boolean;
+        };
+        RemboursementDeclare: {
+            /** Format: date */
+            le: string;
+            reference: string;
+            montant: number;
+            declarePar?: string | null;
+            /** Format: date-time */
+            declareLe?: string | null;
+        };
+        PaiementSuivi: {
+            /** Format: uuid */
+            id: string;
+            moyen: components["schemas"]["MoyenPaiement"];
+            statut: components["schemas"]["StatutPaiement"];
+            montant: number;
+            telephone?: string | null;
+            simulateur: boolean;
+            reference?: string | null;
+            /** Format: date-time */
+            creeLe: string;
+            /** Format: date-time */
+            confirmeLe?: string | null;
+            remboursement?: components["schemas"]["RemboursementDeclare"] | null;
+            notifications: components["schemas"]["NotificationRecue"][];
+        };
+        RemboursementSaisie: {
+            /** @description Référence de l'opération de remboursement chez le prestataire. */
+            reference: string;
+            /** Format: date */
+            rembourseLe: string;
+            montant: number;
+        };
+        AnnulationSaisie: {
+            motif: string;
+            remboursement?: components["schemas"]["RemboursementSaisie"] | null;
+        };
     };
     responses: {
         /** @description Requête illisible ou champs invalides (`REQUETE_INVALIDE`, `VALIDATION_ECHOUEE`). */
@@ -2187,6 +2375,13 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Créés à partir de cette date (incluse, fuseau Africa/Dakar). */
+        FiltreDu: string;
+        /** @description Créés jusqu'à cette date (incluse). */
+        FiltreAu: string;
+        FiltreCompagnie: string;
+        /** @description Numéro de contrat ou immatriculation, même partiels. */
+        RechercheContrat: string;
         CodeCompagnie: string;
         Id: string;
         /** @description Numéro de page, à partir de 0. */
@@ -3297,6 +3492,13 @@ export interface operations {
                 page?: components["parameters"]["Page"];
                 taille?: components["parameters"]["Taille"];
                 statut?: components["schemas"]["StatutContrat"];
+                /** @description Créés à partir de cette date (incluse, fuseau Africa/Dakar). */
+                du?: components["parameters"]["FiltreDu"];
+                /** @description Créés jusqu'à cette date (incluse). */
+                au?: components["parameters"]["FiltreAu"];
+                compagnie?: components["parameters"]["FiltreCompagnie"];
+                /** @description Numéro de contrat ou immatriculation, même partiels. */
+                q?: components["parameters"]["RechercheContrat"];
             };
             header?: never;
             path?: never;
@@ -4284,6 +4486,179 @@ export interface operations {
             401: components["responses"]["NonAuthentifie"];
             403: components["responses"]["AccesRefuse"];
             404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    exporterContrats: {
+        parameters: {
+            query?: {
+                statut?: components["schemas"]["StatutContrat"];
+                /** @description Créés à partir de cette date (incluse, fuseau Africa/Dakar). */
+                du?: components["parameters"]["FiltreDu"];
+                /** @description Créés jusqu'à cette date (incluse). */
+                au?: components["parameters"]["FiltreAu"];
+                compagnie?: components["parameters"]["FiltreCompagnie"];
+                /** @description Numéro de contrat ou immatriculation, même partiels. */
+                q?: components["parameters"]["RechercheContrat"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerPiecesContrat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pièces */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PieceDeposee"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lirePieceContrat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                typePiece: components["schemas"]["TypePiece"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerPaiementsContrat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paiements, plus récents d'abord */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaiementSuivi"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    annulerContrat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnulationSaisie"];
+            };
+        };
+        responses: {
+            /** @description Contrat annulé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    declarerRemboursement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemboursementSaisie"];
+            };
+        };
+        responses: {
+            /** @description Remboursement déclaré */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
             default: components["responses"]["ErreurInterne"];
         };
     };

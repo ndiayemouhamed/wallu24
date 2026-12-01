@@ -25,9 +25,11 @@ class ServiceSouscriptions implements Souscriptions {
     private final Horloge horloge;
     private final JournalAudit journal;
     private final ServiceObjets objets;
+    private final ServiceContrats contrats;
 
     ServiceSouscriptions(DevisJdbc devis, ServiceDevis serviceDevis, JdbcClient jdbc, Horloge horloge, JournalAudit journal,
-                         ServiceObjets objets) {
+                         ServiceObjets objets, ServiceContrats contrats) {
+        this.contrats = contrats;
         this.devis = devis;
         this.serviceDevis = serviceDevis;
         this.jdbc = jdbc;
@@ -58,6 +60,10 @@ class ServiceSouscriptions implements Souscriptions {
             throw ErreurMetier.surChamp(CodeErreur.VEHICULE_DEJA_ASSURE, "Ce véhicule est déjà assuré sur cette période.",
                     "vehicule.immatriculation", "déjà couvert");
         }
+        if (jdbc.sql("SELECT count(*) FROM souscription.contrat WHERE devis_id = :d AND statut = 'ANNULE'").param("d", devisId)
+                .query(Long.class).single() > 0) {
+            throw new ErreurMetier(CodeErreur.DEVIS_EXPIRE, "Ce devis a été annulé : refaites le calcul du prix.");
+        }
         var contrat = jdbc.sql("SELECT id FROM souscription.contrat WHERE devis_id = :d").param("d", devisId)
                 .query(UUID.class).optional().orElseGet(() -> creerContrat(d));
         return new AvantPaiement(devisId, contrat, d.totalAPayer());
@@ -72,8 +78,8 @@ class ServiceSouscriptions implements Souscriptions {
                 .orElseThrow(() -> new IllegalStateException("Aucun contrat pour le devis " + devisId));
         var id = (UUID) ligne[0];
         var numero = (String) ligne[1];
-        if ("ACTIF".equals(ligne[2])) {
-            return new Activation(id, numero, true);
+        if ("ACTIF".equals(ligne[2]) || "ANNULE".equals(ligne[2])) {
+            return new Activation(id, numero, true);   // doublon, ou contrat annulé entre-temps : à rembourser (BO-T8)
         }
         var maintenant = horloge.maintenant();
         jdbc.sql("UPDATE souscription.contrat SET statut = 'ACTIF', moyen_paiement = :m, paye_le = :le WHERE id = :id")
@@ -83,6 +89,32 @@ class ServiceSouscriptions implements Souscriptions {
         journal.enregistrer(EvenementAudit.succes("SOUSCRIPTION.CONTRAT_ACTIVE").parActeur((UUID) ligne[3], null)
                 .surCible("contrat", id.toString()).avecDetails(Map.of("numero", numero, "le", maintenant.toString())));
         return new Activation(id, numero, false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ContratSuivi contratVisible(UUID contratId) {
+        var l = contrats.trouver(contratId);
+        if (contrats.estClient()) {
+            throw new ErreurMetier(CodeErreur.ACCES_REFUSE, "Réservé au back office.");
+        }
+        var devisId = jdbc.sql("SELECT devis_id FROM souscription.contrat WHERE id = :id").param("id", contratId).query(UUID.class).single();
+        return new ContratSuivi(contratId, devisId, l.numero(), l.statut().name(), l.totalPaye());
+    }
+
+    @Override
+    @Transactional
+    public void annuler(UUID contratId, String motif, UUID auteur) {
+        var suivi = contratVisible(contratId);
+        var n = jdbc.sql("""
+                UPDATE souscription.contrat SET statut = 'ANNULE', annule_le = :le, annule_par = :a, motif_annulation = :m
+                WHERE id = :id AND statut IN ('ACTIF', 'EN_ATTENTE_PAIEMENT')
+                """).param("id", contratId).param("le", DevisJdbc.utc(horloge.maintenant())).param("a", auteur).param("m", motif).update();
+        if (n == 0) {
+            throw new ErreurMetier(CodeErreur.CONTRAT_NON_ANNULABLE, "Seul un contrat actif ou en attente de paiement peut être annulé.");
+        }
+        journal.enregistrer(EvenementAudit.succes("SOUSCRIPTION.CONTRAT_ANNULE").parActeur(auteur, null)
+                .surCible("contrat", contratId.toString()).avecDetails(Map.of("numero", suivi.numero(), "motif", motif)));
     }
 
     private UUID creerContrat(DevisJdbc.Ligne d) {

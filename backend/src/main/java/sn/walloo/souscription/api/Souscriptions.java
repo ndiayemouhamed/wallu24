@@ -25,4 +25,16 @@ public interface Souscriptions {
      * @param moyen WAVE, ORANGE_MONEY, FREE_MONEY ou CARTE
      */
     Activation activer(UUID devisId, String moyen);
+
+    /** Contrat vu du back office (BO-T7) : numéro, statut affiché (ACTIF, EXPIRE, ANNULE…) et total payé. */
+    record ContratSuivi(UUID contratId, UUID devisId, String numero, String statut, long totalPaye) {}
+
+    /**
+     * Contrat visible par le compte du back office en cours (portée de {@code GET /contrats/{id}}) ;
+     * sinon 404, ou 403 pour un compte client.
+     */
+    ContratSuivi contratVisible(UUID contratId);
+
+    /** Annule un contrat actif ou en attente de paiement (BO-T8) ; 409 CONTRAT_NON_ANNULABLE sinon. */
+    void annuler(UUID contratId, String motif, UUID auteur);
 }

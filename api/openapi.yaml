@@ -936,13 +936,18 @@ paths:
       summary: Contrats
       description: |
         Un client voit ses contrats ; un compte de back office, ceux de son opérateur ; la
-        plateforme, tous. Tri : plus récents d'abord.
+        plateforme, tous. Tri : plus récents d'abord. Filtres du back office (BO-T7) : période de
+        création, compagnie, numéro ou immatriculation.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Taille'
         - name: statut
           in: query
           schema: { $ref: '#/components/schemas/StatutContrat' }
+        - $ref: '#/components/parameters/FiltreDu'
+        - $ref: '#/components/parameters/FiltreAu'
+        - $ref: '#/components/parameters/FiltreCompagnie'
+        - $ref: '#/components/parameters/RechercheContrat'
       responses:
         '200':
           description: Contrats
@@ -1689,6 +1694,145 @@ paths:
         '404': { $ref: '#/components/responses/Introuvable' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  # ======================= Back office : contrats, paiements, annulation (BO-T7, BO-T8) =======================
+  /contrats/export:
+    get:
+      tags: [Contrats]
+      operationId: exporterContrats
+      summary: Export CSV des contrats
+      description: |
+        Mêmes filtres et même portée que la liste ; 5 000 lignes au plus, plus récents d'abord. Séparateur `;`,
+        UTF-8 avec BOM (lisible dans Excel).
+      parameters:
+        - name: statut
+          in: query
+          schema: { $ref: '#/components/schemas/StatutContrat' }
+        - $ref: '#/components/parameters/FiltreDu'
+        - $ref: '#/components/parameters/FiltreAu'
+        - $ref: '#/components/parameters/FiltreCompagnie'
+        - $ref: '#/components/parameters/RechercheContrat'
+      responses:
+        '200':
+          description: Fichier CSV
+          content:
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contrats/{id}/pieces:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Contrats]
+      operationId: listerPiecesContrat
+      summary: Pièces déposées pour un contrat (back office)
+      responses:
+        '200':
+          description: Pièces
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PieceDeposee' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contrats/{id}/pieces/{typePiece}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: typePiece
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/TypePiece' }
+    get:
+      tags: [Contrats]
+      operationId: lirePieceContrat
+      summary: Ouvrir une pièce déposée
+      description: "`ADMIN_PLATEFORME` et `ADMIN_OPERATEUR` seulement (BO-D7) ; chaque ouverture est journalisée."
+      responses:
+        '200':
+          description: Fichier
+          content:
+            image/jpeg: { schema: { type: string, contentMediaType: image/jpeg } }
+            image/png: { schema: { type: string, contentMediaType: image/png } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contrats/{id}/paiements:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Contrats]
+      operationId: listerPaiementsContrat
+      summary: Paiements d'un contrat et notifications reçues (back office)
+      responses:
+        '200':
+          description: Paiements, plus récents d'abord
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PaiementSuivi' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contrats/{id}/annulation:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Contrats]
+      operationId: annulerContrat
+      summary: Annuler un contrat
+      description: |
+        Permission 39m. Contrat actif ou en attente de paiement (`409 CONTRAT_NON_ANNULABLE` sinon) :
+        il passe ANNULE, l'attestation n'est plus délivrée. Le remboursement, fait hors de l'application
+        tant que les prestataires réels ne sont pas branchés (BO-D6), peut être déclaré ici ou plus tard.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnnulationSaisie' }
+      responses:
+        '204': { description: Contrat annulé }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /paiements/{id}/remboursement:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Paiement]
+      operationId: declarerRemboursement
+      summary: Déclarer un remboursement
+      description: |
+        Permission 39m. Paiement confirmé d'un contrat annulé, ou paiement en double déjà marqué REMBOURSE (P7),
+        sans déclaration antérieure. Montant au plus égal au montant payé ; date au plus aujourd'hui.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RemboursementSaisie' }
+      responses:
+        '204': { description: Remboursement déclaré }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
 components:
   securitySchemes:
     jeton:
@@ -1706,6 +1850,25 @@ components:
       schema: { type: integer, minimum: 1 }
 
   parameters:
+    FiltreDu:
+      name: du
+      in: query
+      description: Créés à partir de cette date (incluse, fuseau Africa/Dakar).
+      schema: { type: string, format: date }
+    FiltreAu:
+      name: au
+      in: query
+      description: Créés jusqu'à cette date (incluse).
+      schema: { type: string, format: date }
+    FiltreCompagnie:
+      name: compagnie
+      in: query
+      schema: { type: string, examples: [AXA] }
+    RechercheContrat:
+      name: q
+      in: query
+      description: Numéro de contrat ou immatriculation, même partiels.
+      schema: { type: string, maxLength: 40 }
     CodeCompagnie:
       name: code
       in: path
@@ -1873,6 +2036,7 @@ components:
         - SIGNATURE_INVALIDE
         - PRODUIT_INCOMPLET
         - CONTROLE_TARIF_REQUIS
+        - CONTRAT_NON_ANNULABLE
         - TROP_DE_REQUETES
         - ERREUR_INTERNE
 
@@ -2433,6 +2597,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PaiementContrat'
             - type: 'null'
+        annulation:
+          description: Annulation par le back office (BO-T8) ; null sinon.
+          oneOf:
+            - $ref: '#/components/schemas/Annulation'
+            - type: 'null'
     PaiementContrat:
       type: object
       required: [moyen, payeLe]
@@ -2849,3 +3018,72 @@ components:
         pieces:
           type: array
           items: { $ref: '#/components/schemas/TypePiece' }
+
+    # ---------- Contrats et paiements, back office (BO-T7, BO-T8) ----------
+    Annulation:
+      type: object
+      required: [le, motif]
+      properties:
+        le: { type: string, format: date-time }
+        motif: { type: string }
+    PieceDeposee:
+      type: object
+      required: [type, typeContenu, taille, deposeLe]
+      properties:
+        type: { $ref: '#/components/schemas/TypePiece' }
+        typeContenu: { type: string, enum: [image/jpeg, image/png, application/pdf] }
+        taille: { type: integer }
+        deposeLe: { type: string, format: date-time }
+    NotificationRecue:
+      type: object
+      required: [recueLe, prestataire, reference, traitee]
+      properties:
+        recueLe: { type: string, format: date-time }
+        prestataire: { type: string }
+        reference: { type: string }
+        traitee: { type: boolean }
+    RemboursementDeclare:
+      type: object
+      required: [le, reference, montant]
+      properties:
+        le: { type: string, format: date }
+        reference: { type: string }
+        montant: { type: integer }
+        declarePar: { type: [string, 'null'] }
+        declareLe: { type: [string, 'null'], format: date-time }
+    PaiementSuivi:
+      type: object
+      required: [id, moyen, statut, montant, simulateur, creeLe, notifications]
+      properties:
+        id: { type: string, format: uuid }
+        moyen: { $ref: '#/components/schemas/MoyenPaiement' }
+        statut: { $ref: '#/components/schemas/StatutPaiement' }
+        montant: { type: integer }
+        telephone: { type: [string, 'null'] }
+        simulateur: { type: boolean }
+        reference: { type: [string, 'null'] }
+        creeLe: { type: string, format: date-time }
+        confirmeLe: { type: [string, 'null'], format: date-time }
+        remboursement:
+          oneOf:
+            - $ref: '#/components/schemas/RemboursementDeclare'
+            - type: 'null'
+        notifications:
+          type: array
+          items: { $ref: '#/components/schemas/NotificationRecue' }
+    RemboursementSaisie:
+      type: object
+      required: [reference, rembourseLe, montant]
+      properties:
+        reference: { type: string, maxLength: 100, description: "Référence de l'opération de remboursement chez le prestataire." }
+        rembourseLe: { type: string, format: date }
+        montant: { type: integer, minimum: 0 }
+    AnnulationSaisie:
+      type: object
+      required: [motif]
+      properties:
+        motif: { type: string, minLength: 3, maxLength: 500 }
+        remboursement:
+          oneOf:
+            - $ref: '#/components/schemas/RemboursementSaisie'
+            - type: 'null'
