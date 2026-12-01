@@ -86,7 +86,8 @@ export default function MesContrats() {
             </Pressable>
             <Periode debut={dateCourte(c.dateDebut)} fin={dateCourte(c.dateFin)} part={partEcoulee(c, jour)} couleur={fin ? V3.brun : V3.bleu} />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <Badge libelle={echeance(c, jour)} fond={fin ? V3.jaune : V3.lavande} couleur={fin ? V3.brun : V3.bleu} />
+              <Badge libelle={echeance(c, jour)} fond={c.statut === 'ANNULE' ? C.rougeFond : fin ? V3.jaune : V3.lavande}
+                couleur={c.statut === 'ANNULE' ? C.rouge : fin ? V3.brun : V3.bleu} />
               <View style={{ flexDirection: 'row', gap: 4 }}>{garanties.map((l) => <Pastille key={l.garantie.code} code={l.garantie.code} taille={26} />)}</View>
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>

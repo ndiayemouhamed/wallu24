@@ -10,7 +10,8 @@ import { C, F } from '../../ui/theme';
 
 /** Connexion du client : téléphone et code secret de 6 chiffres (A1). */
 export default function Connexion() {
-  const { connecter } = useSession();
+  const { connecter, etat } = useSession();
+  const fermee = etat.statut === 'anonyme' && etat.fermee;
   const p = useLocalSearchParams<{ suite?: string; telephone?: string }>();
   const [telephone, setTelephone] = useState(p.telephone ?? '');
   const [code, setCode] = useState('');
@@ -27,7 +28,7 @@ export default function Connexion() {
     setCode('');
     setErreur(panne.type === 'reseau' ? 'Pas de connexion internet. Réessayez.'
       : panne.type === 'serveur' ? 'Un problème de notre côté. Réessayez.'
-      : 'Numéro ou code secret incorrect. Après 3 erreurs, le compte est bloqué 15 minutes.');
+      : 'Numéro ou code secret incorrect. Après 3 erreurs, le compte est bloqué 15 minutes. Si votre compte a été suspendu, contactez le service client.');
   };
 
   const taper = (c: string) => {
@@ -43,6 +44,7 @@ export default function Connexion() {
       <EnteteSimple titre="Se connecter" surRetour={() => router.back()} />
       <ScrollView contentContainerStyle={s.contenu} keyboardShouldPersistTaps="handled">
         <Texte accessibilityRole="header" style={s.titre}>Bon retour</Texte>
+        {fermee && !erreur && <MessageErreur>Votre session a été fermée. Reconnectez-vous ; si votre compte est suspendu, contactez le service client.</MessageErreur>}
         <View style={{ gap: 6 }}>
           <Texte style={{ fontSize: 14, fontFamily: F.gras }}>Téléphone</Texte>
           <View style={s.champ}>

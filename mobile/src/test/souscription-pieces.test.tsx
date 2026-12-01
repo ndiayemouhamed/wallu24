@@ -44,3 +44,14 @@ it('envoie les 4 photos puis passe au paiement', async () => {
   await fireEvent.press(screen.getByTestId('continuer'));
   await waitFor(() => expect(r.getPathname()).toBe('/souscription/paiement/devis-1'));
 });
+
+it("ne demande que les pièces exigées pour le produit (BO-T6)", async () => {
+  const { fetchFn } = fauxServeur({ ...CONNECTE, 'GET /souscriptions/devis/devis-1': () => json(devis({
+    piecesRequises: ['CARTE_GRISE_RECTO', 'PIECE_IDENTITE_RECTO'], piecesDeposees: ['CARTE_GRISE_RECTO', 'PIECE_IDENTITE_RECTO'] })) });
+  await rendreApp(fetchFn, '/souscription/pieces/devis-1', undefined, 'r'.repeat(40));
+  expect(await screen.findByTestId('photo-CARTE_GRISE_RECTO')).toBeTruthy();
+  expect(screen.queryByTestId('photo-CARTE_GRISE_VERSO')).toBeNull();
+  expect(screen.queryByTestId('photo-PIECE_IDENTITE_VERSO')).toBeNull();
+  expect(screen.getByText('Carte grise (devant), Pièce d\'identité (devant)')).toBeTruthy();
+  expect(screen.getByTestId('continuer')).not.toBeDisabled();
+});

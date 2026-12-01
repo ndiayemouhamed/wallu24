@@ -28,6 +28,8 @@ export const URL_API = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080
 export class Session {
   private accessToken: string | null = null;
   private enCours: Promise<boolean> | null = null;
+  /** Appelé quand le serveur refuse la session (compte suspendu, session fermée) : l'écran repasse en anonyme. */
+  surFermeture: (() => void) | null = null;
 
   constructor(
     readonly baseUrl: string,
@@ -70,7 +72,9 @@ export class Session {
       return false; // pas de réseau : on garde le refresh token pour plus tard
     }
     if (!rep.ok) {
+      const ouverte = this.accessToken !== null;
       await this.enregistrer(null);
+      if (ouverte) this.surFermeture?.();
       return false;
     }
     await this.enregistrer((await rep.json()) as Jetons);

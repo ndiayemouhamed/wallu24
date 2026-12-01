@@ -45,3 +45,28 @@ it('range les contrats en cours et terminés, sans les paiements abandonnés, pu
   await fireEvent.press(screen.getByTestId('attestation-W24-AUTO-2026-000413'));
   await waitFor(() => expect(r.getPathname()).toBe('/contrats/contrat-1/attestation'));
 });
+
+it("montre un contrat annulé : motif, attestation retirée (BO-T8)", async () => {
+  const annule = { ...contrat(), statut: 'ANNULE', attestationDisponible: false, annulation: { le: '2026-12-01T11:00:00Z', motif: 'Doublon' } };
+  const { fetchFn } = fauxServeur({ ...CONNECTE, 'GET /contrats/contrat-1': () => json(annule) });
+  await rendreApp(fetchFn, '/contrats/contrat-1', undefined, 'r'.repeat(40));
+  expect(await screen.findByText(/Contrat annulé le 01\/12\/2026 : Doublon/)).toBeTruthy();
+  expect(screen.getByText("Le contrat est annulé : l'attestation n'est plus valable.")).toBeTruthy();
+  expect(screen.queryByTestId('document-attestation')).toBeNull();
+});
+
+it('ramène à la connexion quand le back office a fermé la session (BO-T9)', async () => {
+  let rotations = 0;
+  const { fetchFn } = fauxServeur({
+    ...CONNECTE,
+    'POST /auth/refresh': () => (++rotations === 1 ? CONNECTE['POST /auth/refresh']() : json({ code: 'REFRESH_TOKEN_INVALIDE', status: 401, title: 'x', type: 'x' }, 401)),
+    // Le refus arrive après l'ouverture de la session : il déclenche une nouvelle rotation, refusée.
+    'GET /contrats': (async () => {
+      await new Promise((f) => setTimeout(f, 30));
+      return json({ code: 'NON_AUTHENTIFIE', status: 401, title: 'x', type: 'x' }, 401);
+    }),
+  });
+  const r = await rendreApp(fetchFn, '/contrats', undefined, 'r'.repeat(40));
+  await waitFor(() => expect(r.getPathname()).toBe('/compte/connexion'));
+  expect(await screen.findByText(/Votre session a été fermée/)).toBeTruthy();
+});
