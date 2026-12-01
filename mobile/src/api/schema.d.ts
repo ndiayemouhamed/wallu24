@@ -1453,6 +1453,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Promotions en cours (accueil de l'application)
+         * @description Public. Promotions actives dont la période contient aujourd'hui (Africa/Dakar), par ordre d'affichage.
+         */
+        get: operations["listerPromotionsEnCours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promotions/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Image d'une promotion */
+        get: operations["lireImagePromotion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contenus/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Toutes les promotions (back office)
+         * @description Permission 42gp. En cours d'abord.
+         */
+        get: operations["listerPromotions"];
+        put?: never;
+        /** Créer une promotion */
+        post: operations["creerPromotion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contenus/promotions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Modifier une promotion */
+        put: operations["modifierPromotion"];
+        post?: never;
+        /** Supprimer une promotion */
+        delete: operations["supprimerPromotion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contenus/promotions/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Déposer l'image d'une promotion
+         * @description Corps : l'image brute, PNG ou JPEG, 1 Mo au plus.
+         */
+        put: operations["deposerImagePromotion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tableau-de-bord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tableau de bord du back office
+         * @description Permission 44ar (opérateur : ses ventes ; plateforme : toutes). Ventes = contrats payés dans la
+         *     période, hors annulés. Par défaut, les 30 derniers jours ; un an au plus.
+         */
+        get: operations["lireTableauDeBord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2470,6 +2593,91 @@ export interface components {
             utilisateur: components["schemas"]["UtilisateurBackOffice"];
             /** @description Rendu une seule fois. */
             motDePasseProvisoire: string;
+        };
+        PromotionPublique: {
+            /** Format: uuid */
+            id: string;
+            titre: string;
+            texte?: string | null;
+            /** @description Code de la compagnie mise en avant. */
+            compagnie?: string | null;
+            /** @enum {string|null} */
+            lien?: "SIMULATION" | "AUCUN" | null;
+            /** @description Chemin de l'image. */
+            image?: string | null;
+        };
+        PromotionSaisie: {
+            titre: string;
+            texte?: string | null;
+            compagnie?: string | null;
+            /** @enum {string|null} */
+            lien?: "SIMULATION" | "AUCUN" | null;
+            /** Format: date */
+            debut: string;
+            /** Format: date */
+            fin: string;
+            ordre: number;
+            actif: boolean;
+            /** @description Obligatoire pour une modification. */
+            version?: number | null;
+        };
+        Promotion: {
+            /** Format: uuid */
+            id: string;
+            titre: string;
+            texte?: string | null;
+            compagnie?: string | null;
+            lien?: string | null;
+            /** Format: date */
+            debut: string;
+            /** Format: date */
+            fin: string;
+            ordre: number;
+            actif: boolean;
+            /** @description Affichée aujourd'hui dans l'application. */
+            enCours: boolean;
+            image?: string | null;
+            version: number;
+            /** Format: date-time */
+            modifieLe: string;
+        };
+        TotalVentes: {
+            nombre: number;
+            montant: number;
+        };
+        TableauDeBord: {
+            /** Format: date */
+            du: string;
+            /** Format: date */
+            au: string;
+            ventes: components["schemas"]["TotalVentes"];
+            ventesDuJour: components["schemas"]["TotalVentes"];
+            contratsActifs: number;
+            paiementsDuJour: {
+                total: number;
+                confirmes: number;
+                enAttente: number;
+                echoues: number;
+                rembourses: number;
+                montantConfirme: number;
+                parMoyen: {
+                    moyen: components["schemas"]["MoyenPaiement"];
+                    nombre: number;
+                    montant: number;
+                }[];
+            };
+            parCompagnie: {
+                compagnie: string;
+                nom: string;
+                nombre: number;
+                montant: number;
+            }[];
+            parJour: {
+                /** Format: date */
+                jour: string;
+                nombre: number;
+                montant: number;
+            }[];
         };
     };
     responses: {
@@ -5184,6 +5392,220 @@ export interface operations {
             401: components["responses"]["NonAuthentifie"];
             403: components["responses"]["AccesRefuse"];
             404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerPromotionsEnCours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Promotions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionPublique"][];
+                };
+            };
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireImagePromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                    "image/jpeg": string;
+                };
+            };
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerPromotions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Promotions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Promotion"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    creerPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionSaisie"];
+            };
+        };
+        responses: {
+            /** @description Promotion créée */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Promotion"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionSaisie"];
+            };
+        };
+        responses: {
+            /** @description Promotion modifiée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Promotion"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    supprimerPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Promotion supprimée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    deposerImagePromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description Image enregistrée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            413: components["responses"]["FichierTropVolumineux"];
+            415: components["responses"]["TypeMediaNonSupporte"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireTableauDeBord: {
+        parameters: {
+            query?: {
+                /** @description Créés à partir de cette date (incluse, fuseau Africa/Dakar). */
+                du?: components["parameters"]["FiltreDu"];
+                /** @description Créés jusqu'à cette date (incluse). */
+                au?: components["parameters"]["FiltreAu"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Indicateurs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableauDeBord"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
             default: components["responses"]["ErreurInterne"];
         };
     };

@@ -37,4 +37,15 @@ public interface Souscriptions {
 
     /** Annule un contrat actif ou en attente de paiement (BO-T8) ; 409 CONTRAT_NON_ANNULABLE sinon. */
     void annuler(UUID contratId, String motif, UUID auteur);
+
+    /** Ventes d'une période (tableau de bord, BO-T12) : contrats payés, hors annulés, dans la portée du compte. */
+    record Ventes(long nombre, long montant, long contratsActifs, java.util.List<VentesCompagnie> parCompagnie,
+                  java.util.List<VentesJour> parJour) {}
+
+    record VentesCompagnie(String compagnie, String nom, long nombre, long montant) {}
+
+    record VentesJour(java.time.LocalDate jour, long nombre, long montant) {}
+
+    /** @param operateurId portée ; {@code null} pour toute la plateforme */
+    Ventes ventes(java.time.LocalDate du, java.time.LocalDate au, UUID operateurId);
 }

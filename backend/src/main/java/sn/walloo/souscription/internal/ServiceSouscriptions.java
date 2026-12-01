@@ -117,6 +117,35 @@ class ServiceSouscriptions implements Souscriptions {
                 .surCible("contrat", contratId.toString()).avecDetails(Map.of("numero", suivi.numero(), "motif", motif)));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Ventes ventes(java.time.LocalDate du, java.time.LocalDate au, UUID operateurId) {
+        var fuseau = horloge.fuseau();
+        var params = new java.util.HashMap<String, Object>();
+        params.put("du", du.atStartOfDay(fuseau).toOffsetDateTime());
+        params.put("au", au.plusDays(1).atStartOfDay(fuseau).toOffsetDateTime());
+        params.put("aujourdhui", horloge.aujourdhui());
+        params.put("fuseau", fuseau.getId());
+        var portee = operateurId == null ? "" : " AND d.operateur_id = :operateur";
+        if (operateurId != null) {
+            params.put("operateur", operateurId);
+        }
+        var de = " FROM souscription.contrat c JOIN souscription.devis d ON d.id = c.devis_id"
+                + " WHERE c.paye_le >= :du AND c.paye_le < :au AND c.statut <> 'ANNULE'" + portee;
+        var total = jdbc.sql("SELECT count(*), coalesce(sum(d.total_a_payer), 0)" + de).params(params)
+                .query((rs, n) -> new long[] {rs.getLong(1), rs.getLong(2)}).single();
+        var actifs = jdbc.sql("""
+                SELECT count(*) FROM souscription.contrat c JOIN souscription.devis d ON d.id = c.devis_id
+                WHERE c.statut = 'ACTIF' AND c.date_fin >= :aujourdhui""" + portee).params(params).query(Long.class).single();
+        var parCompagnie = jdbc.sql("SELECT d.compagnie_code, max(d.compagnie_nom), count(*), sum(d.total_a_payer)" + de
+                + " GROUP BY d.compagnie_code ORDER BY 4 DESC").params(params)
+                .query((rs, n) -> new VentesCompagnie(rs.getString(1), rs.getString(2), rs.getLong(3), rs.getLong(4))).list();
+        var parJour = jdbc.sql("SELECT (c.paye_le AT TIME ZONE :fuseau)::date AS jour, count(*), sum(d.total_a_payer)" + de
+                + " GROUP BY 1 ORDER BY 1").params(params)
+                .query((rs, n) -> new VentesJour(rs.getObject(1, java.time.LocalDate.class), rs.getLong(2), rs.getLong(3))).list();
+        return new Ventes(total[0], total[1], actifs, parCompagnie, parJour);
+    }
+
     private UUID creerContrat(DevisJdbc.Ligne d) {
         var id = UUID.randomUUID();
         var compteur = jdbc.sql("SELECT nextval('souscription.contrat_numero')").query(Long.class).single();
