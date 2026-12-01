@@ -156,6 +156,7 @@ class PaiementIT {
         assertThat(avant.get("statut").asString()).isEqualTo("EN_ATTENTE_PAIEMENT");
         assertThat(avant.get("attestationDisponible").asBoolean()).isFalse();
         assertThat(envoyer("GET", "/contrats/" + enAttente + "/attestation", client, null).statusCode()).isEqualTo(404);
+        assertThat(envoyer("GET", "/contrats/" + enAttente + "/note-operation", client, null).statusCode()).isEqualTo(404);
 
         envoyer("POST", "/simulateur/paiements/" + id + "/accepter", client, null);
         var contrat = lire(envoyer("GET", "/contrats/" + enAttente, client, null));
@@ -189,9 +190,14 @@ class PaiementIT {
         assertThat(pdf.statusCode()).isEqualTo(200);
         assertThat(pdf.headers().firstValue("Content-Type")).hasValue("application/pdf");
         assertThat(new String(pdf.body(), 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        var note = http.send(HttpRequest.newBuilder(uri("/contrats/" + enAttente + "/note-operation")).header("Authorization", "Bearer " + client)
+                .GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(note.statusCode()).isEqualTo(200);
+        assertThat(new String(note.body(), 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
 
         assertThat(envoyer("GET", "/contrats/" + enAttente, autreClient, null).statusCode()).isEqualTo(404);
         assertThat(envoyer("GET", "/contrats/" + enAttente + "/attestation", autreClient, null).statusCode()).isEqualTo(404);
+        assertThat(envoyer("GET", "/contrats/" + enAttente + "/note-operation", autreClient, null).statusCode()).isEqualTo(404);
         assertThat(envoyer("GET", "/contrats", null, null).statusCode()).isEqualTo(401);
         assertThat(envoyer("GET", "/contrats?taille=101", client, null).statusCode()).isEqualTo(400);
 

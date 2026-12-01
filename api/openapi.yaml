@@ -977,10 +977,32 @@ paths:
       tags: [Contrats]
       operationId: telechargerAttestation
       summary: Attestation d'assurance (PDF)
-      description: Disponible dès que le contrat est actif ; avant, `404`.
+      description: |
+        Disponible dès que le contrat est actif ; avant, `404`. Mise en page des attestations
+        délivrées au Sénégal ; le numéro d'attestation, la clé de sécurité et le QR code, délivrés
+        par l'assureur, restent vides tant qu'ils ne sont pas transmis.
       responses:
         '200':
           description: Attestation
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contrats/{id}/note-operation:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Contrats]
+      operationId: telechargerNoteOperation
+      summary: Note d'opération d'assurance (PDF)
+      description: |
+        Récapitulatif de la souscription (vente, contrat, client, véhicule, garanties, période,
+        total payé). Mêmes droits et même disponibilité que l'attestation ; avant, `404`.
+      responses:
+        '200':
+          description: Note d'opération
           content:
             application/pdf: { schema: { type: string, format: binary } }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
