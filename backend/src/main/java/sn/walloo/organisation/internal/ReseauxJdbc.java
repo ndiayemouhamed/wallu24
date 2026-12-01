@@ -29,4 +29,12 @@ class ReseauxJdbc implements Reseaux {
                 .query((rs, n) -> new ReseauVendeur(rs.getObject("id", UUID.class), rs.getObject("operateur_id", UUID.class),
                         rs.getString("code"), rs.getString("nom"))).optional();
     }
+
+    @Override
+    public Optional<String> nomOperateur(UUID id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        return jdbc.sql("SELECT nom FROM organisation.operateur WHERE id = :id").param("id", id).query(String.class).optional();
+    }
 }

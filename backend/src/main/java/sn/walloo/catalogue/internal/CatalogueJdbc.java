@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import sn.walloo.catalogue.api.Catalogue;
+import sn.walloo.common.api.StockageObjets;
 
 /** Chargement du catalogue en base et requêtes de lecture. */
 @Component
@@ -17,9 +18,11 @@ class CatalogueJdbc implements Catalogue {
     private static final long CLE_VERROU = 0x57414C4C4F4F0007L;
 
     private final JdbcClient jdbc;
+    private final StockageObjets stockage;
 
-    CatalogueJdbc(JdbcClient jdbc) {
+    CatalogueJdbc(JdbcClient jdbc, StockageObjets stockage) {
         this.jdbc = jdbc;
+        this.stockage = stockage;
     }
 
     // ---------- Chargement ----------
@@ -121,6 +124,17 @@ class CatalogueJdbc implements Catalogue {
                 WHERE branche_id = :b AND actif ORDER BY source_id
                 """).param("b", brancheId).query((rs, n) -> new GarantieVue(rs.getString("code"), rs.getString("libelle"),
                         rs.getString("description"), rs.getBoolean("obligatoire"))).list();
+    }
+
+    @Override
+    public Optional<FicheCompagnie> fiche(String code) {
+        return jdbc.sql("SELECT code, nom, adresse, telephone, email, logo_cle FROM catalogue.compagnie WHERE code = :c")
+                .param("c", code).query((rs, n) -> {
+                    var cle = rs.getString("logo_cle");
+                    var logo = cle == null ? null : stockage.lire(cle).map(StockageObjets.Objet::contenu).orElse(null);
+                    return new FicheCompagnie(rs.getString("code"), rs.getString("nom"), rs.getString("adresse"),
+                            rs.getString("telephone"), rs.getString("email"), logo);
+                }).optional();
     }
 
     @Override

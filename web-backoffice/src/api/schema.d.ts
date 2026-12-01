@@ -707,9 +707,34 @@ export interface paths {
         };
         /**
          * Attestation d'assurance (PDF)
-         * @description Disponible dès que le contrat est actif ; avant, `404`.
+         * @description Disponible dès que le contrat est actif ; avant, `404`. Mise en page des attestations
+         *     délivrées au Sénégal ; le numéro d'attestation, la clé de sécurité et le QR code, délivrés
+         *     par l'assureur, restent vides tant qu'ils ne sont pas transmis.
          */
         get: operations["telechargerAttestation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/{id}/note-operation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Note d'opération d'assurance (PDF)
+         * @description Récapitulatif de la souscription (vente, contrat, client, véhicule, garanties, période,
+         *     total payé). Mêmes droits et même disponibilité que l'attestation ; avant, `404`.
+         */
+        get: operations["telechargerNoteOperation"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3300,6 +3325,31 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Attestation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    telechargerNoteOperation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Note d'opération */
             200: {
                 headers: {
                     [name: string]: unknown;

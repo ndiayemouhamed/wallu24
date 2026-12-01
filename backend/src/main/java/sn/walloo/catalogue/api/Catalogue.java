@@ -11,6 +11,15 @@ public interface Catalogue {
     /** @param telephone numéro du service client, facultatif (« Appeler Allianz ») */
     record CompagnieVue(String code, String nom, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String telephone) {}
 
+    /**
+     * Coordonnées d'une compagnie pour les documents du contrat (attestation, note d'opération).
+     * @param logo PNG ou JPEG, {@code null} si la compagnie n'en a pas
+     */
+    record FicheCompagnie(String code, String nom, String adresse, String telephone, String email, byte[] logo) {}
+
+    /** Fiche de la compagnie (même inactive : un contrat déjà émis reste imprimable). */
+    Optional<FicheCompagnie> fiche(String code);
+
     /** Identifiant de la branche de ce type si elle est proposée (C3), ex. « AUTO ». */
     Optional<Integer> brancheProposee(String type);
 

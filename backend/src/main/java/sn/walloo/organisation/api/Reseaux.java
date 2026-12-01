@@ -10,4 +10,7 @@ public interface Reseaux {
 
     /** Réseau actif d'un opérateur actif, par son code (insensible à la casse) ; vide sinon. */
     Optional<ReseauVendeur> actifParCode(String code);
+
+    /** Nom de l'opérateur, même inactif (documents d'un contrat déjà émis) ; vide s'il n'existe pas. */
+    Optional<String> nomOperateur(UUID id);
 }
