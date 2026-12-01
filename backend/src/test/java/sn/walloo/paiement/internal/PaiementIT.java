@@ -273,6 +273,40 @@ class PaiementIT {
         assertThat(envoyer("GET", "/contrats/" + contratId + "/attestation", client, null).statusCode()).isEqualTo(404);
     }
 
+    /** BO-T12 : chiffres égaux à la somme des contrats et paiements de la période. */
+    @Test
+    void tableauDeBordEgalALaSommeDesContratsEtPaiements() throws Exception {
+        var devis = devisAvecPieces();
+        var p = lire(payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "ORANGE_MONEY"));
+        envoyer("POST", "/simulateur/paiements/" + p.get("id").asString() + "/accepter", client, null);
+        var plateforme = lire(envoyer("POST", "/auth/login", null,
+                Map.of("type", "LOGIN_MOT_DE_PASSE", "login", "admin.initial", "motDePasse", "Mot-de-passe-initial-1"))).get("accessToken").asString();
+        var aujourdhui = LocalDate.now(ZoneId.of("Africa/Dakar"));
+        var tableau = lire(envoyer("GET", "/tableau-de-bord?du=" + aujourdhui.minusDays(6) + "&au=" + aujourdhui, plateforme, null));
+
+        var debut = aujourdhui.minusDays(6).atStartOfDay(ZoneId.of("Africa/Dakar")).toOffsetDateTime();
+        var fin = aujourdhui.plusDays(1).atStartOfDay(ZoneId.of("Africa/Dakar")).toOffsetDateTime();
+        var attendu = jdbc.sql("""
+                SELECT count(*), coalesce(sum(d.total_a_payer), 0) FROM souscription.contrat c JOIN souscription.devis d ON d.id = c.devis_id
+                WHERE c.paye_le >= :du AND c.paye_le < :au AND c.statut <> 'ANNULE'
+                """).param("du", debut).param("au", fin).query((rs, n) -> new long[] {rs.getLong(1), rs.getLong(2)}).single();
+        assertThat(tableau.get("ventes").get("nombre").asLong()).isEqualTo(attendu[0]).isPositive();
+        assertThat(tableau.get("ventes").get("montant").asLong()).isEqualTo(attendu[1]);
+        long somme = 0;
+        for (var c : tableau.get("parCompagnie")) {
+            somme += c.get("montant").asLong();
+        }
+        assertThat(somme).isEqualTo(attendu[1]);
+        var confirmesDuJour = jdbc.sql("""
+                SELECT count(*) FROM paiement.paiement WHERE statut = 'CONFIRME' AND cree_le >= :du AND cree_le < :au
+                """).param("du", aujourdhui.atStartOfDay(ZoneId.of("Africa/Dakar")).toOffsetDateTime()).param("au", fin)
+                .query(Long.class).single();
+        assertThat(tableau.get("paiementsDuJour").get("confirmes").asLong()).isEqualTo(confirmesDuJour).isPositive();
+        assertThat(tableau.get("contratsActifs").asLong()).isPositive();
+        assertThat(envoyer("GET", "/tableau-de-bord", client, null).statusCode()).isEqualTo(403);
+        assertThat(envoyer("GET", "/tableau-de-bord?du=" + aujourdhui + "&au=" + aujourdhui.minusDays(1), plateforme, null).statusCode()).isEqualTo(400);
+    }
+
     // ---------- Outils ----------
 
     private String devis() throws Exception {

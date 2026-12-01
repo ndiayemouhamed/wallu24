@@ -30,6 +30,8 @@ tags:
   - name: Catalogue
   - name: Comptes
     description: Clients et utilisateurs du back office (BO-T9, BO-T10).
+  - name: Contenus
+    description: Promotions de l'accueil (BO-T11).
   - name: Tarifs
     description: Tarifs versionnés des compagnies (back office, BO-T3 à BO-T5).
   - name: Simulation
@@ -2053,6 +2055,160 @@ paths:
         '404': { $ref: '#/components/responses/Introuvable' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  # ======================= Contenus : promotions de l'accueil (BO-T11) =======================
+  /promotions:
+    get:
+      tags: [Contenus]
+      operationId: listerPromotionsEnCours
+      summary: Promotions en cours (accueil de l'application)
+      description: Public. Promotions actives dont la période contient aujourd'hui (Africa/Dakar), par ordre d'affichage.
+      security: []
+      responses:
+        '200':
+          description: Promotions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PromotionPublique' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /promotions/{id}/image:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Contenus]
+      operationId: lireImagePromotion
+      summary: Image d'une promotion
+      security: []
+      responses:
+        '200':
+          description: Image
+          content:
+            image/png: { schema: { type: string, contentMediaType: image/png } }
+            image/jpeg: { schema: { type: string, contentMediaType: image/jpeg } }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contenus/promotions:
+    get:
+      tags: [Contenus]
+      operationId: listerPromotions
+      summary: Toutes les promotions (back office)
+      description: Permission 42gp. En cours d'abord.
+      responses:
+        '200':
+          description: Promotions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Promotion' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Contenus]
+      operationId: creerPromotion
+      summary: Créer une promotion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PromotionSaisie' }
+      responses:
+        '201':
+          description: Promotion créée
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Promotion' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contenus/promotions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Contenus]
+      operationId: modifierPromotion
+      summary: Modifier une promotion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PromotionSaisie' }
+      responses:
+        '200':
+          description: Promotion modifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Promotion' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    delete:
+      tags: [Contenus]
+      operationId: supprimerPromotion
+      summary: Supprimer une promotion
+      responses:
+        '204': { description: Promotion supprimée }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contenus/promotions/{id}/image:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Contenus]
+      operationId: deposerImagePromotion
+      summary: Déposer l'image d'une promotion
+      description: "Corps : l'image brute, PNG ou JPEG, 1 Mo au plus."
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, contentMediaType: image/png } }
+          image/jpeg: { schema: { type: string, contentMediaType: image/jpeg } }
+      responses:
+        '204': { description: Image enregistrée }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '413': { $ref: '#/components/responses/FichierTropVolumineux' }
+        '415': { $ref: '#/components/responses/TypeMediaNonSupporte' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  # ======================= Tableau de bord (BO-T12) =======================
+  /tableau-de-bord:
+    get:
+      tags: [Contrats]
+      operationId: lireTableauDeBord
+      summary: Tableau de bord du back office
+      description: |
+        Permission 44ar (opérateur : ses ventes ; plateforme : toutes). Ventes = contrats payés dans la
+        période, hors annulés. Par défaut, les 30 derniers jours ; un an au plus.
+      parameters:
+        - $ref: '#/components/parameters/FiltreDu'
+        - $ref: '#/components/parameters/FiltreAu'
+      responses:
+        '200':
+          description: Indicateurs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TableauDeBord' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
 components:
   securitySchemes:
     jeton:
@@ -3403,3 +3559,98 @@ components:
       properties:
         utilisateur: { $ref: '#/components/schemas/UtilisateurBackOffice' }
         motDePasseProvisoire: { type: string, description: Rendu une seule fois. }
+
+    # ---------- Promotions (BO-T11) et tableau de bord (BO-T12) ----------
+    PromotionPublique:
+      type: object
+      required: [id, titre]
+      properties:
+        id: { type: string, format: uuid }
+        titre: { type: string }
+        texte: { type: [string, 'null'] }
+        compagnie: { type: [string, 'null'], description: Code de la compagnie mise en avant. }
+        lien: { type: [string, 'null'], enum: [SIMULATION, AUCUN, null] }
+        image: { type: [string, 'null'], description: Chemin de l'image. }
+    PromotionSaisie:
+      type: object
+      required: [titre, debut, fin, ordre, actif]
+      properties:
+        titre: { type: string, minLength: 2, maxLength: 80 }
+        texte: { type: [string, 'null'], maxLength: 200 }
+        compagnie: { type: [string, 'null'], pattern: '^[A-Z][A-Z0-9]{1,19}$' }
+        lien: { type: [string, 'null'], enum: [SIMULATION, AUCUN, null] }
+        debut: { type: string, format: date }
+        fin: { type: string, format: date }
+        ordre: { type: integer, minimum: 1 }
+        actif: { type: boolean }
+        version: { type: [integer, 'null'], minimum: 0, description: Obligatoire pour une modification. }
+    Promotion:
+      type: object
+      required: [id, titre, debut, fin, ordre, actif, enCours, version, modifieLe]
+      properties:
+        id: { type: string, format: uuid }
+        titre: { type: string }
+        texte: { type: [string, 'null'] }
+        compagnie: { type: [string, 'null'] }
+        lien: { type: [string, 'null'] }
+        debut: { type: string, format: date }
+        fin: { type: string, format: date }
+        ordre: { type: integer }
+        actif: { type: boolean }
+        enCours: { type: boolean, description: "Affichée aujourd'hui dans l'application." }
+        image: { type: [string, 'null'] }
+        version: { type: integer }
+        modifieLe: { type: string, format: date-time }
+    TotalVentes:
+      type: object
+      required: [nombre, montant]
+      properties:
+        nombre: { type: integer }
+        montant: { type: integer }
+    TableauDeBord:
+      type: object
+      required: [du, au, ventes, ventesDuJour, contratsActifs, paiementsDuJour, parCompagnie, parJour]
+      properties:
+        du: { type: string, format: date }
+        au: { type: string, format: date }
+        ventes: { $ref: '#/components/schemas/TotalVentes' }
+        ventesDuJour: { $ref: '#/components/schemas/TotalVentes' }
+        contratsActifs: { type: integer }
+        paiementsDuJour:
+          type: object
+          required: [total, confirmes, enAttente, echoues, rembourses, montantConfirme, parMoyen]
+          properties:
+            total: { type: integer }
+            confirmes: { type: integer }
+            enAttente: { type: integer }
+            echoues: { type: integer }
+            rembourses: { type: integer }
+            montantConfirme: { type: integer }
+            parMoyen:
+              type: array
+              items:
+                type: object
+                required: [moyen, nombre, montant]
+                properties:
+                  moyen: { $ref: '#/components/schemas/MoyenPaiement' }
+                  nombre: { type: integer }
+                  montant: { type: integer }
+        parCompagnie:
+          type: array
+          items:
+            type: object
+            required: [compagnie, nom, nombre, montant]
+            properties:
+              compagnie: { type: string }
+              nom: { type: string }
+              nombre: { type: integer }
+              montant: { type: integer }
+        parJour:
+          type: array
+          items:
+            type: object
+            required: [jour, nombre, montant]
+            properties:
+              jour: { type: string, format: date }
+              nombre: { type: integer }
+              montant: { type: integer }
