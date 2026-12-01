@@ -80,7 +80,7 @@ class PromotionsIT {
         assertThat(envoyer("PUT", chemin, plateforme, saisie("Rentrée -10 %", aujourdhui.minusDays(2), aujourdhui.plusDays(5), false, v)).statusCode()).isEqualTo(200);
         assertThat(ids(lire(envoyer("GET", "/promotions", null, null)))).doesNotContain(enCours.get("id").asString());
 
-        assertThat(envoyer("POST", "/contenus/promotions", vendeur, saisie("X", aujourdhui, aujourdhui, true, null)).statusCode()).isEqualTo(403);
+        assertThat(envoyer("POST", "/contenus/promotions", vendeur, saisie("Promo vendeur", aujourdhui, aujourdhui, true, null)).statusCode()).isEqualTo(403);
         assertThat(envoyer("POST", "/contenus/promotions", plateforme, saisie("Inversée", aujourdhui, aujourdhui.minusDays(1), true, null)).statusCode()).isEqualTo(400);
         for (var p : List.of(enCours, expiree, future)) {
             assertThat(envoyer("DELETE", "/contenus/promotions/" + p.get("id").asString(), plateforme, null).statusCode()).isEqualTo(204);
