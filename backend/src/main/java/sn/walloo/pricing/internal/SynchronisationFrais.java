@@ -66,7 +66,11 @@ class SynchronisationFrais implements ApplicationRunner {
         jdbc.sql("SELECT 1 FROM pg_advisory_xact_lock(:c)").param("c", CLE_VERROU).query(Integer.class).single();
         var actuelle = jdbc.sql("SELECT empreinte FROM pricing.referentiel WHERE nom = :n")
                 .param("n", NOM_REFERENTIEL).query(String.class).optional();
-        if (actuelle.filter(empreinte::equals).isPresent()) {
+        if (actuelle.isPresent()) {
+            // BO-T5 : après le premier chargement, les frais se gèrent par versions dans le back office.
+            if (!actuelle.get().equals(empreinte)) {
+                LOG.warn("frais_compagnies.json diffère du premier chargement : ignoré, les versions du back office font foi.");
+            }
             return;
         }
         jdbc.sql("DELETE FROM pricing.frais_compagnie").update();

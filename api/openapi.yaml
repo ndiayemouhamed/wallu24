@@ -28,6 +28,8 @@ tags:
   - name: Authentification
   - name: Organisation
   - name: Catalogue
+  - name: Tarifs
+    description: Tarifs versionnés des compagnies (back office, BO-T3 à BO-T5).
   - name: Simulation
   - name: Inscription
     description: Compte client par téléphone et code secret (lot 2).
@@ -1433,6 +1435,178 @@ paths:
         '422': { $ref: '#/components/responses/RegleMetier' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  # ======================= Back office : tarifs versionnés (BO-T3 à BO-T5) =======================
+  /tarifs/compagnies:
+    get:
+      tags: [Tarifs]
+      operationId: listerTarifsCompagnies
+      summary: Compagnies tarifées, version publiée et brouillon en cours
+      responses:
+        '200':
+          description: Compagnies
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CompagnieTarifs' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /tarifs/compagnies/{code}/versions:
+    parameters:
+      - $ref: '#/components/parameters/CodeCompagnie'
+    get:
+      tags: [Tarifs]
+      operationId: listerVersionsTarif
+      summary: Historique des versions de tarif d'une compagnie
+      description: Plus récentes d'abord, avec l'auteur, la date de publication et le résumé des changements.
+      responses:
+        '200':
+          description: Versions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/VersionTarifResume' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Tarifs]
+      operationId: creerVersionTarif
+      summary: Ouvrir un brouillon
+      description: |
+        Permission 38ms. Copie de la version publiée, ou de la version `depuis` (retour à une version
+        antérieure : elle devient une nouvelle version). Un seul brouillon par compagnie (`409`).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NouvelleVersionTarif' }
+      responses:
+        '201':
+          description: Brouillon créé
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionTarif' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /tarifs/versions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Tarifs]
+      operationId: lireVersionTarif
+      summary: Une version de tarif et son contenu
+      responses:
+        '200':
+          description: Version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionTarif' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Tarifs]
+      operationId: modifierVersionTarif
+      summary: Enregistrer le contenu d'un brouillon
+      description: |
+        Permission 38ms. Remplace tout le contenu (barème RC saisi ou importé du modèle Excel, règles,
+        taxes et frais). Une ligne mal formée est refusée (`400`, chemin `rc[i]`, `regles[i]` ou
+        `frais[i]` dans `erreurs`). Le contrôle précédent devient caduc.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionTarifModification' }
+      responses:
+        '200':
+          description: Brouillon enregistré
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionTarif' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    delete:
+      tags: [Tarifs]
+      operationId: abandonnerVersionTarif
+      summary: Abandonner un brouillon
+      responses:
+        '204': { description: "Brouillon supprimé" }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /tarifs/versions/{id}/controle:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Tarifs]
+      operationId: controlerVersionTarif
+      summary: Simulation de contrôle
+      description: |
+        Contrôles bloquants (plages de puissance continues de 1 à 50 CV sans chevauchement, toutes les
+        énergies, catégories de la version publiée conservées) et primes d'un jeu de véhicules tests
+        comparées à la version publiée. Au-delà de 10 % d'écart, la publication demande une confirmation (BO-D2).
+      responses:
+        '200':
+          description: Résultat du contrôle
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ControleTarif' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /tarifs/versions/{id}/publication:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Tarifs]
+      operationId: publierVersionTarif
+      summary: Publier un brouillon
+      description: |
+        Permission 38ms ; la personne qui a saisi publie (BO-D3). Exige un contrôle sur le contenu actuel,
+        sans anomalie, et `confirmerEcart` si l'écart dépasse 10 % (`422 CONTROLE_TARIF_REQUIS` sinon).
+        La version publiée précédente est archivée ; les nouveaux devis prennent les nouveaux tarifs,
+        les devis déjà émis gardent leur prix.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PublicationTarif' }
+      responses:
+        '200':
+          description: Version publiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionTarif' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
 components:
   securitySchemes:
     jeton:
@@ -1616,6 +1790,7 @@ components:
         - PAIEMENT_DEJA_CONFIRME
         - SIGNATURE_INVALIDE
         - PRODUIT_INCOMPLET
+        - CONTROLE_TARIF_REQUIS
         - TROP_DE_REQUETES
         - ERREUR_INTERNE
 
@@ -2417,4 +2592,143 @@ components:
           type: array
           items: { type: string }
           description: Codes des garanties accordées, parmi celles de la branche.
+        version: { type: integer, minimum: 0 }
+
+    # ---------- Tarifs versionnés (BO-T3 à BO-T5) ----------
+    CompagnieTarifs:
+      type: object
+      required: [compagnie]
+      properties:
+        compagnie: { type: string }
+        numeroPublie: { type: [integer, 'null'] }
+        publieLe: { type: [string, 'null'], format: date-time }
+        brouillonId: { type: [string, 'null'], format: uuid }
+    NouvelleVersionTarif:
+      type: object
+      properties:
+        depuis: { type: [string, 'null'], format: uuid, description: "Version à reprendre ; par défaut la version publiée." }
+        commentaire: { type: [string, 'null'], maxLength: 500 }
+    PlageRc:
+      type: object
+      required: [categorie, energie, remorque, de, a, montant]
+      properties:
+        categorie: { type: string, pattern: '^CAT[1-5]$' }
+        energie: { $ref: '#/components/schemas/Energie' }
+        remorque: { type: boolean }
+        de: { type: integer, minimum: 1, maximum: 50, description: "Puissance fiscale de début (CV), incluse." }
+        a: { type: integer, minimum: 1, maximum: 50, description: "Puissance de fin (CV), incluse ; au-delà de 50 CV, la prime de 50 CV s'applique." }
+        montant: { type: integer, minimum: 1, description: "Prime annuelle en FCFA." }
+    RegleGarantie:
+      type: object
+      description: |
+        Règle de calcul d'une garantie hors RC, au format de docs/tarification/regles_garanties.json.
+        Méthodes : POURCENT_VALEUR_DECLAREE et POURCENT_VALEUR_NEUVE (taux, minimum et maximum facultatifs),
+        PLAGES_PUISSANCE (plages), POURCENT_CAPITAL_PLAFONNE (taux, plafond, partValeurDeclaree), MONTANT_FIXE (montant).
+        Taux en fraction écrite en texte (« 0.0021 » = 0,21 %).
+      required: [categorie, garantie, methode]
+      properties:
+        categorie: { type: string, pattern: '^CAT[1-5]$' }
+        garantie: { type: string }
+        methode: { type: string, enum: [POURCENT_VALEUR_DECLAREE, POURCENT_VALEUR_NEUVE, PLAGES_PUISSANCE, POURCENT_CAPITAL_PLAFONNE, MONTANT_FIXE] }
+        taux: { type: string }
+        minimum: { type: [integer, 'null'], minimum: 0 }
+        maximum: { type: [integer, 'null'], minimum: 0 }
+        plafond: { type: integer, minimum: 0 }
+        partValeurDeclaree: { type: string }
+        montant: { type: integer, minimum: 0 }
+        plages:
+          type: array
+          items:
+            type: object
+            required: [de, montant]
+            properties:
+              de: { type: integer, minimum: 1 }
+              a: { type: [integer, 'null'] }
+              montant: { type: integer, minimum: 0 }
+    FraisTarif:
+      type: object
+      required: [ordre, code, libelle, type]
+      properties:
+        ordre: { type: integer, minimum: 1 }
+        code: { type: string, pattern: '^[A-Z][A-Z0-9_]{0,29}$', examples: [FGA] }
+        libelle: { type: string, maxLength: 100 }
+        type: { type: string, enum: [MONTANT, TAUX] }
+        tauxPourcent: { type: [string, 'null'], description: "Pourcentage en texte (« 2.5 ») pour un TAUX." }
+        base: { type: [string, 'null'], enum: [RC, GARANTIES, CUMUL, null] }
+        montant: { type: [integer, 'null'], minimum: 0 }
+    DifferencesTarif:
+      type: object
+      required: [rc, regles, frais, details]
+      properties:
+        rc: { type: integer, description: "Plages RC ajoutées, modifiées ou retirées." }
+        regles: { type: integer }
+        frais: { type: integer }
+        details: { type: array, items: { type: string }, maxItems: 30 }
+    ComparaisonPrime:
+      type: object
+      required: [categorie, vehicule]
+      properties:
+        categorie: { type: string }
+        vehicule: { type: string }
+        primeActuelle: { type: [integer, 'null'] }
+        primeNouvelle: { type: [integer, 'null'] }
+        ecart: { type: [integer, 'null'] }
+        ecartPourcent: { type: [number, 'null'] }
+    ControleTarif:
+      type: object
+      required: [effectueLe, bloquants, comparaisons, confirmationRequise]
+      properties:
+        effectueLe: { type: string, format: date-time }
+        bloquants: { type: array, items: { type: string } }
+        comparaisons:
+          type: array
+          items: { $ref: '#/components/schemas/ComparaisonPrime' }
+        ecartMaxPourcent: { type: [number, 'null'] }
+        confirmationRequise: { type: boolean }
+    VersionTarifResume:
+      type: object
+      required: [id, compagnie, numero, statut, creeLe]
+      properties:
+        id: { type: string, format: uuid }
+        compagnie: { type: string }
+        numero: { type: integer }
+        statut: { type: string, enum: [BROUILLON, PUBLIEE, ARCHIVEE] }
+        commentaire: { type: [string, 'null'] }
+        creePar: { type: [string, 'null'] }
+        creeLe: { type: string, format: date-time }
+        publiePar: { type: [string, 'null'] }
+        publieLe: { type: [string, 'null'], format: date-time }
+        differences:
+          oneOf:
+            - $ref: '#/components/schemas/DifferencesTarif'
+            - type: 'null'
+    VersionTarif:
+      allOf:
+        - $ref: '#/components/schemas/VersionTarifResume'
+        - type: object
+          required: [rc, regles, frais, version]
+          properties:
+            rc: { type: array, items: { $ref: '#/components/schemas/PlageRc' } }
+            regles: { type: array, items: { $ref: '#/components/schemas/RegleGarantie' } }
+            frais: { type: array, items: { $ref: '#/components/schemas/FraisTarif' } }
+            controle:
+              description: Dernier contrôle d'un brouillon, s'il porte sur son contenu actuel.
+              oneOf:
+                - $ref: '#/components/schemas/ControleTarif'
+                - type: 'null'
+            version: { type: integer, minimum: 0 }
+    VersionTarifModification:
+      type: object
+      required: [rc, regles, frais, version]
+      properties:
+        commentaire: { type: [string, 'null'], maxLength: 500 }
+        rc: { type: array, maxItems: 2000, items: { $ref: '#/components/schemas/PlageRc' } }
+        regles: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/RegleGarantie' } }
+        frais: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/FraisTarif' } }
+        version: { type: integer, minimum: 0 }
+    PublicationTarif:
+      type: object
+      required: [version]
+      properties:
+        confirmerEcart: { type: boolean, default: false }
         version: { type: integer, minimum: 0 }
