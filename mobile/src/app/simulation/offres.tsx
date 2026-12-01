@@ -11,9 +11,11 @@ import { Pastille } from '../../ui/Garantie';
 import { Icone } from '../../ui/Icone';
 import { BarreEtapes, MessageErreur, Texte } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
+import { useJournal } from '../../suivi/ContexteJournal';
 
 function CarteOffre({ o, connecte }: { o: OffreClassee; connecte: boolean }) {
   const { offre, moinsChere, manquantes } = o;
+  const noter = useJournal();
   const incomplete = manquantes.length > 0;
   const sans = manquantes.map((g) => g.libelle.toLowerCase()).join(', ');
   return (
@@ -47,7 +49,7 @@ function CarteOffre({ o, connecte }: { o: OffreClassee; connecte: boolean }) {
         </Texte>
       )}
       <Pressable accessibilityRole="button" accessibilityLabel={`Choisir ${offre.compagnie.nom}, ${formaterMontant(offre.totalPrime)} francs`}
-        onPress={() => (connecte
+        onPress={() => (noter('offre_choisie', { compagnie: offre.compagnie.code, moinsChere, connecte }), connecte
           ? router.push({ pathname: '/souscription/nouveau', params: { compagnie: offre.compagnie.code } })
           : router.push({ pathname: '/compte/inscription', params: { suite: '/simulation/offres' } }))}
         style={[s.choisir, moinsChere ? { backgroundColor: C.orange, borderWidth: 0 } : null]}>

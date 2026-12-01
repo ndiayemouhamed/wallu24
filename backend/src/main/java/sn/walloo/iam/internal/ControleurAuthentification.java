@@ -28,7 +28,7 @@ class ControleurAuthentification {
 
     @PostMapping("/auth/login")
     Jetons login(@Valid @RequestBody LoginRequete requete, HttpServletRequest http) {
-        return service.connecter(requete, http.getRemoteAddr());
+        return service.connecter(requete, http.getRemoteAddr(), http.getHeader("User-Agent"));
     }
 
     @PostMapping("/auth/refresh")

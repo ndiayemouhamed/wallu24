@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurApi } from '../api/ContexteApi';
 import { FournisseurSession } from '../session/ContexteSession';
 import { FournisseurSimulation } from '../simulation/ContexteSimulation';
+import { FournisseurJournal } from '../suivi/ContexteJournal';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -19,6 +20,7 @@ export default function Racine() {
   return (
     <SafeAreaProvider>
       <FournisseurApi>
+        <FournisseurJournal>
         <FournisseurSession>
         <FournisseurSimulation>
           <StatusBar style="light" />
@@ -31,6 +33,7 @@ export default function Racine() {
           </View>
         </FournisseurSimulation>
         </FournisseurSession>
+        </FournisseurJournal>
       </FournisseurApi>
     </SafeAreaProvider>
   );

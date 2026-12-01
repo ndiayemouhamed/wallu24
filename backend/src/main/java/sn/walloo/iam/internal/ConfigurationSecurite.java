@@ -56,6 +56,8 @@ class ConfigurationSecurite {
                         // Prestataires de paiement : authentifiés par la signature HMAC du corps (L2-T4).
                         .requestMatchers(HttpMethod.POST, "/paiements/notifications/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/moyens-paiement").permitAll()
+                        // Journal des parcours : envoyé aussi par un visiteur non connecté.
+                        .requestMatchers(HttpMethod.POST, "/evenements").permitAll()
                         // Promotions de l'accueil (BO-T11), visibles avant connexion.
                         .requestMatchers(HttpMethod.GET, "/promotions", "/promotions/*/image").permitAll()
                         .requestMatchers("/error").permitAll()

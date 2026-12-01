@@ -79,9 +79,10 @@ class ServiceAuthentification {
     }
 
     @Transactional(noRollbackFor = ErreurMetier.class)
-    Jetons connecter(LoginRequete requete, String ip) {
+    Jetons connecter(LoginRequete requete, String ip, String navigateur) {
         var maintenant = horloge.maintenant();
         var canal = requete instanceof LoginTelephone ? "TELEPHONE_PIN" : "LOGIN_MOT_DE_PASSE";
+        var origine = origine(canal, requete.appareil(), navigateur);
         var trouve = switch (requete) {
             case LoginTelephone t -> comptes.parTelephonePourMiseAJour(t.telephone());
             case LoginBackOffice b -> comptes.parLoginPourMiseAJour(b.login());
@@ -93,14 +94,14 @@ class ServiceAuthentification {
 
         if (trouve.isEmpty()) {
             encodeur.matches(secret, leurre);
-            echec(null, canal, "COMPTE_INCONNU", ip);
+            echec(null, origine, "COMPTE_INCONNU", ip);
         }
         var compte = trouve.get();
         var hache = requete instanceof LoginTelephone ? compte.pinHash() : compte.passwordHash();
         var secretCorrect = encodeur.matches(secret, hache);
 
         if (compte.bloqueA(maintenant)) {
-            echec(compte, canal, "COMPTE_BLOQUE", ip);
+            echec(compte, origine, "COMPTE_BLOQUE", ip);
         }
         if (!secretCorrect) {
             var echecs = compte.echecsConsecutifs() + 1;
@@ -112,15 +113,15 @@ class ServiceAuthentification {
             } else {
                 comptes.enregistrerEchec(compte.id(), echecs, null, maintenant);
             }
-            echec(compte, canal, "SECRET_INCORRECT", ip);
+            echec(compte, origine, "SECRET_INCORRECT", ip);
         }
         if (compte.statut() != CompteJdbc.Statut.ACTIF) {
-            echec(compte, canal, "COMPTE_INACTIF", ip);
+            echec(compte, origine, "COMPTE_INACTIF", ip);
         }
 
         comptes.reinitialiserEchecs(compte.id(), maintenant);
         journal.enregistrer(EvenementAudit.succes(ACTION_CONNEXION).parActeur(compte.id(), compte.operateurId())
-                .depuis(ip, null).avecDetails(Map.of("canal", canal)));
+                .depuis(ip, null).avecDetails(origine));
         return emettre(compte, UUID.randomUUID(), requete.appareil());
     }
 
@@ -179,7 +180,7 @@ class ServiceAuthentification {
     Jetons ouvrirSession(UUID compteId, String appareil) {
         var compte = comptes.parId(compteId).orElseThrow(() -> new IllegalStateException("Compte introuvable : " + compteId));
         journal.enregistrer(EvenementAudit.succes(ACTION_CONNEXION).parActeur(compte.id(), null)
-                .avecDetails(Map.of("canal", "INSCRIPTION")));
+                .avecDetails(origine("INSCRIPTION", appareil, null)));
         return emettre(compte, UUID.randomUUID(), appareil);
     }
 
@@ -213,11 +214,26 @@ class ServiceAuthentification {
     }
 
     /** Journalise l'échec et lève l'erreur neutre ; ne revient jamais. */
-    private void echec(Compte compte, String canal, String raison, String ip) {
-        var evenement = EvenementAudit.echec(ACTION_CONNEXION).depuis(ip, null)
-                .avecDetails(Map.of("canal", canal, "raison", raison));
+    private void echec(Compte compte, Map<String, Object> origine, String raison, String ip) {
+        var details = new java.util.HashMap<String, Object>(origine);
+        details.put("raison", raison);
+        var evenement = EvenementAudit.echec(ACTION_CONNEXION).depuis(ip, null).avecDetails(details);
         journal.enregistrer(compte == null ? evenement : evenement.parActeur(compte.id(), compte.operateurId()));
         throw new ErreurMetier(CodeErreur.IDENTIFIANTS_INVALIDES, MESSAGE_IDENTIFIANTS);
+    }
+
+    /** Canal, appareil déclaré et navigateur (User-Agent) de la connexion, pour le journal des connexions. */
+    static Map<String, Object> origine(String canal, String appareil, String navigateur) {
+        var origine = new java.util.HashMap<String, Object>();
+        origine.put("canal", canal);
+        if (appareil != null && !appareil.isBlank()) {
+            origine.put("appareil", appareil.strip());
+        }
+        if (navigateur != null && !navigateur.isBlank()) {
+            var n = navigateur.strip();
+            origine.put("navigateur", n.length() > 200 ? n.substring(0, 200) : n);
+        }
+        return Map.copyOf(origine);
     }
 
     private static ErreurMetier sessionInvalide() {

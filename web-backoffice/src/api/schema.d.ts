@@ -1783,6 +1783,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/evenements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Journal des parcours de l'application
+         * @description Événements de l'application mobile, par lots de 50 au plus, connecté ou non (le compte est
+         *     rattaché si un jeton valide est présenté). Pas de donnée personnelle : identifiant d'appareil
+         *     aléatoire, identifiant de session, et au plus 10 propriétés simples (texte de 100 caractères,
+         *     nombre, booléen). Un horodatage de plus de 7 jours, ou dans le futur, prend l'heure de réception.
+         */
+        post: operations["envoyerEvenements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statistiques": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Utilisateurs, entonnoir de souscription et écrans vus
+         * @description Plateforme seulement (`ADMIN_PLATEFORME`). Période en jours de Dakar, inclus ; par défaut les
+         *     30 derniers jours ; un an au plus. Client actif : session ouverte ou renouvelée dans la période.
+         *     Entonnoir : sessions distinctes de l'application ayant atteint chaque étape.
+         */
+        get: operations["lireStatistiques"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statistiques/connexions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Journal des connexions
+         * @description Plateforme seulement. Connexions réussies et refusées, déconnexions, blocages après échecs et
+         *     réutilisations de jeton, plus récentes d'abord, avec l'heure, l'adresse IP, l'appareil et le
+         *     navigateur. `synthese` porte sur toute la période, sans tenir compte de `resultat` ni de `q`.
+         */
+        get: operations["listerConnexions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3031,6 +3098,131 @@ export interface components {
                 nombre: number;
                 montant: number;
             }[];
+        };
+        LotEvenements: {
+            /**
+             * Format: uuid
+             * @description Identifiant aléatoire de l'installation.
+             */
+            appareil: string;
+            /**
+             * Format: uuid
+             * @description Identifiant aléatoire de l'ouverture de l'application.
+             */
+            session: string;
+            /** @enum {string} */
+            plateforme: "ios" | "android" | "web";
+            versionApp?: string;
+            evenements: components["schemas"]["EvenementApp"][];
+        };
+        EvenementApp: {
+            /**
+             * @example ecran_vu
+             * @example simulation_lancee
+             * @example paiement_reussi
+             */
+            nom: string;
+            /** @example /simulation/offres */
+            ecran?: string;
+            /** Format: date-time */
+            survenuLe: string;
+            proprietes?: {
+                [key: string]: string | number | boolean | null;
+            };
+        };
+        Statistiques: {
+            /** Format: date */
+            du: string;
+            /** Format: date */
+            au: string;
+            utilisateurs: {
+                /** @description Clients inscrits à ce jour. */
+                inscrits: number;
+                /** @description Clients inscrits dans la période. */
+                nouveaux: number;
+                /** @description Clients connectés dans la période. */
+                actifs: number;
+                /** @description Appareils ayant utilisé l'application (connectés ou non). */
+                appareils: number;
+                /** @description Ouvertures de l'application. */
+                sessions: number;
+            };
+            parJour: {
+                /** Format: date */
+                jour: string;
+                nouveaux: number;
+                actifs: number;
+                appareils: number;
+            }[];
+            entonnoir: {
+                /** @enum {string} */
+                etape: "simulation_lancee" | "offre_choisie" | "devis_cree" | "pieces_deposees" | "paiement_lance" | "paiement_reussi";
+                sessions: number;
+            }[];
+            /** @description Écrans les plus vus (15 au plus). */
+            ecrans: {
+                ecran: string;
+                vues: number;
+                appareils: number;
+            }[];
+            /** @description Appareils distincts par plateforme (ios, android, web). */
+            parPlateforme: {
+                [key: string]: number;
+            };
+        };
+        PageConnexions: {
+            page: number;
+            taille: number;
+            totalElements: number;
+            totalPages: number;
+            contenu: components["schemas"]["Connexion"][];
+            synthese: {
+                reussies: number;
+                echouees: number;
+                /** @description Comptes bloqués après trop d'échecs. */
+                blocages: number;
+                /** @description Comptes distincts connectés. */
+                comptes: number;
+                /** @description 24 entrées, heure de Dakar (0 à 23). */
+                parHeure: {
+                    heure: number;
+                    reussies: number;
+                    echouees: number;
+                }[];
+            };
+        };
+        Connexion: {
+            /** Format: date-time */
+            le: string;
+            /** @enum {string} */
+            action: "IAM.CONNEXION" | "IAM.DECONNEXION" | "IAM.COMPTE_BLOQUE" | "IAM.REFRESH_TOKEN_REUTILISE";
+            /** @enum {string} */
+            resultat: "SUCCES" | "ECHEC";
+            /**
+             * @example TELEPHONE_PIN
+             * @example LOGIN_MOT_DE_PASSE
+             * @example INSCRIPTION
+             */
+            canal?: string | null;
+            /**
+             * @example SECRET_INCORRECT
+             * @example COMPTE_INCONNU
+             * @example COMPTE_BLOQUE
+             * @example COMPTE_INACTIF
+             */
+            raison?: string | null;
+            adresseIp?: string | null;
+            /** @description Appareil déclaré par l'application. */
+            appareil?: string | null;
+            /** @description En-tête User-Agent. */
+            navigateur?: string | null;
+            compte?: {
+                /** Format: uuid */
+                id: string;
+                login?: string | null;
+                telephone?: string | null;
+                client: boolean;
+            } | null;
         };
     };
     responses: {
@@ -6219,6 +6411,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TableauDeBord"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    envoyerEvenements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LotEvenements"];
+            };
+        };
+        responses: {
+            /** @description Événements enregistrés */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireStatistiques: {
+        parameters: {
+            query?: {
+                /** @description Créés à partir de cette date (incluse, fuseau Africa/Dakar). */
+                du?: components["parameters"]["FiltreDu"];
+                /** @description Créés jusqu'à cette date (incluse). */
+                au?: components["parameters"]["FiltreAu"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Statistiques */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Statistiques"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerConnexions: {
+        parameters: {
+            query?: {
+                /** @description Créés à partir de cette date (incluse, fuseau Africa/Dakar). */
+                du?: components["parameters"]["FiltreDu"];
+                /** @description Créés jusqu'à cette date (incluse). */
+                au?: components["parameters"]["FiltreAu"];
+                resultat?: "SUCCES" | "ECHEC";
+                /** @description Login, téléphone ou adresse IP, même partiels (2 caractères au moins). */
+                q?: string;
+                page?: number;
+                taille?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connexions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageConnexions"];
                 };
             };
             400: components["responses"]["Validation"];

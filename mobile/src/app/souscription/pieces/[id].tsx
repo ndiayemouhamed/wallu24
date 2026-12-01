@@ -12,11 +12,13 @@ import { MessageErreur, Texte } from '../../../ui/composants';
 import { Chargement } from '../../../ui/souscription';
 import { C, F } from '../../../ui/theme';
 import { BoutonPilule, EcranCarte, EtapesSouscription, IllustrationPiece, Note, V3 } from '../../../ui/v3';
+import { useJournal } from '../../../suivi/ContexteJournal';
 
 /** Pièces justificatives : carte grise et pièce d'identité, devant et dos (P31). */
 export default function Pieces() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useApiComplete();
+  const noter = useJournal();
   const [deposees, setDeposees] = useState<TypePiece[] | null>(null);
   // Pièces exigées pour ce produit, réglées dans le back office (BO-T6).
   const [requises, setRequises] = useState<TypePiece[]>(PIECES.map((p) => p.type));
@@ -83,7 +85,7 @@ export default function Pieces() {
     <>
       <BoutonPilule libelle="RETOUR" icone="retour" ton="gris" surAppui={retour} />
       <BoutonPilule testID="continuer" libelle="CONTINUER" icone="coche" flex={1.3} desactive={!complet || !!enCours}
-        surAppui={() => router.replace(`/souscription/paiement/${id}`)} />
+        surAppui={() => { noter('pieces_deposees', { pieces: deposees?.length ?? 0 }); router.replace(`/souscription/paiement/${id}`); }} />
     </>
   );
 

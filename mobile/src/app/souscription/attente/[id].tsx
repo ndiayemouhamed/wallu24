@@ -14,6 +14,7 @@ import { BoutonPrincipal, BoutonSecondaire, MessageErreur, Texte } from '../../.
 import { Chargement } from '../../../ui/souscription';
 import { C, F } from '../../../ui/theme';
 import { V3 } from '../../../ui/v3';
+import { useJournal } from '../../../suivi/ContexteJournal';
 
 const RELECTURE_MS = 3000;
 
@@ -21,6 +22,7 @@ const RELECTURE_MS = 3000;
 export default function AttentePaiement() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useApi();
+  const noter = useJournal();
   const marges = useSafeAreaInsets();
   const [paiement, setPaiement] = useState<Paiement | null>(null);
   const [panne, setPanne] = useState<Exclude<Panne, { type: 'saisie' }> | null>(null);
@@ -42,9 +44,11 @@ export default function AttentePaiement() {
   }, [enAttente, lire]);
   useEffect(() => {
     if (paiement?.statut === 'CONFIRME' && paiement.contratId) {
+      noter('paiement_reussi', { moyen: paiement.moyen });
       router.replace({ pathname: '/contrats/[id]/attestation', params: { id: paiement.contratId, nouveau: '1' } });
     }
-  }, [paiement]);
+    if (paiement?.statut === 'ECHOUE' || paiement?.statut === 'EXPIRE') noter('paiement_echoue', { moyen: paiement.moyen, statut: paiement.statut });
+  }, [paiement]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const simuler = async (issue: 'accepter' | 'refuser') => {
     setDemo(true);

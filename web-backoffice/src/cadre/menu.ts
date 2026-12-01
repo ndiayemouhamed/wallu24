@@ -5,6 +5,7 @@ import { voitSinistres } from '../sinistres/outils';
 import type { NomIcone } from './icones';
 import { voitPromotions } from '../contenus/Promotions';
 import { voitTableau } from '../tableau/TableauDeBord';
+import { voitStatistiques } from '../statistiques/outils';
 
 /** Arborescence du menu (docs/specs/Arborescence_menu_sidebar.md, plus « Activité » du lot 2). */
 export type Entree = { id: string; libelle: string; route?: string; visible?: (moi: Moi) => boolean };
@@ -17,6 +18,9 @@ export const ARBORESCENCE: Section[] = [
       { id: 'tableau', libelle: 'Tableau de bord', route: '/tableau-de-bord', visible: voitTableau },
       { id: 'contrats', libelle: 'Contrats', route: '/contrats', visible: voitContrats }, { id: 'sinistres', libelle: 'Sinistres', route: '/sinistres', visible: voitSinistres },
       { id: 'commissions', libelle: 'Commissions des réseaux' } ] },
+    { id: 'stats', libelle: 'Statistiques', icone: 'graphique', entrees: [
+      { id: 'statistiques', libelle: "Statistiques d'usage", route: '/statistiques', visible: voitStatistiques },
+      { id: 'connexions', libelle: 'Journal des connexions', route: '/connexions', visible: voitStatistiques } ] },
     { id: 'param', libelle: 'Paramètres', icone: 'calques', entrees: [
       { id: 'parametres', libelle: 'Paramètres de la souscription', route: '/parametres', visible: voitParametres },
       { id: 'promotions', libelle: "Promotions de l'accueil", route: '/promotions', visible: voitPromotions } ] } ] },
