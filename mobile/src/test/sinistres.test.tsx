@@ -9,7 +9,7 @@ const page = (contenu: unknown[]) => ({ page: 0, taille: 100, totalElements: con
 const enCours = (c: Record<string, unknown> = {}) => contrat({ dateDebut: ajouterJours(jour, -20), dateFin: ajouterJours(jour, 345), ...c });
 const declaration = {
   id: 'sin-1', numero: 'SIN-2026-000027', statut: 'EN_COURS', type: 'ACCIDENT', date: '2026-11-28', heure: '18:30', lieu: 'Dakar',
-  contrat: { id: 'contrat-1', numero: 'W24-AUTO-2026-000413', compagnie: { code: 'AXA', nom: 'AXA Sénégal' }, immatriculation: 'DK-4821-BC' },
+  contrat: { id: 'contrat-1', numero: 'W24-AUTO-2026-000413', compagnie: { code: 'AXA', nom: 'AXA Sénégal' }, immatriculation: 'DK-482-BC' },
   assure: { prenom: 'Karim', nom: 'Sy', telephone: '+221774120815' }, position: null,
   conducteur: null, tiers: null, blesses: false, constat: 'AMIABLE', temoins: [], zones: [], circonstances: null, photos: [], declareLe: '2026-11-28T19:00:00Z',
   suivi: [{ statut: 'EN_COURS', message: 'Un expert passera mardi.', auteur: 'Awa Ndiaye', le: '2026-11-29T09:12:00Z' }],
@@ -69,12 +69,12 @@ describe('outils', () => {
 });
 
 it('propose le véhicule à choisir quand il y a plusieurs contrats', async () => {
-  const deux = [enCours(), enCours({ id: 'contrat-2', vehicule: { ...enCours().vehicule, immatriculation: 'TH-1290-AB' } })];
+  const deux = [enCours(), enCours({ id: 'contrat-2', vehicule: { ...enCours().vehicule, immatriculation: 'TH-129-AB' } })];
   const { fetchFn } = fauxServeur({ ...CONNECTE, 'GET /contrats': () => json(page(deux)), 'GET /sinistres': () => json(pageSinistres([])) });
   await rendreApp(fetchFn, '/sinistres', undefined, 'r'.repeat(40));
   await fireEvent.press(await screen.findByTestId('declarer'));
   expect(screen.getByText('Pour quel véhicule ?')).toBeTruthy();
-  expect(screen.getByTestId('choisir-TH-1290-AB')).toBeTruthy();
+  expect(screen.getByTestId('choisir-TH-129-AB')).toBeTruthy();
 });
 
 it("sans contrat en cours, explique pourquoi on ne peut pas déclarer", async () => {
@@ -92,8 +92,8 @@ it("montre l'appel à l'assureur et les déclarations, puis ouvre la déclaratio
   });
   const r = await rendreApp(fetchFn, '/sinistres', undefined, 'r'.repeat(40));
   expect(await screen.findByText('Un accident ? Un vol ?')).toBeTruthy();
-  expect(await screen.findByLabelText('Appeler AXA, DK-4821-BC')).toBeTruthy();
-  expect(screen.getByText('Accident · DK-4821-BC')).toBeTruthy();
+  expect(await screen.findByLabelText('Appeler AXA, DK-482-BC')).toBeTruthy();
+  expect(screen.getByText('Accident · DK-482-BC')).toBeTruthy();
   expect(screen.getByText('28/11/2026 · SIN-2026-000027')).toBeTruthy();
   expect(screen.getByText('En cours')).toBeTruthy();
   expect(screen.getByText('AXA : Un expert passera mardi.')).toBeTruthy();

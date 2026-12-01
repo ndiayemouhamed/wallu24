@@ -7,7 +7,7 @@ const jour = aujourdhui();
 
 function objet(changement: Record<string, unknown> = {}) {
   return {
-    id: 'objet-1', immatriculation: 'DK-4821-BC', marque: 'Toyota', modele: 'Corolla', annee: 2019, puissanceFiscaleCv: 8,
+    id: 'objet-1', immatriculation: 'DK-482-BC', marque: 'Toyota', modele: 'Corolla', annee: 2019, puissanceFiscaleCv: 8,
     finVisiteTechnique: ajouterJours(jour, 19), vehicule: VEHICULE_DEVIS, carteGrise: true, creeLe: '2026-11-30T10:05:00Z',
     assurance: {
       contratId: 'contrat-1', numero: 'W24-AUTO-2026-000413', compagnie: { code: 'ALLIANZ', nom: 'Allianz Sénégal' }, garanties: ['RC', 'VOL', 'BDG'],
@@ -17,7 +17,7 @@ function objet(changement: Record<string, unknown> = {}) {
   };
 }
 const aLaMain = objet({
-  id: 'objet-2', immatriculation: 'TH-1290-AB', marque: 'Hyundai', modele: 'Accent', annee: 2016, puissanceFiscaleCv: 6,
+  id: 'objet-2', immatriculation: 'TH-129-AB', marque: 'Hyundai', modele: 'Accent', annee: 2016, puissanceFiscaleCv: 6,
   finVisiteTechnique: ajouterJours(jour, -3), vehicule: null, carteGrise: false, assurance: null,
 });
 
@@ -40,8 +40,8 @@ describe('états', () => {
   });
 
   it('préremplit la simulation', () => {
-    expect(reponsesDepuisObjet(objet() as never)).toMatchObject({ categorie: 1, carburant: 'ESSENCE', immatriculation: 'DK-4821-BC', annee: '2019', cv: 8 });
-    expect(reponsesDepuisObjet(aLaMain as never)).toEqual({ brancheId: 1, categorie: 1, immatriculation: 'TH-1290-AB', annee: '2016', cv: 6 });
+    expect(reponsesDepuisObjet(objet() as never)).toMatchObject({ categorie: 1, carburant: 'ESSENCE', immatriculation: 'DK 482 BC', annee: '2019', cv: 8 });
+    expect(reponsesDepuisObjet(aLaMain as never)).toEqual({ brancheId: 1, categorie: 1, immatriculation: 'TH 129 AB', annee: '2016', cv: 6 });
   });
 });
 
@@ -52,13 +52,13 @@ it("liste les véhicules, filtre par plaque, et « Assurer ce véhicule » prér
   expect(screen.getByText('Toyota Corolla · 2019')).toBeTruthy();
   expect(screen.getByText('Pas assuré')).toBeTruthy();
   expect(screen.getByText('Visite technique dépassée')).toBeTruthy();
-  expect(screen.queryByTestId('assurer-DK-4821-BC')).toBeNull();
+  expect(screen.queryByTestId('assurer-DK-482-BC')).toBeNull();
 
-  await fireEvent.changeText(screen.getByTestId('recherche'), 'th 1290');
-  expect(screen.queryByTestId('objet-DK-4821-BC')).toBeNull();
-  await fireEvent.press(screen.getByTestId('assurer-TH-1290-AB'));
+  await fireEvent.changeText(screen.getByTestId('recherche'), 'th 129');
+  expect(screen.queryByTestId('objet-DK-482-BC')).toBeNull();
+  await fireEvent.press(screen.getByTestId('assurer-TH-129-AB'));
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
-  expect(screen.getByTestId('immatriculation').props.value).toBe('TH-1290-AB');
+  expect(screen.getByTestId('immatriculation').props.value).toBe('TH 129 AB');
 });
 
 it("montre la fiche d'un véhicule assuré et ouvre l'attestation", async () => {
@@ -83,10 +83,11 @@ it('ajoute un véhicule à la main', async () => {
   await waitFor(() => expect(r.getPathname()).toBe('/objets/ajout'));
 
   await fireEvent.press(screen.getByTestId('enregistrer'));
-  expect(await screen.findByText('Écrivez la plaque, par exemple DK-1234-AB')).toBeTruthy();
+  expect(await screen.findByText('Écrivez la plaque comme ceci : DK 123 AB')).toBeTruthy();
   expect(appels.some((a) => a.chemin === '/objets' && a.methode === 'POST')).toBe(false);
 
-  await fireEvent.changeText(screen.getByTestId('champ-immatriculation'), 'th-1290-ab');
+  await fireEvent.changeText(screen.getByTestId('champ-immatriculation'), 'th-129-ab');
+  expect(screen.getByTestId('champ-immatriculation').props.value).toBe('TH 129 AB');
   await fireEvent.changeText(screen.getByTestId('champ-marque'), 'Hyundai');
   await fireEvent.changeText(screen.getByTestId('champ-annee'), '2016');
   await fireEvent.changeText(screen.getByTestId('champ-cv'), '6');
@@ -95,8 +96,23 @@ it('ajoute un véhicule à la main', async () => {
   await fireEvent.press(screen.getByTestId('enregistrer'));
   await waitFor(() => expect(r.getPathname()).toBe('/objets'));
   expect(appels.find((a) => a.chemin === '/objets' && a.methode === 'POST')?.corps).toEqual({
-    immatriculation: 'TH-1290-AB', marque: 'Hyundai', modele: null, annee: 2016, puissanceFiscaleCv: 6, finVisiteTechnique: '2027-03-15',
+    immatriculation: 'TH 129 AB', marque: 'Hyundai', modele: null, annee: 2016, puissanceFiscaleCv: 6, finVisiteTechnique: '2027-03-15',
   });
+});
+
+it('sans plaque : enregistre le numéro de châssis', async () => {
+  const { fetchFn, appels } = fauxServeur({ ...CONNECTE, 'POST /objets': () => json(aLaMain, 201), 'GET /objets': () => json([]) });
+  await rendreApp(fetchFn, '/objets/ajout', undefined, 'r'.repeat(40));
+  await fireEvent.press(await screen.findByTestId('identifiant-chassis'));
+  expect(screen.getByLabelText('N° de châssis')).toBeTruthy();
+  await fireEvent.changeText(screen.getByTestId('champ-immatriculation'), 'vf1rfb00x1234567');
+  await fireEvent.changeText(screen.getByTestId('champ-annee'), '2016');
+  await fireEvent.changeText(screen.getByTestId('champ-cv'), '6');
+  await fireEvent.press(screen.getByTestId('enregistrer'));
+  expect(await screen.findByText(/a 17 caractères \(16 saisis\)/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByTestId('champ-immatriculation'), 'vf1rfb00x12345678');
+  await fireEvent.press(screen.getByTestId('enregistrer'));
+  await waitFor(() => expect(appels.find((a) => a.chemin === '/objets' && a.methode === 'POST')?.corps).toMatchObject({ immatriculation: 'VF1RFB00X12345678' }));
 });
 
 it('signale une plaque déjà enregistrée', async () => {
@@ -106,7 +122,7 @@ it('signale une plaque déjà enregistrée', async () => {
       erreurs: [{ champ: 'immatriculation', message: 'déjà enregistrée' }] }, 409),
   });
   await rendreApp(fetchFn, '/objets/ajout', undefined, 'r'.repeat(40));
-  await fireEvent.changeText(await screen.findByTestId('champ-immatriculation'), 'DK-4821-BC');
+  await fireEvent.changeText(await screen.findByTestId('champ-immatriculation'), 'DK-482-BC');
   await fireEvent.changeText(screen.getByTestId('champ-annee'), '2019');
   await fireEvent.changeText(screen.getByTestId('champ-cv'), '8');
   await fireEvent.press(screen.getByTestId('enregistrer'));

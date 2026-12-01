@@ -22,6 +22,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import sn.walloo.support.Plaques;
 import sn.walloo.support.PostgresTestcontainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -62,7 +63,7 @@ class SinistresIT {
     void preparer() throws Exception {
         client = connecterClient();
         autreClient = connecterClient();
-        immat = "DK-" + aleatoire() + "-S";
+        immat = Plaques.aleatoire();
         var devis = devisAvecPieces(client, immat);
         var paiement = lire(payer(client, devis)).get("id").asString();
         assertThat(envoyer("POST", "/simulateur/paiements/" + paiement + "/accepter", client, null).statusCode()).isEqualTo(204);

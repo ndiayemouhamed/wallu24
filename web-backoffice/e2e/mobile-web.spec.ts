@@ -20,8 +20,10 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Votre voiture' })).toBeVisible();
   await page.getByTestId('voir-prix').click();
   await expect(page.getByText('4 réponses à corriger')).toBeVisible();
-  // Plaque unique : un essai relancé ne bute pas sur « véhicule déjà assuré ».
-  await page.getByTestId('immatriculation').fill(`DK-${String(Date.now()).slice(-6)}-AB`);
+  // Plaque unique au format « DK 123 AB » : un essai relancé ne bute pas sur « véhicule déjà assuré ».
+  const lettres = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+  const serie = Array.from({ length: 2 }, () => lettres[Math.floor(Math.random() * lettres.length)]).join('');
+  await page.getByTestId('immatriculation').fill(`DK ${String(Date.now()).slice(-3)} ${serie}`);
   await page.getByTestId('annee').fill('2019');
   // Hybride essence : tarifé avec le barème hybride de chaque compagnie.
   await page.getByTestId('carburant-HYBRIDE').click();

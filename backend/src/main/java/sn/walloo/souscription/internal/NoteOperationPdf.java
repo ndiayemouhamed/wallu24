@@ -129,7 +129,7 @@ class NoteOperationPdf {
             var valeur = v.path("valeurDeclaree").isMissingNode() || v.path("valeurDeclaree").isNull() ? "-"
                     : montant(v.path("valeurDeclaree").asLong());
             String[][] objet = {
-                {"Véhicule", vehicule, "Immatricule", AttestationPdf.txt(v, "immatriculation")},
+                {"Véhicule", vehicule, AttestationPdf.estChassis(AttestationPdf.txt(v, "immatriculation")) ? "N° châssis" : "Immatricule", AttestationPdf.txt(v, "immatriculation")},
                 {"Nbre places", AttestationPdf.txt(v, "nombrePlaces"), "Puissance", AttestationPdf.txt(v, "puissanceFiscaleCv") + " CV"},
                 {"Énergie", AttestationPdf.energie(AttestationPdf.txt(v, "energie")), "Année", AttestationPdf.txt(v, "annee")},
                 {"Fin visite tech.", d.finVisiteTechnique() == null ? "-" : AttestationPdf.DATE.format(d.finVisiteTechnique()),

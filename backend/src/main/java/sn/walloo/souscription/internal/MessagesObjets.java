@@ -21,7 +21,7 @@ final class MessagesObjets {
 
     /** Véhicule ajouté ou modifié à la main (maquette V3 « ajouter un véhicule »). */
     record ObjetDemande(
-            @NotBlank @Pattern(regexp = "^[A-Z0-9][A-Z0-9 -]{1,29}$", message = "majuscules, chiffres, espaces et tirets, 2 à 30 caractères")
+            @NotBlank @Pattern(regexp = MessagesSouscription.PLAQUE_OU_CHASSIS, message = MessagesSouscription.MESSAGE_PLAQUE)
             String immatriculation,
             @Size(max = 40) String marque,
             @Size(max = 40) String modele,

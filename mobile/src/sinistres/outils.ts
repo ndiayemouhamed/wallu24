@@ -2,7 +2,13 @@ import { referenceCourte, type Api, type Contrat, type Panne } from '../api/clie
 import type { components } from '../api/schema';
 import { lireDate } from '../objets/outils';
 import { ajouterJours } from '../simulation/offres';
-import { immatriculationValide, normaliserImmatriculation } from '../souscription/outils';
+
+/**
+ * Plaque de l'autre véhicule : format libre (véhicule étranger, ancienne plaque), contrairement au
+ * véhicule du client (« DK 123 AB » ou châssis).
+ */
+const normaliserPlaqueTiers = (saisie: string) => saisie.toUpperCase().replace(/[^A-Z0-9 -]/g, '').replace(/\s+/g, ' ').trim();
+const plaqueTiersValide = (saisie: string) => /^[A-Z0-9][A-Z0-9 -]{1,29}$/.test(normaliserPlaqueTiers(saisie));
 import type { NomIcone } from '../ui/Icone';
 
 export type Sinistre = components['schemas']['Sinistre'];
@@ -129,7 +135,7 @@ export function verifierEtape(etape: 1 | 2 | 3, s: Saisie, aujourdhui: string, p
     }
     if (s.autreVehicule === null) e.autreVehicule = 'Répondez oui ou non';
     if (s.autreVehicule) {
-      if (!immatriculationValide(s.tiersImmatriculation)) e.tiersImmatriculation = 'Écrivez la plaque, par exemple DK-1234-AB';
+      if (!plaqueTiersValide(s.tiersImmatriculation)) e.tiersImmatriculation = 'Écrivez la plaque, par exemple DK 123 AB';
       if (s.tiersTelephone.trim() && !telephoneValide(s.tiersTelephone)) e.tiersTelephone = 'Numéro de téléphone, par exemple 77 123 45 67';
     }
     if (s.blesses === null) e.blesses = 'Répondez oui ou non';
@@ -149,7 +155,7 @@ export function construireDemande(s: Saisie): SinistreDemande {
       : null,
     tiers: s.autreVehicule
       ? {
-        immatriculation: normaliserImmatriculation(s.tiersImmatriculation), assureur: vide(s.tiersAssureur),
+        immatriculation: normaliserPlaqueTiers(s.tiersImmatriculation), assureur: vide(s.tiersAssureur),
         conducteur: vide(s.tiersConducteur), telephone: s.tiersTelephone.trim() ? nettoyerTelephone(s.tiersTelephone) : undefined,
       }
       : null,

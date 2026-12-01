@@ -7,7 +7,8 @@ import { dateCourte } from '../../simulation/offres';
 import { formaterDate, lireDate } from '../../objets/outils';
 import { accueil, retour } from '../../session/navigation';
 import { ANNEE_MIN, CV_MAX } from '../../simulation/regles';
-import { immatriculationValide, normaliserImmatriculation } from '../../souscription/outils';
+import { erreurIdentifiant, identifiantRepris, immatriculationValide, normaliserImmatriculation, typeIdentifiant } from '../../souscription/outils';
+import { ChoixIdentifiant, formaterIdentifiant, IDENTIFIANT } from '../../ui/Identifiant';
 import { EcranPanne } from '../../ui/EcranPanne';
 import { Icone, type NomIcone } from '../../ui/Icone';
 import { MessageErreur, Texte } from '../../ui/composants';
@@ -23,6 +24,7 @@ export default function AjoutObjet() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const api = useApi();
   const [pret, setPret] = useState(!id);
+  const [type, setType] = useState<'plaque' | 'chassis'>('plaque');
   const [immat, setImmat] = useState('');
   const [marque, setMarque] = useState('');
   const [modele, setModele] = useState('');
@@ -39,7 +41,8 @@ export default function AjoutObjet() {
     appeler(() => api.GET('/objets/{id}', { params: { path: { id } } })).then((r) => {
       if (r.ok) {
         const o = r.donnees;
-        setImmat(o.immatriculation); setMarque(o.marque ?? ''); setModele(o.modele ?? ''); setAnnee(String(o.annee));
+        const repris = identifiantRepris(o.immatriculation);
+        setType(typeIdentifiant(repris)); setImmat(repris); setMarque(o.marque ?? ''); setModele(o.modele ?? ''); setAnnee(String(o.annee));
         setCv(String(o.puissanceFiscaleCv)); setVisite(o.finVisiteTechnique ? dateCourte(o.finVisiteTechnique) : '');
       } else if (r.panne.type !== 'saisie') setPanne(r.panne);
       else setMessage(r.panne.probleme.detail ?? 'Véhicule introuvable.');
@@ -53,7 +56,7 @@ export default function AjoutObjet() {
   function verifier(): { demande: ObjetDemande | null; erreurs: Erreurs } {
     const e: Erreurs = {};
     const anneeMax = new Date().getUTCFullYear() + 1;
-    if (!immatriculationValide(immat)) e.immatriculation = 'Écrivez la plaque, par exemple DK-1234-AB';
+    if (!immatriculationValide(immat)) e.immatriculation = erreurIdentifiant(type, immat);
     if (!/^\d{4}$/.test(annee) || Number(annee) < ANNEE_MIN || Number(annee) > anneeMax) e.annee = `Année entre ${ANNEE_MIN} et ${anneeMax}`;
     if (!/^\d{1,3}$/.test(cv) || Number(cv) < 1) e.puissanceFiscaleCv = 'Puissance en CV, par exemple 8';
     const vt = visite.trim() ? lireDate(visite) : null;
@@ -99,9 +102,11 @@ export default function AjoutObjet() {
   return (
     <EcranCarte titre={id ? 'Modifier le véhicule' : 'Ajouter un véhicule'} surRetour={retour} surFermer={accueil} pied={pied}>
       {message && <MessageErreur>{message}</MessageErreur>}
-      <Case icone="plaque" champ="immatriculation" requis erreur={erreurs.immatriculation}>
-        <Saisie champ="immatriculation" testID="champ-immatriculation" value={immat} autoCapitalize="characters" autoCorrect={false} maxLength={30} placeholder="DK-1234-AB"
-          onChangeText={changer('immatriculation', (t) => setImmat(t.toUpperCase()))} />
+      <ChoixIdentifiant type={type} surChoix={(t) => { if (t !== type) { setType(t); setImmat(''); setErreurs((e) => ({ ...e, immatriculation: undefined })); } }} />
+      <Case icone={type === 'plaque' ? 'plaque' : 'document'} champ="immatriculation" libelle={IDENTIFIANT[type].libelle} requis erreur={erreurs.immatriculation}>
+        <Saisie champ="immatriculation" testID="champ-immatriculation" accessibilityLabel={IDENTIFIANT[type].libelle} value={immat} autoCapitalize="characters" autoCorrect={false}
+          maxLength={IDENTIFIANT[type].longueur} placeholder={IDENTIFIANT[type].exemple}
+          onChangeText={changer('immatriculation', (t) => setImmat(formaterIdentifiant(type, t)))} />
       </Case>
       <View style={s.grille}>
         <Case icone="auto" champ="marque" erreur={erreurs.marque}>
@@ -136,13 +141,13 @@ const LIBELLES: Record<Champ, string> = {
 };
 
 /** Case de saisie de la maquette : pictogramme, petit libellé, valeur en gras. */
-function Case({ icone, champ, requis, erreur, children }: { icone: NomIcone; champ: Champ; requis?: boolean; erreur?: string; children: ReactNode }) {
+function Case({ icone, champ, libelle, requis, erreur, children }: { icone: NomIcone; champ: Champ; libelle?: string; requis?: boolean; erreur?: string; children: ReactNode }) {
   return (
     <View style={{ flex: 1, gap: 4 }}>
       <View style={[s.case, !!erreur && { borderColor: C.rouge, borderWidth: 2, backgroundColor: C.rougeChamp }]}>
         <Icone nom={icone} taille={22} couleur={V3.bleu} epaisseur={2} />
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Texte style={{ fontSize: 12, color: C.gris }}>{LIBELLES[champ]}{requis && <Texte style={{ fontSize: 12, color: '#B00020' }}>*</Texte>}</Texte>
+          <Texte style={{ fontSize: 12, color: C.gris }}>{libelle ?? LIBELLES[champ]}{requis && <Texte style={{ fontSize: 12, color: '#B00020' }}>*</Texte>}</Texte>
           {children}
         </View>
       </View>

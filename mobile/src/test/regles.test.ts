@@ -1,5 +1,5 @@
 import { appeler, referenceCourte } from '../api/client';
-import { bornerCv, bornerPlaces, energie, formaterImmatriculation, formaterSaisie, libelleCarburant, lireMontant, REPONSES_VIDES, verifierVehicule } from '../simulation/regles';
+import { bornerCv, bornerPlaces, energie, formaterSaisie, libelleCarburant, lireMontant, REPONSES_VIDES, verifierVehicule } from '../simulation/regles';
 
 describe('Saisie de la simulation', () => {
   it('lit et formate les montants', () => {
@@ -15,10 +15,9 @@ describe('Saisie de la simulation', () => {
     expect(bornerCv(51)).toBe(50);
     expect(bornerCv(8)).toBe(8);
   });
-  it('borne les places et nettoie l\'immatriculation', () => {
+  it('borne les places', () => {
     expect(bornerPlaces(0)).toBe(1);
     expect(bornerPlaces(101)).toBe(100);
-    expect(formaterImmatriculation('dk-1234 ab!')).toBe('DK-1234 AB');
   });
   it('traduit le carburant en énergie des barèmes', () => {
     expect(energie({ carburant: 'DIESEL', moteurHybride: null })).toBe('DIESEL');

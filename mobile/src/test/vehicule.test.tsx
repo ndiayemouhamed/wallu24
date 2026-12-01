@@ -13,8 +13,8 @@ it("signale les réponses manquantes, gère l'hybride, puis passe à l'étape 2 
   expect(screen.getByText('Touchez le carburant de votre voiture')).toBeTruthy();
   expect(screen.getByText("Écrivez l'année, par exemple 2018")).toBeTruthy();
 
-  await fireEvent.changeText(screen.getByTestId('immatriculation'), 'dk-1234-ab');
-  expect(screen.getByTestId('immatriculation').props.value).toBe('DK-1234-AB');
+  await fireEvent.changeText(screen.getByTestId('immatriculation'), 'dk-123-ab');
+  expect(screen.getByTestId('immatriculation').props.value).toBe('DK 123 AB');
   await fireEvent.changeText(screen.getByTestId('annee'), '2019');
   await fireEvent.press(screen.getByTestId('places-plus'));
   expect(screen.getByTestId('places')).toHaveTextContent('6');

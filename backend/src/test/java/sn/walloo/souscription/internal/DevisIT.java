@@ -24,6 +24,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import sn.walloo.support.Plaques;
 import sn.walloo.support.PostgresTestcontainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -48,6 +49,13 @@ class DevisIT {
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final String suffixe = Long.toString(ThreadLocalRandom.current().nextLong(1L << 40), 36).toUpperCase();
+    private final String chiffres = "%03d".formatted(ThreadLocalRandom.current().nextInt(1_000));
+    private final char serie = (char) ('A' + ThreadLocalRandom.current().nextInt(26));
+
+    /** Plaque propre à ce test : « DK 427 MA », « DK 427 MB »… */
+    private String plaque(char lettre) {
+        return "DK " + chiffres + " " + serie + lettre;
+    }
     private final LocalDate demain = LocalDate.now(ZoneId.of("Africa/Dakar")).plusDays(1);
 
     private String client;
@@ -64,7 +72,7 @@ class DevisIT {
 
     @Test
     void devisFigeAvecLesFraisDOperationParDefaut() throws Exception {
-        var r = envoyer("POST", "/souscriptions/devis", client, demande("ALLIANZ", "DK-" + suffixe + "-A", demain, null, "RC", "VOL", "BDG"));
+        var r = envoyer("POST", "/souscriptions/devis", client, demande("ALLIANZ", plaque('A'), demain, null, "RC", "VOL", "BDG"));
 
         assertThat(r.statusCode()).isEqualTo(201);
         var d = lire(r);
@@ -82,7 +90,7 @@ class DevisIT {
         assertThat(d.get("dateFin").asString()).isEqualTo(demain.plusMonths(12).minusDays(1).toString());
         assertThat(d.get("piecesRequises").size()).isEqualTo(4);
         assertThat(d.get("reseau").isNull()).isTrue();
-        assertThat(d.get("vehicule").get("immatriculation").asString()).isEqualTo("DK-" + suffixe + "-A");
+        assertThat(d.get("vehicule").get("immatriculation").asString()).isEqualTo(plaque('A'));
 
         // Même prix que la simulation publique pour la même compagnie.
         var simulation = lire(envoyer("POST", "/simulations/auto", null, simulation(demain, "RC", "VOL", "BDG")));
@@ -110,11 +118,11 @@ class DevisIT {
         assertThat(envoyer("POST", "/reseaux", plateforme, reseau(operateur, code)).statusCode()).isEqualTo(201);
         assertThat(envoyer("PUT", "/operateurs/" + operateur + "/frais-operation", plateforme, Map.of("taux", 4)).statusCode()).isEqualTo(200);
 
-        var d = lire(envoyer("POST", "/souscriptions/devis", client, demande("AXA", "DK-" + suffixe + "-B", demain, code.toLowerCase(), "RC")));
+        var d = lire(envoyer("POST", "/souscriptions/devis", client, demande("AXA", plaque('B'), demain, code.toLowerCase(), "RC")));
         assertThat(d.get("reseau").get("code").asString()).isEqualTo(code);
         assertThat(d.get("fraisOperation").get("taux").decimalValue()).isEqualByComparingTo("4.00");
 
-        var inconnu = envoyer("POST", "/souscriptions/devis", client, demande("AXA", "DK-" + suffixe + "-C", demain, "INCONNU-1", "RC"));
+        var inconnu = envoyer("POST", "/souscriptions/devis", client, demande("AXA", plaque('C'), demain, "INCONNU-1", "RC"));
         assertThat(inconnu.statusCode()).isEqualTo(422);
         assertThat(lire(inconnu).get("code").asString()).isEqualTo("CODE_VENDEUR_INVALIDE");
     }
@@ -123,7 +131,7 @@ class DevisIT {
     void offreIncompleteRefusee() throws Exception {
         jdbc.sql("UPDATE catalogue.compagnie_garantie SET actif = false WHERE compagnie_code = 'NSIA' AND garantie_code = 'PJ'").update();
         try {
-            var r = envoyer("POST", "/souscriptions/devis", client, demande("NSIA", "DK-" + suffixe + "-D", demain, null, "RC", "PJ"));
+            var r = envoyer("POST", "/souscriptions/devis", client, demande("NSIA", plaque('D'), demain, null, "RC", "PJ"));
             assertThat(r.statusCode()).isEqualTo(422);
             assertThat(lire(r).get("code").asString()).isEqualTo("OFFRE_INCOMPLETE");
         } finally {
@@ -133,7 +141,7 @@ class DevisIT {
 
     @Test
     void vehiculeDejaAssureSurLaPeriode() throws Exception {
-        var plaque = "DK-" + suffixe + "-E";
+        var plaque = plaque('E');
         var d = lire(envoyer("POST", "/souscriptions/devis", client, demande("AXA", plaque, demain, null, "RC")));
         jdbc.sql("""
                 INSERT INTO souscription.contrat (id, numero, devis_id, client_id, immatriculation_cle, date_debut, date_fin, statut, cree_le)
@@ -142,7 +150,7 @@ class DevisIT {
                 """).param("num", "W24-TEST-" + suffixe).param("id", UUID.fromString(d.get("id").asString())).update();
 
         var memePeriode = envoyer("POST", "/souscriptions/devis", autreClient,
-                demande("NSIA", "DK " + suffixe + " E", demain.plusMonths(3), null, "RC"));
+                demande("NSIA", plaque, demain.plusMonths(3), null, "RC"));
         assertThat(memePeriode.statusCode()).isEqualTo(409);
         assertThat(lire(memePeriode).get("code").asString()).isEqualTo("VEHICULE_DEJA_ASSURE");
 
@@ -153,11 +161,11 @@ class DevisIT {
     @Test
     @SuppressWarnings("unchecked")
     void reserveAuxClientsEtAuProprietaire() throws Exception {
-        var d = lire(envoyer("POST", "/souscriptions/devis", client, demande("AXA", "DK-" + suffixe + "-F", demain, null, "RC")));
+        var d = lire(envoyer("POST", "/souscriptions/devis", client, demande("AXA", plaque('F'), demain, null, "RC")));
         assertThat(envoyer("GET", "/souscriptions/devis/" + d.get("id").asString(), autreClient, null).statusCode()).isEqualTo(404);
-        assertThat(envoyer("POST", "/souscriptions/devis", plateforme, demande("AXA", "DK-" + suffixe + "-G", demain, null, "RC")).statusCode()).isEqualTo(403);
-        assertThat(envoyer("POST", "/souscriptions/devis", null, demande("AXA", "DK-" + suffixe + "-H", demain, null, "RC")).statusCode()).isEqualTo(401);
-        var sansImmatriculation = demande("AXA", "DK-" + suffixe + "-I", demain, null, "RC");
+        assertThat(envoyer("POST", "/souscriptions/devis", plateforme, demande("AXA", plaque('G'), demain, null, "RC")).statusCode()).isEqualTo(403);
+        assertThat(envoyer("POST", "/souscriptions/devis", null, demande("AXA", plaque('H'), demain, null, "RC")).statusCode()).isEqualTo(401);
+        var sansImmatriculation = demande("AXA", plaque('I'), demain, null, "RC");
         ((Map<String, Object>) sansImmatriculation.get("vehicule")).remove("immatriculation");
         var invalide = envoyer("POST", "/souscriptions/devis", client, sansImmatriculation);
         assertThat(invalide.statusCode()).isEqualTo(400);
@@ -166,7 +174,7 @@ class DevisIT {
 
     @Test
     void piecesJustificativesDeposeesControleesEtRetirees() throws Exception {
-        var d = lire(envoyer("POST", "/souscriptions/devis", client, demande("AXA", "DK-" + suffixe + "-P", demain, null, "RC")));
+        var d = lire(envoyer("POST", "/souscriptions/devis", client, demande("AXA", plaque('P'), demain, null, "RC")));
         var chemin = "/souscriptions/devis/" + d.get("id").asString() + "/pieces/";
         var jpeg = new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};
         var pdf = "%PDF-1.7 carte grise".getBytes();

@@ -82,7 +82,7 @@ class AttestationPdf {
             texte(GRAS, 27, M + 10, 168, MARINE, "AUTOMOBILE");
             var xb = 322f;
             arrondi(xb, 80, droite - xb, 114, 10, FOND_GRIS, null);
-            texte(NORMAL, 9.5f, xb + 14, 98, ENCRE, "N° IMM :");
+            texte(NORMAL, 9.5f, xb + 14, 98, ENCRE, estChassis(txt(v, "immatriculation")) ? "N° CHÂSSIS :" : "N° IMM :");
             texteAjuste(GRAS, 14, xb + 14, 114, droite - xb - 28, MARINE, txt(v, "immatriculation"));
             texte(NORMAL, 9.5f, xb + 14, 132, ENCRE, "GENRE");
             texteAjuste(GRAS, 14, xb + 14, 148, droite - xb - 28, MARINE, genre(v).toUpperCase(Locale.FRENCH));
@@ -201,7 +201,7 @@ class AttestationPdf {
             texteCentre(NORMAL, 8, milieu, hk + 172, GRIS_CLAIR, "QR code");
             texteCentre(NORMAL, 8, milieu, hk + 183, GRIS_CLAIR, "délivré par l'assureur");
             pointilles(xk, hk + 248, xk + lk, ENCRE);
-            texte(GRAS, 8.5f, xk + 8, hk + 266, BLEU, "N° d'imm :");
+            texte(GRAS, 8.5f, xk + 8, hk + 266, BLEU, estChassis(txt(v, "immatriculation")) ? "Châssis :" : "N° d'imm :");
             texteAjuste(GRAS, 8.5f, xk + 58, hk + 266, lk - 64, ENCRE, txt(v, "immatriculation"));
             texte(GRAS, 8.5f, xk + 8, hk + 282, BLEU, "Expire le :");
             texte(GRAS, 8.5f, xk + 58, hk + 282, ENCRE, DATE.format(c.dateFin()) + " à 23:59");
@@ -250,6 +250,11 @@ class AttestationPdf {
             case 5 -> "Moto (2, 3, 4 roues)";
             default -> "Catégorie " + v.path("categorie").asString();
         };
+    }
+
+    /** Véhicule sans plaque, identifié par son numéro de châssis (VIN de 17 caractères). */
+    static boolean estChassis(String identifiant) {
+        return identifiant != null && identifiant.matches("[A-HJ-NPR-Z0-9]{17}");
     }
 
     static String txt(JsonNode n, String champ) {

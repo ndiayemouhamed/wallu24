@@ -14,7 +14,7 @@ const leContrat = contrat({ dateDebut: ajouterJours(jour, -20), dateFin: ajouter
 const cree = (corps: Record<string, unknown>) => json({
   id: 'sin-9', numero: 'SIN-2026-000031', statut: 'ENVOYEE', photos: [], suivi: [], assure: { prenom: 'Karim', nom: 'Sy', telephone: '+221774120815' }, declareLe: new Date().toISOString(), temoins: [], zones: [], circonstances: null,
   conducteur: null, tiers: null,
-  contrat: { id: 'contrat-1', numero: 'W24-AUTO-2026-000413', compagnie: { code: 'AXA', nom: 'AXA Sénégal' }, immatriculation: 'DK-4821-BC' }, ...corps,
+  contrat: { id: 'contrat-1', numero: 'W24-AUTO-2026-000413', compagnie: { code: 'AXA', nom: 'AXA Sénégal' }, immatriculation: 'DK-482-BC' }, ...corps,
 }, 201);
 
 async function remplirEtape1() {
@@ -65,7 +65,7 @@ it('déclare un accident en 3 étapes, vérifie, envoie', async () => {
   await fireEvent.press(screen.getByTestId('suivant'));
   expect(screen.getAllByText('Répondez oui ou non')).toHaveLength(2);
   await fireEvent.press(screen.getByTestId('autre-vehicule-true'));
-  await fireEvent.changeText(screen.getByTestId('champ-tiers-immat'), 'dk-1290-ab');
+  await fireEvent.changeText(screen.getByTestId('champ-tiers-immat'), 'dk-129-ab');
   await fireEvent.press(screen.getByTestId('blesses-false'));
   await fireEvent.press(screen.getByTestId('constat-AMIABLE'));
   await fireEvent.press(screen.getByTestId('ajouter-temoin'));
@@ -81,7 +81,7 @@ it('déclare un accident en 3 étapes, vérifie, envoie', async () => {
 
   // Vérifier, puis envoyer après la confirmation.
   expect(await screen.findByText('Avant, côté droit')).toBeTruthy();
-  expect(screen.getByText('DK-1290-AB')).toBeTruthy();
+  expect(screen.getByText('DK-129-AB')).toBeTruthy();
   expect(screen.getByText('Awa Ndiaye')).toBeTruthy();
   expect(screen.getByTestId('envoyer')).toBeDisabled();
   await fireEvent.press(screen.getByTestId('confirmer'));
@@ -93,7 +93,7 @@ it('déclare un accident en 3 étapes, vérifie, envoie', async () => {
   const post = appels.find((a) => a.methode === 'POST' && a.chemin.endsWith('/sinistres'));
   expect(post?.corps).toEqual({
     type: 'ACCIDENT', date: jour, heure: '18:30', lieu: 'Rond-point Sahm, Médina, Dakar', position: { latitude: 14.69281, longitude: -17.44672 }, conducteur: null,
-    tiers: { immatriculation: 'DK-1290-AB' }, blesses: false, constat: 'AMIABLE', temoins: [{ nom: 'Awa Ndiaye' }],
+    tiers: { immatriculation: 'DK-129-AB' }, blesses: false, constat: 'AMIABLE', temoins: [{ nom: 'Awa Ndiaye' }],
     zones: ['AVANT', 'DROITE'], circonstances: "Le taxi a freiné d'un coup.",
   });
 });

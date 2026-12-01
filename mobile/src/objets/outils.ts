@@ -1,7 +1,7 @@
 import type { Objet } from '../api/client';
 import { dateCourte } from '../simulation/offres';
 import { formaterMontant, libelleCarburant, type Reponses } from '../simulation/regles';
-import { joursEntre, reponsesDepuisVehicule } from '../souscription/outils';
+import { identifiantRepris, joursEntre, reponsesDepuisVehicule } from '../souscription/outils';
 
 /** Couleur d'un état (pastilles de la maquette V3 « mes objets »). */
 export type Ton = 'vert' | 'jaune' | 'rouge';
@@ -72,7 +72,7 @@ export function caracteristiques(o: Objet): { icone: 'auto' | 'pompe' | 'eclair'
  */
 export function reponsesDepuisObjet(o: Objet): Partial<Reponses> {
   const base = o.vehicule ? reponsesDepuisVehicule(o.vehicule) : { brancheId: 1, categorie: 1 };
-  return { ...base, immatriculation: o.immatriculation, annee: String(o.annee), cv: o.puissanceFiscaleCv };
+  return { ...base, immatriculation: identifiantRepris(o.immatriculation), annee: String(o.annee), cv: o.puissanceFiscaleCv };
 }
 
 /** JJ/MM/AAAA → AAAA-MM-JJ ; null si la date n'existe pas. */

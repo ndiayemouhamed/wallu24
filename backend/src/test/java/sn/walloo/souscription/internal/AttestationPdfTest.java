@@ -71,15 +71,27 @@ class AttestationPdfTest {
     }
 
     @Test
+    void vehiculeSansPlaqueIdentifieParSonChassis() throws Exception {
+        try (var doc = Loader.loadPDF(new AttestationPdf(true, HORLOGE).generer(donnees("A", "B", null, "VF1RFB00X12345678")))) {
+            var texte = new PDFTextStripper().getText(doc);
+            assertThat(texte).contains("N° CHÂSSIS", "Châssis :", "VF1RFB00X12345678").doesNotContain("N° IMM", "N° d'imm");
+        }
+    }
+
+    @Test
     void montantsGroupesParMilliers() {
         assertThat(DessinPdf.montant(1_234_567)).isEqualTo("1 234 567 FCFA");
         assertThat(DessinPdf.montant(0)).isEqualTo("0 FCFA");
     }
 
     static Donnees donnees(String prenom, String nom, byte[] logo) {
+        return donnees(prenom, nom, logo, "DK-1234-AB");
+    }
+
+    static Donnees donnees(String prenom, String nom, byte[] logo, String immatriculation) {
         var vehicule = JSON.readTree("""
                 {"categorie":1,"energie":"HYBRIDE_DIESEL","puissanceFiscaleCv":7,"remorque":false,"nombrePlaces":5,
-                 "valeurNeuve":8000000,"valeurDeclaree":5000000,"immatriculation":"DK-1234-AB","annee":2018}""");
+                 "valeurNeuve":8000000,"valeurDeclaree":5000000,"immatriculation":"%s","annee":2018}""".formatted(immatriculation));
         var lignes = JSON.readTree("""
                 [{"garantie":{"code":"RC","libelle":"Responsabilité civile"},"statut":"ACCORDEE","montant":40271},
                  {"garantie":{"code":"VOL","libelle":"Vol"},"statut":"NON_DISPONIBLE"}]""");
