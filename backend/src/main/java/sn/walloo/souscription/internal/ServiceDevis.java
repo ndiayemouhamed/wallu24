@@ -35,9 +35,10 @@ import tools.jackson.databind.json.JsonMapper;
 class ServiceDevis {
 
     static final String PROFIL_CLIENT = "CLIENT";
-    static final Duration VALIDITE = Duration.ofMinutes(30);
-    static final Duration CONSERVATION = Duration.ofDays(15);
-    /** Pièces exigées par défaut (P12) ; réglables par produit dans une tranche suivante. */
+    /** Valeurs par défaut ; réglables dans le back office (paramètres de souscription, BO-T6). */
+    static final int VALIDITE_MINUTES = 30;
+    static final int CONSERVATION_JOURS = 15;
+    /** Pièces exigées par défaut (P12) ; réglables par produit (BO-T6). */
     static final List<TypePiece> PIECES_REQUISES = List.of(TypePiece.values());
 
     private final SimulateurAuto simulateur;
@@ -49,10 +50,12 @@ class ServiceDevis {
     private final JournalAudit journal;
     private final JsonMapper json;
     private final org.springframework.jdbc.core.simple.JdbcClient jdbcClient;
+    private final sn.walloo.common.api.Parametres parametres;
 
     ServiceDevis(SimulateurAuto simulateur, FraisOperation fraisOperation, Reseaux reseaux, DevisJdbc jdbc,
                  UtilisateurCourant utilisateurs, Horloge horloge, JournalAudit journal, JsonMapper json,
-                 org.springframework.jdbc.core.simple.JdbcClient jdbcClient) {
+                 org.springframework.jdbc.core.simple.JdbcClient jdbcClient, sn.walloo.common.api.Parametres parametres) {
+        this.parametres = parametres;
         this.simulateur = simulateur;
         this.fraisOperation = fraisOperation;
         this.reseaux = reseaux;
@@ -110,7 +113,7 @@ class ServiceDevis {
                 d.dureeMois(), d.dateDebut(), dateFin, offre.totalGaranties(), offre.totalFrais(), offre.total(),
                 taux, montantFrais, offre.total() + montantFrais,
                 reseau == null ? null : reseau.id(), reseau == null ? null : reseau.code(), reseau == null ? null : reseau.nom(),
-                reseau == null ? null : reseau.operateurId(), maintenant.plus(VALIDITE), null, maintenant);
+                reseau == null ? null : reseau.operateurId(), maintenant.plus(validite()), null, maintenant);
         jdbc.inserer(ligne);
         journal.enregistrer(EvenementAudit.succes("SOUSCRIPTION.DEVIS_CREE").parActeur(client.compteId(), null)
                 .surCible("devis", ligne.id().toString())
@@ -126,7 +129,7 @@ class ServiceDevis {
 
     @Transactional(readOnly = true)
     List<Devis> mesDevis() {
-        return jdbc.recentsDuClient(client().compteId(), horloge.maintenant().minus(CONSERVATION)).stream().map(this::devis).toList();
+        return jdbc.recentsDuClient(client().compteId(), horloge.maintenant().minus(conservation())).stream().map(this::devis).toList();
     }
 
     /** « Supprimer ce devis » (Mes simulations) : masqué, sauf s'il est payé. */
@@ -148,6 +151,25 @@ class ServiceDevis {
         return u;
     }
 
+    Duration validite() {
+        return Duration.ofMinutes(parametres.entier(sn.walloo.common.api.Parametres.VALIDITE_DEVIS_MINUTES, VALIDITE_MINUTES));
+    }
+
+    Duration conservation() {
+        return Duration.ofDays(parametres.entier(sn.walloo.common.api.Parametres.CONSERVATION_DEVIS_JOURS, CONSERVATION_JOURS));
+    }
+
+    /** Pièces exigées pour le produit Auto de la compagnie (BO-T6), toutes par défaut, dans l'ordre de {@link TypePiece}. */
+    List<TypePiece> piecesRequises(String compagnie) {
+        return piecesRequisesProduit(compagnie + "-AUTO");
+    }
+
+    List<TypePiece> piecesRequisesProduit(String produit) {
+        return parametres.lire(sn.walloo.common.api.Parametres.PREFIXE_PIECES + produit)
+                .map(v -> java.util.Arrays.stream(TypePiece.values()).filter(t -> java.util.Arrays.asList(v.valeur().split(",")).contains(t.name())).toList())
+                .orElse(PIECES_REQUISES);
+    }
+
     /** Pièces déjà déposées, dans l'ordre de {@link TypePiece}. */
     List<TypePiece> piecesDeposees(UUID devisId) {
         var types = jdbcClient.sql("SELECT type FROM souscription.piece WHERE devis_id = :d").param("d", devisId)
@@ -166,7 +188,7 @@ class ServiceDevis {
         return new Devis(l.id(), statut, new Compagnie(l.compagnieCode(), l.compagnieNom()), json.readTree(l.vehicule()),
                 json.readTree(l.lignes()), l.dureeMois(), l.dateDebut(), l.dateFin(), l.primeNette(), json.readTree(l.frais()),
                 l.totalFrais(), l.primeTtc(), new FraisOperationDevis(l.tauxFraisOperation(), l.fraisOperation()),
-                l.totalAPayer(), l.valideJusquA(), PIECES_REQUISES, piecesDeposees(l.id()),
+                l.totalAPayer(), l.valideJusquA(), piecesRequises(l.compagnieCode()), piecesDeposees(l.id()),
                 l.reseauCode() == null ? null : new ReseauVendeur(l.reseauCode(), l.reseauNom()), l.contratId(), l.creeLe());
     }
 }
