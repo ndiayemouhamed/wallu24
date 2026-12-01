@@ -234,3 +234,8 @@ label.bouton { cursor: pointer; }
 .encadre { border: 1px solid var(--ligne); border-radius: 12px; padding: 20px; background: var(--fond); }
 .actions.gauche { justify-content: flex-start; max-width: 1080px; }
 .filtres input[type='date'] { height: 48px; border: 1px solid var(--gris-bord); border-radius: 999px; padding: 0 14px; font: inherit; font-size: 14px; background: #fff; }
+
+/* Comptes (BO-T9, BO-T10) */
+.mot-de-passe { max-width: 1080px; display: flex; flex-direction: column; gap: 8px; }
+.mot-de-passe p { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+code.secret { font-size: 18px; letter-spacing: 1px; background: #fff; border: 1px solid var(--ligne); border-radius: 8px; padding: 6px 12px; user-select: all; }

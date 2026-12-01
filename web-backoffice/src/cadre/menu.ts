@@ -1,5 +1,5 @@
 import type { Moi } from '../api/client';
-import { voitCatalogue, voitOrganisation, voitParametres } from '../auth/SessionContexte';
+import { voitCatalogue, voitClients, voitOrganisation, voitParametres, voitUtilisateurs } from '../auth/SessionContexte';
 import type { NomIcone } from './icones';
 import { voitContrats } from '../contrats/Contrats';
 
@@ -19,7 +19,7 @@ export const ARBORESCENCE: Section[] = [
   { titre: 'Comptes', groupes: [
     { id: 'op', libelle: 'Opérateurs', icone: 'batiment', entrees: [
       { id: 'operateurs', libelle: 'Les opérateurs', route: '/operateurs', visible: voitOrganisation },
-      { id: 'op-users', libelle: 'Les utilisateurs' } ] },
+      { id: 'op-users', libelle: 'Les utilisateurs', route: '/utilisateurs', visible: voitUtilisateurs } ] },
     { id: 'res', libelle: 'Réseaux', icone: 'reseau', entrees: [
       { id: 'reseaux', libelle: 'Les réseaux', route: '/reseaux', visible: voitOrganisation },
       { id: 'res-users', libelle: 'Les utilisateurs' } ] },
@@ -27,7 +27,7 @@ export const ARBORESCENCE: Section[] = [
       { id: 'cie', libelle: 'Les compagnies', route: '/compagnies', visible: voitCatalogue }, { id: 'cie-users', libelle: 'Les utilisateurs' } ] },
     { id: 'pre', libelle: 'Prestataires de service', icone: 'mallette', entrees: [
       { id: 'pre', libelle: 'Les prestataires' }, { id: 'pre-users', libelle: 'Les utilisateurs' } ] },
-    { id: 'cli', libelle: 'Clients', icone: 'personne', entrees: [{ id: 'cli-users', libelle: 'Les utilisateurs' }] } ] },
+    { id: 'cli', libelle: 'Clients', icone: 'personne', entrees: [{ id: 'cli-users', libelle: 'Les clients', route: '/clients', visible: voitClients }] } ] },
   { titre: 'Catalogues', groupes: [
     { id: 'gen', libelle: 'Génériques', icone: 'calques', entrees: [
       { id: 'generique', libelle: 'Branches, catégories et garanties', route: '/catalogue', visible: voitCatalogue } ] },
