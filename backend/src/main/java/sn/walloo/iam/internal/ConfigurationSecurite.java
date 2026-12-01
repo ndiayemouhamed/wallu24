@@ -72,7 +72,8 @@ class ConfigurationSecurite {
                             if (comptes.parId(id).filter(c -> c.statut() == CompteJdbc.Statut.ACTIF).isEmpty()) {
                                 throw new org.springframework.security.authentication.DisabledException("Compte inactif");
                             }
-                            return new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(jeton);
+                            // Avec une liste de droits (même vide), le jeton est marqué authentifié ; les droits sont relus en base.
+                            return new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(jeton, java.util.List.of());
                         }))
                         .authenticationEntryPoint(erreurs)
                         .accessDeniedHandler(erreurs))
