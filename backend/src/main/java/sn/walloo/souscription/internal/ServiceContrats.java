@@ -240,23 +240,6 @@ class ServiceContrats {
         return new Fichier(objet.contenu(), morceaux[1]);
     }
 
-    @Transactional(readOnly = true)
-    Contrat lire(UUID id) {
-        return contrat(trouver(id));
-    }
-
-    /** Ligne visible par l'utilisateur, sinon 404 (on ne révèle pas l'existence d'un contrat d'autrui). */
-    Ligne trouver(UUID id) {
-        var params = new HashMap<String, Object>();
-        var where = new ArrayList<String>();
-        portee(utilisateurs.exiger(), where, params);
-        where.add("c.id = :id");
-        params.put("id", id);
-        params.put("aujourdhui", horloge.aujourdhui());
-        return jdbc.sql(SELECT + " WHERE " + String.join(" AND ", where)).params(params).query(this::ligne).optional()
-                .orElseThrow(() -> new ErreurMetier(CodeErreur.RESSOURCE_INTROUVABLE, "Contrat introuvable."));
-    }
-
     /** Ligne visible par l'utilisateur, sinon 404 (on ne révèle pas l'existence d'un contrat d'autrui). */
     Ligne trouver(UUID id) {
         var params = new HashMap<String, Object>();
