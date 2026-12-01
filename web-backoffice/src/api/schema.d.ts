@@ -742,6 +742,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/objets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes objets
+         * @description Véhicules du client connecté (compte `CLIENT`, sinon `403`), plus récents d'abord. Un
+         *     véhicule payé y entre à l'activation de son contrat, sans saisie. `assurance` est le
+         *     contrat actif en cours ou programmé de la plaque ; null si le véhicule n'est pas assuré.
+         */
+        get: operations["listerObjets"];
+        put?: never;
+        /**
+         * Ajouter un véhicule à la main
+         * @description Une plaque déjà enregistrée par le client, écrite ou non de la même façon, répond `409 VALEUR_DEJA_UTILISEE`.
+         */
+        post: operations["ajouterObjet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/objets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Un véhicule */
+        get: operations["lireObjet"];
+        /**
+         * Modifier un véhicule
+         * @description Remplace les champs saisis. L'immatriculation d'un véhicule qui a un contrat actif ne
+         *     change plus (`400 VALIDATION_ECHOUEE` sur `immatriculation`).
+         */
+        put: operations["modifierObjet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1284,6 +1334,53 @@ export interface components {
         };
         PageContrats: components["schemas"]["PageInfo"] & {
             contenu: components["schemas"]["Contrat"][];
+        };
+        ObjetDemande: {
+            immatriculation: string;
+            /** @description Facultatif. */
+            marque?: string | null;
+            /** @description Facultatif. */
+            modele?: string | null;
+            /** @description Au plus l'année suivante. */
+            annee: number;
+            puissanceFiscaleCv: number;
+            /**
+             * Format: date
+             * @description Facultatif.
+             */
+            finVisiteTechnique?: string | null;
+        };
+        AssuranceObjet: {
+            /** Format: uuid */
+            contratId: string;
+            numero: string;
+            compagnie: components["schemas"]["CompagnieResume"];
+            /** @description Codes des garanties accordées. */
+            garanties: string[];
+            /** Format: date */
+            dateDebut: string;
+            /** Format: date */
+            dateFin: string;
+            attestationDisponible: boolean;
+        };
+        Objet: {
+            /** Format: uuid */
+            id: string;
+            immatriculation: string;
+            marque: string | null;
+            modele: string | null;
+            annee: number;
+            puissanceFiscaleCv: number;
+            /** Format: date */
+            finVisiteTechnique: string | null;
+            /** @description Véhicule du dernier contrat payé (préremplit la simulation) ; null pour un véhicule jamais assuré ici. */
+            vehicule: components["schemas"]["VehiculeSouscription"] | null;
+            /** @description Contrat actif en cours ou programmé ; null si le véhicule n'est pas assuré. */
+            assurance: components["schemas"]["AssuranceObjet"] | null;
+            /** @description Carte grise déposée pour un contrat payé. */
+            carteGrise: boolean;
+            /** Format: date-time */
+            creeLe: string;
         };
         FraisOperation: {
             /** @description En pourcentage de la prime nette (P1). */
@@ -2670,6 +2767,117 @@ export interface operations {
             401: components["responses"]["NonAuthentifie"];
             403: components["responses"]["AccesRefuse"];
             404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerObjets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Véhicules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Objet"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    ajouterObjet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjetDemande"];
+            };
+        };
+        responses: {
+            /** @description Véhicule ajouté */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Objet"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireObjet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Véhicule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Objet"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierObjet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjetDemande"];
+            };
+        };
+        responses: {
+            /** @description Véhicule modifié */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Objet"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
             default: components["responses"]["ErreurInterne"];
         };
     };

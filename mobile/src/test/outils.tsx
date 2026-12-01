@@ -29,6 +29,9 @@ import MesContrats from '../app/contrats/index';
 import DetailContrat from '../app/contrats/[id]/index';
 import Attestation from '../app/contrats/[id]/attestation';
 import MesSimulations from '../app/simulations';
+import MesObjets from '../app/objets/index';
+import FicheObjet from '../app/objets/[id]';
+import AjoutObjet from '../app/objets/ajout';
 
 export const json = (corps: unknown, status = 200, entetes: Record<string, string> = {}) =>
   new Response(JSON.stringify(corps), { status, headers: { 'Content-Type': 'application/json', ...entetes } });
@@ -72,6 +75,7 @@ export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Repo
     'souscription/nouveau': NouveauDevis, 'souscription/devis/[id]': DetailDevis, 'souscription/pieces/[id]': Pieces,
     'souscription/paiement/[id]': PaiementDevis, 'souscription/attente/[id]': AttentePaiement,
     contrats: MesContrats, 'contrats/[id]/index': DetailContrat, 'contrats/[id]/attestation': Attestation, simulations: MesSimulations,
+    'objets/index': MesObjets, 'objets/[id]': FicheObjet, 'objets/ajout': AjoutObjet,
   }, { initialUrl });
 }
 

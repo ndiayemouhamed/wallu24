@@ -24,13 +24,16 @@ class ServiceSouscriptions implements Souscriptions {
     private final JdbcClient jdbc;
     private final Horloge horloge;
     private final JournalAudit journal;
+    private final ServiceObjets objets;
 
-    ServiceSouscriptions(DevisJdbc devis, ServiceDevis serviceDevis, JdbcClient jdbc, Horloge horloge, JournalAudit journal) {
+    ServiceSouscriptions(DevisJdbc devis, ServiceDevis serviceDevis, JdbcClient jdbc, Horloge horloge, JournalAudit journal,
+                         ServiceObjets objets) {
         this.devis = devis;
         this.serviceDevis = serviceDevis;
         this.jdbc = jdbc;
         this.horloge = horloge;
         this.journal = journal;
+        this.objets = objets;
     }
 
     @Override
@@ -75,6 +78,7 @@ class ServiceSouscriptions implements Souscriptions {
         jdbc.sql("UPDATE souscription.contrat SET statut = 'ACTIF', moyen_paiement = :m, paye_le = :le WHERE id = :id")
                 .param("m", moyen).param("le", DevisJdbc.utc(maintenant)).param("id", id).update();
         jdbc.sql("UPDATE souscription.devis SET contrat_id = :c WHERE id = :d").param("c", id).param("d", devisId).update();
+        objets.depuisDevis(devisId);
         journal.enregistrer(EvenementAudit.succes("SOUSCRIPTION.CONTRAT_ACTIVE").parActeur((UUID) ligne[3], null)
                 .surCible("contrat", id.toString()).avecDetails(Map.of("numero", numero, "le", maintenant.toString())));
         return new Activation(id, numero, false);

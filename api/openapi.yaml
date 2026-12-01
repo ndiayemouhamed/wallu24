@@ -37,6 +37,8 @@ tags:
     description: Paiement mobile ou carte, notifications des prestataires (lot 2).
   - name: Contrats
     description: Contrats et attestations (lot 2).
+  - name: Objets
+    description: Mes objets, les véhicules du client (lot 2, L2-T19).
 
 security:
   - jeton: []
@@ -1025,6 +1027,93 @@ paths:
         '404': { $ref: '#/components/responses/Introuvable' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  # ======================= Lot 2 : Mes objets =======================
+  /objets:
+    get:
+      tags: [Objets]
+      operationId: listerObjets
+      summary: Mes objets
+      description: |
+        Véhicules du client connecté (compte `CLIENT`, sinon `403`), plus récents d'abord. Un
+        véhicule payé y entre à l'activation de son contrat, sans saisie. `assurance` est le
+        contrat actif en cours ou programmé de la plaque ; null si le véhicule n'est pas assuré.
+      responses:
+        '200':
+          description: Véhicules
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Objet' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Objets]
+      operationId: ajouterObjet
+      summary: Ajouter un véhicule à la main
+      description: Une plaque déjà enregistrée par le client, écrite ou non de la même façon, répond `409 VALEUR_DEJA_UTILISEE`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ObjetDemande' }
+      responses:
+        '201':
+          description: Véhicule ajouté
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Objet' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /objets/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Objets]
+      operationId: lireObjet
+      summary: Un véhicule
+      responses:
+        '200':
+          description: Véhicule
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Objet' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Objets]
+      operationId: modifierObjet
+      summary: Modifier un véhicule
+      description: |
+        Remplace les champs saisis. L'immatriculation d'un véhicule qui a un contrat actif ne
+        change plus (`400 VALIDATION_ECHOUEE` sur `immatriculation`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ObjetDemande' }
+      responses:
+        '200':
+          description: Véhicule modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Objet' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
 components:
   securitySchemes:
     jeton:
@@ -1777,6 +1866,55 @@ components:
             contenu:
               type: array
               items: { $ref: '#/components/schemas/Contrat' }
+
+    # ---------- Lot 2 : Mes objets ----------
+    ObjetDemande:
+      type: object
+      required: [immatriculation, annee, puissanceFiscaleCv]
+      properties:
+        immatriculation: { type: string, pattern: '^[A-Z0-9][A-Z0-9 -]{1,29}$' }
+        marque: { type: [string, 'null'], maxLength: 40, description: 'Facultatif.' }
+        modele: { type: [string, 'null'], maxLength: 40, description: 'Facultatif.' }
+        annee: { type: integer, minimum: 1950, description: 'Au plus l''année suivante.' }
+        puissanceFiscaleCv: { type: integer, minimum: 1, maximum: 999 }
+        finVisiteTechnique: { type: [string, 'null'], format: date, description: 'Facultatif.' }
+    AssuranceObjet:
+      type: object
+      required: [contratId, numero, compagnie, garanties, dateDebut, dateFin, attestationDisponible]
+      properties:
+        contratId: { type: string, format: uuid }
+        numero: { type: string }
+        compagnie: { $ref: '#/components/schemas/CompagnieResume' }
+        garanties:
+          type: array
+          description: Codes des garanties accordées.
+          items: { type: string }
+        dateDebut: { type: string, format: date }
+        dateFin: { type: string, format: date }
+        attestationDisponible: { type: boolean }
+    Objet:
+      type: object
+      required: [id, immatriculation, marque, modele, annee, puissanceFiscaleCv, finVisiteTechnique, vehicule, assurance, carteGrise, creeLe]
+      properties:
+        id: { type: string, format: uuid }
+        immatriculation: { type: string }
+        marque: { type: [string, 'null'] }
+        modele: { type: [string, 'null'] }
+        annee: { type: integer }
+        puissanceFiscaleCv: { type: integer }
+        finVisiteTechnique: { type: [string, 'null'], format: date }
+        vehicule:
+          description: Véhicule du dernier contrat payé (préremplit la simulation) ; null pour un véhicule jamais assuré ici.
+          oneOf:
+            - $ref: '#/components/schemas/VehiculeSouscription'
+            - type: 'null'
+        assurance:
+          description: Contrat actif en cours ou programmé ; null si le véhicule n'est pas assuré.
+          oneOf:
+            - $ref: '#/components/schemas/AssuranceObjet'
+            - type: 'null'
+        carteGrise: { type: boolean, description: 'Carte grise déposée pour un contrat payé.' }
+        creeLe: { type: string, format: date-time }
 
     # ---------- Lot 2 : frais d'opération ----------
     FraisOperation:
