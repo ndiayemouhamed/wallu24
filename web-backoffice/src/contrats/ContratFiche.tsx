@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useSession } from '../auth/SessionContexte';
+import { peut, useSession } from '../auth/SessionContexte';
 import { Icone } from '../cadre/icones';
 import { Alerte, Carte, Definitions } from '../commun/composants';
 import { horodatage, jour } from '../sinistres/outils';
 import { BadgeContrat } from './ContratsListe';
 import { fcfa, MOYENS, nomAssure, telecharger, type Contrat } from './outils';
+import { Annulation, ouvrePieces, Paiements, Pieces } from './SuiviContrat';
 
 const ENERGIES: Record<string, string> = {
   ESSENCE: 'Essence', DIESEL: 'Diesel', HYBRIDE_ESSENCE: 'Hybride essence', HYBRIDE_DIESEL: 'Hybride diesel', ELECTRIQUE: 'Électrique',
@@ -15,21 +16,26 @@ const LIGNES: Record<string, string> = { NON_ACCORDEE: 'Non accordée', NON_DISP
 /** Fiche d'un contrat : assuré, véhicule, garanties, montants, paiement et documents. */
 export function ContratFiche() {
   const { id } = useParams();
-  const { api } = useSession();
+  const { api, etat } = useSession();
+  const moi = etat.statut === 'connecte' ? etat.moi : null;
   const [contrat, setContrat] = useState<Contrat | null>(null);
   const [introuvable, setIntrouvable] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     api.client.GET('/contrats/{id}', { params: { path: { id: id! } } }).then(({ data }) => {
       if (data) setContrat(data); else setIntrouvable(true);
     });
-  }, [api, id]);
+  }, [api, id, version]);
 
   if (introuvable) return <><h1 className="titre-page">Contrat introuvable</h1><p className="aide"><Link to="/contrats">Revenir à la liste</Link></p></>;
-  if (!contrat) return <p className="aide" aria-busy="true">Chargement…</p>;
+  if (!contrat || !moi) return <p className="aide" aria-busy="true">Chargement…</p>;
   const c = contrat;
   const v = c.vehicule;
+  const recharger = (texte: string) => { setMessage(texte); setVersion((n) => n + 1); };
+  const annulable = (c.statut === 'ACTIF' || c.statut === 'EN_ATTENTE_PAIEMENT') && peut(moi, '39m');
 
   async function document(type: 'attestation' | 'note-operation') {
     setErreur(null);
@@ -55,7 +61,9 @@ export function ContratFiche() {
         )}
       </div>
       {erreur && <Alerte>{erreur}</Alerte>}
-      {!c.attestationDisponible && <p className="aide">L'attestation et la note d'opération seront disponibles une fois le contrat payé.</p>}
+      {message && <Alerte type="succes">{message}</Alerte>}
+      {c.annulation && <Alerte>Contrat annulé le {horodatage(c.annulation.le)} : {c.annulation.motif}</Alerte>}
+      {!c.attestationDisponible && c.statut !== 'ANNULE' && <p className="aide">L'attestation et la note d'opération seront disponibles une fois le contrat payé.</p>}
       <div className="colonnes">
         <div className="colonne">
           <Carte titre="Assuré">
@@ -92,6 +100,9 @@ export function ContratFiche() {
           </Carte>
         </div>
       </div>
+      <Pieces contratId={c.id} ouvrir={ouvrePieces(moi)} />
+      <Paiements contratId={c.id} version={version} peutDeclarer={peut(moi, '39m')} contratAnnule={c.statut === 'ANNULE'} surDeclare={() => recharger('Remboursement déclaré.')} />
+      {annulable && <Annulation contrat={c} surAnnule={() => recharger('Contrat annulé.')} />}
     </>
   );
 }

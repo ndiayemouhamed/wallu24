@@ -25,17 +25,37 @@ class MoteurTarificationImpl implements MoteurTarification {
 
     private final BaremesRc baremes;
     private final JdbcClient jdbc;
-    private final Map<String, Regle> regles;
+    private final VersionsTarifsJdbc versions;
+    private final Map<String, Regle> reglesParDefaut;
+    /** Règles des versions publiées, par identifiant de version (une version publiée ne change plus). */
+    private final Map<java.util.UUID, Map<String, Regle>> reglesPubliees = new java.util.concurrent.ConcurrentHashMap<>();
 
-    MoteurTarificationImpl(BaremesRc baremes, JdbcClient jdbc, ChargeurJsonc chargeur) {
+    MoteurTarificationImpl(BaremesRc baremes, JdbcClient jdbc, ChargeurJsonc chargeur, VersionsTarifsJdbc versions) {
         this.baremes = baremes;
         this.jdbc = jdbc;
-        this.regles = new LecteurReglesGaranties(chargeur).lire().stream()
+        this.versions = versions;
+        this.reglesParDefaut = new LecteurReglesGaranties(chargeur).lire().stream()
                 .collect(Collectors.toUnmodifiableMap(r -> r.categorie() + "/" + r.garantie(), Function.identity()));
+    }
+
+    /**
+     * Règles de la version publiée de la compagnie (BO-T4) ; sans version publiée, celles du fichier,
+     * communes à toutes les compagnies (T12).
+     */
+    Map<String, Regle> regles(String compagnie) {
+        return versions.reglesPubliees(compagnie).map(p -> reglesPubliees.computeIfAbsent(p.versionId(), id -> {
+            var m = new java.util.HashMap<String, Regle>();
+            for (var n : versions.lireRegles(p.regles())) {
+                var r = LecteurReglesGaranties.regle(n);
+                m.put(r.categorie() + "/" + r.garantie(), r);
+            }
+            return Map.copyOf(m);
+        })).orElse(reglesParDefaut);
     }
 
     @Override
     public Resultat calculer(String compagnie, Vehicule v, List<String> garanties, int dureeMois) {
+        var regles = regles(compagnie);
         var lignes = new ArrayList<Ligne>();
         long total = 0;
         long primeRc = 0;

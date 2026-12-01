@@ -43,6 +43,13 @@ class SynchronisationBaremes implements ApplicationRunner {
         var contenu = new StringBuilder();
         lignes.forEach(l -> contenu.append(l).append('\n'));
         var empreinte = empreinte(contenu.toString());
+        // BO-T3 : après le premier chargement, les barèmes se gèrent par versions dans le back office.
+        if (jdbc.empreinteChargee().isPresent()) {
+            if (!jdbc.empreinteChargee().get().equals(empreinte)) {
+                LOG.warn("docs/tarification (barèmes RC) diffère du premier chargement : ignoré, les versions du back office font foi.");
+            }
+            return;
+        }
         if (jdbc.charger(lignes, empreinte, horloge.maintenant())) {
             LOG.info("Barèmes RC chargés : {} lignes", lignes.size());
             journal.enregistrer(EvenementAudit.succes(ACTION_AUDIT)

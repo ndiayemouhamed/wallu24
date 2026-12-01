@@ -78,13 +78,20 @@ final class MessagesSouscription {
             UUID id, String numero, StatutContrat statut, Compagnie compagnie, JsonNode vehicule, JsonNode lignes,
             LocalDate dateDebut, LocalDate dateFin, long totalPaye, Assure assure,
             @JsonInclude(JsonInclude.Include.ALWAYS) ReseauVendeur reseau, boolean attestationDisponible, Instant creeLe,
-            @JsonInclude(JsonInclude.Include.ALWAYS) PaiementContrat paiement, long primeTtc, long fraisOperation) {}
+            @JsonInclude(JsonInclude.Include.ALWAYS) PaiementContrat paiement, long primeTtc, long fraisOperation,
+            @JsonInclude(JsonInclude.Include.ALWAYS) Annulation annulation) {}
 
     /** Chiffres de la période pour le back office (contrats payés : actifs ou expirés). */
     record SyntheseContrats(long actifs, long primesTtc, long fraisOperation, long enAttentePaiement) {}
 
     record PageContrats(int page, int taille, long totalElements, int totalPages, List<Contrat> contenu,
                         @JsonInclude(JsonInclude.Include.ALWAYS) SyntheseContrats synthese) {}
+
+    /** Annulation par le back office (BO-T8). */
+    record Annulation(Instant le, String motif) {}
+
+    /** Pièce déposée, vue du back office (BO-T7). */
+    record PieceDeposee(TypePiece type, String typeContenu, int taille, Instant deposeLe) {}
 
     record Page<T>(int page, int taille, long totalElements, int totalPages, List<T> contenu) {}
 }

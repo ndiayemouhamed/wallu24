@@ -588,7 +588,7 @@ export interface paths {
         };
         /**
          * Moyens de paiement proposés
-         * @description Public. Wave, Orange Money, Free Money et carte bancaire (P3), dans l'ordre d'affichage.
+         * @description Public. Moyens autorisés dans le back office (P3, BO-T6), parmi Wave, Orange Money, Free Money et carte bancaire, dans l'ordre d'affichage.
          */
         get: operations["listerMoyensPaiement"];
         put?: never;
@@ -711,7 +711,8 @@ export interface paths {
          * Contrats
          * @description Un client voit ses contrats ; un compte de back office (permission 39sb), ceux de son
          *     opérateur ; la plateforme, tous. Tri : plus récents d'abord. Pour le back office, `synthese`
-         *     donne les chiffres de la période (`du`, `au`), sans tenir compte de `statut` ni de `q`.
+         *     donne les chiffres de la période (`du`, `au`), sans tenir compte de `statut` ni de `q`. Filtres du back office :
+         *     compagnie et client (fiche client, BO-T9).
          */
         get: operations["listerContrats"];
         put?: never;
@@ -1227,6 +1228,561 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tarifs/compagnies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compagnies tarifées, version publiée et brouillon en cours */
+        get: operations["listerTarifsCompagnies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tarifs/compagnies/{code}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Historique des versions de tarif d'une compagnie
+         * @description Plus récentes d'abord, avec l'auteur, la date de publication et le résumé des changements.
+         */
+        get: operations["listerVersionsTarif"];
+        put?: never;
+        /**
+         * Ouvrir un brouillon
+         * @description Permission 38ms. Copie de la version publiée, ou de la version `depuis` (retour à une version
+         *     antérieure : elle devient une nouvelle version). Un seul brouillon par compagnie (`409`).
+         */
+        post: operations["creerVersionTarif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tarifs/versions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Une version de tarif et son contenu */
+        get: operations["lireVersionTarif"];
+        /**
+         * Enregistrer le contenu d'un brouillon
+         * @description Permission 38ms. Remplace tout le contenu (barème RC saisi ou importé du modèle Excel, règles,
+         *     taxes et frais). Une ligne mal formée est refusée (`400`, chemin `rc[i]`, `regles[i]` ou
+         *     `frais[i]` dans `erreurs`). Le contrôle précédent devient caduc.
+         */
+        put: operations["modifierVersionTarif"];
+        post?: never;
+        /** Abandonner un brouillon */
+        delete: operations["abandonnerVersionTarif"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tarifs/versions/{id}/controle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulation de contrôle
+         * @description Contrôles bloquants (plages de puissance continues de 1 à 50 CV sans chevauchement, toutes les
+         *     énergies, catégories de la version publiée conservées) et primes d'un jeu de véhicules tests
+         *     comparées à la version publiée. Au-delà de 10 % d'écart, la publication demande une confirmation (BO-D2).
+         */
+        post: operations["controlerVersionTarif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tarifs/versions/{id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publier un brouillon
+         * @description Permission 38ms ; la personne qui a saisi publie (BO-D3). Exige un contrôle sur le contenu actuel,
+         *     sans anomalie, et `confirmerEcart` si l'écart dépasse 10 % (`422 CONTROLE_TARIF_REQUIS` sinon).
+         *     La version publiée précédente est archivée ; les nouveaux devis prennent les nouveaux tarifs,
+         *     les devis déjà émis gardent leur prix.
+         */
+        post: operations["publierVersionTarif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parametres/souscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paramètres de la souscription
+         * @description Comptes ayant l'une des permissions 36a, 36mr, 38ms ou 48ac, ou la plateforme.
+         */
+        get: operations["lireParametresSouscription"];
+        /**
+         * Modifier les paramètres de la souscription
+         * @description `ADMIN_PLATEFORME` seulement. Frais d'opération sans opérateur (P27 ; le taux d'un opérateur reste
+         *     sur `/operateurs/{id}/frais-operation`), moyens de paiement proposés (P3), durée de validité d'un
+         *     devis (P6) et durée d'affichage des devis enregistrés (P18). S'applique aux devis créés ensuite.
+         */
+        put: operations["modifierParametresSouscription"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/produits/{code}/pieces-requises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Pièces exigées pour un produit
+         * @description Par défaut, les quatre pièces (P12).
+         */
+        get: operations["lirePiecesRequises"];
+        /**
+         * Fixer les pièces exigées pour un produit
+         * @description Permission 38ms. S'applique aux devis existants non payés et aux suivants (contrôle au paiement).
+         */
+        put: operations["modifierPiecesRequises"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/{id}/pieces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Pièces déposées pour un contrat (back office) */
+        get: operations["listerPiecesContrat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/{id}/pieces/{typePiece}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                typePiece: components["schemas"]["TypePiece"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Ouvrir une pièce déposée
+         * @description `ADMIN_PLATEFORME` et `ADMIN_OPERATEUR` seulement (BO-D7) ; chaque ouverture est journalisée.
+         */
+        get: operations["lirePieceContrat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/{id}/paiements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Paiements d'un contrat et notifications reçues (back office) */
+        get: operations["listerPaiementsContrat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/{id}/annulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annuler un contrat
+         * @description Permission 39m. Contrat actif ou en attente de paiement (`409 CONTRAT_NON_ANNULABLE` sinon) :
+         *     il passe ANNULE, l'attestation n'est plus délivrée. Le remboursement, fait hors de l'application
+         *     tant que les prestataires réels ne sont pas branchés (BO-D6), peut être déclaré ici ou plus tard.
+         */
+        post: operations["annulerContrat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/paiements/{id}/remboursement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Déclarer un remboursement
+         * @description Permission 39m. Paiement confirmé d'un contrat annulé, ou paiement en double déjà marqué REMBOURSE (P7),
+         *     sans déclaration antérieure. Montant au plus égal au montant payé ; date au plus aujourd'hui.
+         */
+        post: operations["declarerRemboursement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clients de l'application
+         * @description Plateforme seulement (les clients ne sont rattachés à aucun opérateur). Recherche sur le nom, le prénom ou le téléphone.
+         */
+        get: operations["listerClients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Fiche d'un client
+         * @description Ses contrats s'obtiennent avec `GET /contrats?client={id}`.
+         */
+        get: operations["lireClient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{id}/blocage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Bloquer un client
+         * @description Plateforme. Connexion refusée, sessions fermées : ses jetons d'accès sont refusés dès la
+         *     requête suivante. Motif journalisé.
+         */
+        put: operations["bloquerClient"];
+        post?: never;
+        /** Débloquer un client */
+        delete: operations["debloquerClient"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/utilisateurs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Utilisateurs du back office
+         * @description Permission 48au. La plateforme voit tous les comptes ; un opérateur, les siens.
+         */
+        get: operations["listerUtilisateurs"];
+        put?: never;
+        /**
+         * Créer un utilisateur du back office
+         * @description Attribution d'un profil existant (BO-D4) parmi ceux de `GET /utilisateurs/profils`. Un mot de
+         *     passe provisoire est tiré au hasard et rendu une seule fois, à transmettre à la personne.
+         */
+        post: operations["creerUtilisateur"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/utilisateurs/profils": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profils que le compte connecté peut attribuer */
+        get: operations["listerProfilsAttribuables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/utilisateurs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Un utilisateur du back office */
+        get: operations["lireUtilisateur"];
+        /**
+         * Modifier le profil, activer ou désactiver un utilisateur
+         * @description Désactiver ferme ses sessions. On ne modifie ni son propre profil ni son propre statut.
+         */
+        put: operations["modifierUtilisateur"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/utilisateurs/{id}/mot-de-passe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser le mot de passe
+         * @description Nouveau mot de passe provisoire, rendu une seule fois ; sessions fermées, verrou d'échecs levé.
+         */
+        post: operations["reinitialiserMotDePasse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Promotions en cours (accueil de l'application)
+         * @description Public. Promotions actives dont la période contient aujourd'hui (Africa/Dakar), par ordre d'affichage.
+         */
+        get: operations["listerPromotionsEnCours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promotions/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Image d'une promotion */
+        get: operations["lireImagePromotion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contenus/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Toutes les promotions (back office)
+         * @description Permission 42gp. En cours d'abord.
+         */
+        get: operations["listerPromotions"];
+        put?: never;
+        /** Créer une promotion */
+        post: operations["creerPromotion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contenus/promotions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Modifier une promotion */
+        put: operations["modifierPromotion"];
+        post?: never;
+        /** Supprimer une promotion */
+        delete: operations["supprimerPromotion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contenus/promotions/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Déposer l'image d'une promotion
+         * @description Corps : l'image brute, PNG ou JPEG, 1 Mo au plus.
+         */
+        put: operations["deposerImagePromotion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tableau-de-bord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tableau de bord du back office
+         * @description Permission 44ar (opérateur : ses ventes ; plateforme : toutes). Ventes = contrats payés dans la
+         *     période, hors annulés. Par défaut, les 30 derniers jours ; un an au plus.
+         */
+        get: operations["lireTableauDeBord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1261,7 +1817,7 @@ export interface components {
          * @description Code d'erreur stable. Statut HTTP associé dans api/codes-erreur.md.
          * @enum {string}
          */
-        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "CONTROLE_TARIF_REQUIS" | "CONTRAT_NON_ANNULABLE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
         /** @description Écran « Nouveau compte » (V3). */
         InscriptionRequete: {
             /** @enum {string} */
@@ -1775,6 +2331,8 @@ export interface components {
             primeTtc: number;
             /** @description Frais d'opération Walloo24, en FCFA (totalPaye = primeTtc + fraisOperation). */
             fraisOperation: number;
+            /** @description Annulation par le back office (BO-T8) ; null sinon. */
+            annulation?: components["schemas"]["Annulation"] | null;
         };
         PaiementContrat: {
             moyen: components["schemas"]["MoyenPaiement"];
@@ -2102,6 +2660,378 @@ export interface components {
             garanties: string[];
             version: number;
         };
+        CompagnieTarifs: {
+            compagnie: string;
+            numeroPublie?: number | null;
+            /** Format: date-time */
+            publieLe?: string | null;
+            /** Format: uuid */
+            brouillonId?: string | null;
+        };
+        NouvelleVersionTarif: {
+            /**
+             * Format: uuid
+             * @description Version à reprendre ; par défaut la version publiée.
+             */
+            depuis?: string | null;
+            commentaire?: string | null;
+        };
+        PlageRc: {
+            categorie: string;
+            energie: components["schemas"]["Energie"];
+            remorque: boolean;
+            /** @description Puissance fiscale de début (CV), incluse. */
+            de: number;
+            /** @description Puissance de fin (CV), incluse ; au-delà de 50 CV, la prime de 50 CV s'applique. */
+            a: number;
+            /** @description Prime annuelle en FCFA. */
+            montant: number;
+        };
+        /**
+         * @description Règle de calcul d'une garantie hors RC, au format de docs/tarification/regles_garanties.json.
+         *     Méthodes : POURCENT_VALEUR_DECLAREE et POURCENT_VALEUR_NEUVE (taux, minimum et maximum facultatifs),
+         *     PLAGES_PUISSANCE (plages), POURCENT_CAPITAL_PLAFONNE (taux, plafond, partValeurDeclaree), MONTANT_FIXE (montant).
+         *     Taux en fraction écrite en texte (« 0.0021 » = 0,21 %).
+         */
+        RegleGarantie: {
+            categorie: string;
+            garantie: string;
+            /** @enum {string} */
+            methode: "POURCENT_VALEUR_DECLAREE" | "POURCENT_VALEUR_NEUVE" | "PLAGES_PUISSANCE" | "POURCENT_CAPITAL_PLAFONNE" | "MONTANT_FIXE";
+            taux?: string;
+            minimum?: number | null;
+            maximum?: number | null;
+            plafond?: number;
+            partValeurDeclaree?: string;
+            montant?: number;
+            plages?: {
+                de: number;
+                a?: number | null;
+                montant: number;
+            }[];
+        };
+        FraisTarif: {
+            ordre: number;
+            /** @example FGA */
+            code: string;
+            libelle: string;
+            /** @enum {string} */
+            type: "MONTANT" | "TAUX";
+            /** @description Pourcentage en texte (« 2.5 ») pour un TAUX. */
+            tauxPourcent?: string | null;
+            /** @enum {string|null} */
+            base?: "RC" | "GARANTIES" | "CUMUL" | null;
+            montant?: number | null;
+        };
+        DifferencesTarif: {
+            /** @description Plages RC ajoutées, modifiées ou retirées. */
+            rc: number;
+            regles: number;
+            frais: number;
+            details: string[];
+        };
+        ComparaisonPrime: {
+            categorie: string;
+            vehicule: string;
+            primeActuelle?: number | null;
+            primeNouvelle?: number | null;
+            ecart?: number | null;
+            ecartPourcent?: number | null;
+        };
+        ControleTarif: {
+            /** Format: date-time */
+            effectueLe: string;
+            bloquants: string[];
+            comparaisons: components["schemas"]["ComparaisonPrime"][];
+            ecartMaxPourcent?: number | null;
+            confirmationRequise: boolean;
+        };
+        VersionTarifResume: {
+            /** Format: uuid */
+            id: string;
+            compagnie: string;
+            numero: number;
+            /** @enum {string} */
+            statut: "BROUILLON" | "PUBLIEE" | "ARCHIVEE";
+            commentaire?: string | null;
+            creePar?: string | null;
+            /** Format: date-time */
+            creeLe: string;
+            publiePar?: string | null;
+            /** Format: date-time */
+            publieLe?: string | null;
+            differences?: components["schemas"]["DifferencesTarif"] | null;
+        };
+        VersionTarif: components["schemas"]["VersionTarifResume"] & {
+            rc: components["schemas"]["PlageRc"][];
+            regles: components["schemas"]["RegleGarantie"][];
+            frais: components["schemas"]["FraisTarif"][];
+            /** @description Dernier contrôle d'un brouillon, s'il porte sur son contenu actuel. */
+            controle?: components["schemas"]["ControleTarif"] | null;
+            version: number;
+        };
+        VersionTarifModification: {
+            commentaire?: string | null;
+            rc: components["schemas"]["PlageRc"][];
+            regles: components["schemas"]["RegleGarantie"][];
+            frais: components["schemas"]["FraisTarif"][];
+            version: number;
+        };
+        PublicationTarif: {
+            /** @default false */
+            confirmerEcart: boolean;
+            version: number;
+        };
+        ParametresSouscriptionSaisie: {
+            /** @description Pourcentage de la prime nette (P27). */
+            fraisOperationDefaut: number;
+            validiteDevisMinutes: number;
+            conservationDevisJours: number;
+            moyensPaiement: components["schemas"]["MoyenPaiement"][];
+        };
+        ParametresSouscription: components["schemas"]["ParametresSouscriptionSaisie"] & {
+            /** Format: date-time */
+            modifieLe?: string | null;
+            modifiePar?: string | null;
+        };
+        PiecesRequisesSaisie: {
+            pieces: components["schemas"]["TypePiece"][];
+        };
+        PiecesRequises: {
+            produit: string;
+            pieces: components["schemas"]["TypePiece"][];
+        };
+        Annulation: {
+            /** Format: date-time */
+            le: string;
+            motif: string;
+        };
+        PieceDeposee: {
+            type: components["schemas"]["TypePiece"];
+            /** @enum {string} */
+            typeContenu: "image/jpeg" | "image/png" | "application/pdf";
+            taille: number;
+            /** Format: date-time */
+            deposeLe: string;
+        };
+        NotificationRecue: {
+            /** Format: date-time */
+            recueLe: string;
+            prestataire: string;
+            reference: string;
+            traitee: boolean;
+        };
+        RemboursementDeclare: {
+            /** Format: date */
+            le: string;
+            reference: string;
+            montant: number;
+            declarePar?: string | null;
+            /** Format: date-time */
+            declareLe?: string | null;
+        };
+        PaiementSuivi: {
+            /** Format: uuid */
+            id: string;
+            moyen: components["schemas"]["MoyenPaiement"];
+            statut: components["schemas"]["StatutPaiement"];
+            montant: number;
+            telephone?: string | null;
+            simulateur: boolean;
+            reference?: string | null;
+            /** Format: date-time */
+            creeLe: string;
+            /** Format: date-time */
+            confirmeLe?: string | null;
+            remboursement?: components["schemas"]["RemboursementDeclare"] | null;
+            notifications: components["schemas"]["NotificationRecue"][];
+        };
+        RemboursementSaisie: {
+            /** @description Référence de l'opération de remboursement chez le prestataire. */
+            reference: string;
+            /** Format: date */
+            rembourseLe: string;
+            montant: number;
+        };
+        AnnulationSaisie: {
+            motif: string;
+            remboursement?: components["schemas"]["RemboursementSaisie"] | null;
+        };
+        ClientResume: {
+            /** Format: uuid */
+            id: string;
+            telephone: string;
+            prenom?: string | null;
+            nom?: string | null;
+            /** @enum {string} */
+            statut: "ACTIF" | "INACTIF";
+            /** Format: date-time */
+            inscritLe: string;
+        };
+        PageClients: {
+            contenu: components["schemas"]["ClientResume"][];
+            page: number;
+            taille: number;
+            totalElements: number;
+            totalPages: number;
+        };
+        ClientFiche: {
+            /** Format: uuid */
+            id: string;
+            telephone: string;
+            civilite?: string | null;
+            prenom?: string | null;
+            nom?: string | null;
+            email?: string | null;
+            type?: string | null;
+            /** @enum {string} */
+            statut: "ACTIF" | "INACTIF";
+            /** Format: date-time */
+            inscritLe: string;
+            blocage?: {
+                /** Format: date-time */
+                le: string;
+                motif: string;
+                par?: string | null;
+            } | null;
+            sessionsOuvertes: number;
+        };
+        ProfilAttribuable: {
+            /** @enum {string} */
+            code: "ADMIN_PLATEFORME" | "ADMIN_OPERATEUR" | "GESTIONNAIRE_OPERATEUR";
+            libelle: string;
+            avecOperateur: boolean;
+        };
+        UtilisateurBackOffice: {
+            /** Format: uuid */
+            id: string;
+            login: string;
+            nom?: string | null;
+            email?: string | null;
+            /** Format: uuid */
+            operateurId?: string | null;
+            operateurNom?: string | null;
+            profil?: string | null;
+            actif: boolean;
+            /** Format: date-time */
+            creeLe: string;
+        };
+        PageUtilisateurs: {
+            contenu: components["schemas"]["UtilisateurBackOffice"][];
+            page: number;
+            taille: number;
+            totalElements: number;
+            totalPages: number;
+        };
+        UtilisateurCreation: {
+            login: string;
+            nom?: string | null;
+            /** Format: email */
+            email?: string | null;
+            profil: string;
+            /**
+             * Format: uuid
+             * @description Pour la plateforme ; un opérateur crée dans le sien.
+             */
+            operateurId?: string | null;
+        };
+        UtilisateurModification: {
+            nom?: string | null;
+            /** Format: email */
+            email?: string | null;
+            profil: string;
+            actif: boolean;
+        };
+        UtilisateurAvecMotDePasse: {
+            utilisateur: components["schemas"]["UtilisateurBackOffice"];
+            /** @description Rendu une seule fois. */
+            motDePasseProvisoire: string;
+        };
+        PromotionPublique: {
+            /** Format: uuid */
+            id: string;
+            titre: string;
+            texte?: string | null;
+            /** @description Code de la compagnie mise en avant. */
+            compagnie?: string | null;
+            /** @enum {string|null} */
+            lien?: "SIMULATION" | "AUCUN" | null;
+            /** @description Chemin de l'image. */
+            image?: string | null;
+        };
+        PromotionSaisie: {
+            titre: string;
+            texte?: string | null;
+            compagnie?: string | null;
+            /** @enum {string|null} */
+            lien?: "SIMULATION" | "AUCUN" | null;
+            /** Format: date */
+            debut: string;
+            /** Format: date */
+            fin: string;
+            ordre: number;
+            actif: boolean;
+            /** @description Obligatoire pour une modification. */
+            version?: number | null;
+        };
+        Promotion: {
+            /** Format: uuid */
+            id: string;
+            titre: string;
+            texte?: string | null;
+            compagnie?: string | null;
+            lien?: string | null;
+            /** Format: date */
+            debut: string;
+            /** Format: date */
+            fin: string;
+            ordre: number;
+            actif: boolean;
+            /** @description Affichée aujourd'hui dans l'application. */
+            enCours: boolean;
+            image?: string | null;
+            version: number;
+            /** Format: date-time */
+            modifieLe: string;
+        };
+        TotalVentes: {
+            nombre: number;
+            montant: number;
+        };
+        TableauDeBord: {
+            /** Format: date */
+            du: string;
+            /** Format: date */
+            au: string;
+            ventes: components["schemas"]["TotalVentes"];
+            ventesDuJour: components["schemas"]["TotalVentes"];
+            contratsActifs: number;
+            paiementsDuJour: {
+                total: number;
+                confirmes: number;
+                enAttente: number;
+                echoues: number;
+                rembourses: number;
+                montantConfirme: number;
+                parMoyen: {
+                    moyen: components["schemas"]["MoyenPaiement"];
+                    nombre: number;
+                    montant: number;
+                }[];
+            };
+            parCompagnie: {
+                compagnie: string;
+                nom: string;
+                nombre: number;
+                montant: number;
+            }[];
+            parJour: {
+                /** Format: date */
+                jour: string;
+                nombre: number;
+                montant: number;
+            }[];
+        };
     };
     responses: {
         /** @description Requête illisible ou champs invalides (`REQUETE_INVALIDE`, `VALIDATION_ECHOUEE`). */
@@ -2255,6 +3185,11 @@ export interface components {
         ContratsDu: string;
         /** @description Souscrits jusqu'à ce jour inclus (heure de Dakar) ; pas avant `du`. */
         ContratsAu: string;
+        /** @description Créés à partir de cette date (incluse, fuseau Africa/Dakar). */
+        FiltreDu: string;
+        /** @description Créés jusqu'à cette date (incluse). */
+        FiltreAu: string;
+        FiltreCompagnie: string;
         CodeCompagnie: string;
         Id: string;
         /** @description Numéro de page, à partir de 0. */
@@ -3427,6 +4362,9 @@ export interface operations {
                 du?: components["parameters"]["ContratsDu"];
                 /** @description Souscrits jusqu'à ce jour inclus (heure de Dakar) ; pas avant `du`. */
                 au?: components["parameters"]["ContratsAu"];
+                compagnie?: components["parameters"]["FiltreCompagnie"];
+                /** @description Contrats d'un client (fiche client du back office, BO-T9). */
+                client?: string;
             };
             header?: never;
             path?: never;
@@ -3458,6 +4396,7 @@ export interface operations {
                 du?: components["parameters"]["ContratsDu"];
                 /** @description Souscrits jusqu'à ce jour inclus (heure de Dakar) ; pas avant `du`. */
                 au?: components["parameters"]["ContratsAu"];
+                compagnie?: components["parameters"]["FiltreCompagnie"];
             };
             header?: never;
             path?: never;
@@ -4319,6 +5258,972 @@ export interface operations {
             404: components["responses"]["Introuvable"];
             409: components["responses"]["Conflit"];
             422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerTarifsCompagnies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Compagnies */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompagnieTarifs"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerVersionsTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionTarifResume"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    creerVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NouvelleVersionTarif"];
+            };
+        };
+        responses: {
+            /** @description Brouillon créé */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionTarif"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionTarif"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionTarifModification"];
+            };
+        };
+        responses: {
+            /** @description Brouillon enregistré */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionTarif"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    abandonnerVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Brouillon supprimé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    controlerVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Résultat du contrôle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControleTarif"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    publierVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicationTarif"];
+            };
+        };
+        responses: {
+            /** @description Version publiée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionTarif"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireParametresSouscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paramètres en vigueur (valeurs par défaut tant qu'ils n'ont pas été modifiés) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParametresSouscription"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierParametresSouscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParametresSouscriptionSaisie"];
+            };
+        };
+        responses: {
+            /** @description Paramètres enregistrés */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParametresSouscription"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lirePiecesRequises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pièces exigées */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiecesRequises"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierPiecesRequises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PiecesRequisesSaisie"];
+            };
+        };
+        responses: {
+            /** @description Pièces enregistrées */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiecesRequises"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerPiecesContrat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pièces */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PieceDeposee"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lirePieceContrat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                typePiece: components["schemas"]["TypePiece"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerPaiementsContrat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paiements, plus récents d'abord */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaiementSuivi"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    annulerContrat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnulationSaisie"];
+            };
+        };
+        responses: {
+            /** @description Contrat annulé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    declarerRemboursement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemboursementSaisie"];
+            };
+        };
+        responses: {
+            /** @description Remboursement déclaré */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerClients: {
+        parameters: {
+            query?: {
+                /** @description Numéro de page, à partir de 0. */
+                page?: components["parameters"]["Page"];
+                taille?: components["parameters"]["Taille"];
+                q?: string;
+                statut?: "ACTIF" | "INACTIF";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Clients, plus récents d'abord */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageClients"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFiche"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    bloquerClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motif: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Client bloqué */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFiche"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    debloquerClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client débloqué */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFiche"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerUtilisateurs: {
+        parameters: {
+            query?: {
+                /** @description Numéro de page, à partir de 0. */
+                page?: components["parameters"]["Page"];
+                taille?: components["parameters"]["Taille"];
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Utilisateurs, par login */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageUtilisateurs"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    creerUtilisateur: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UtilisateurCreation"];
+            };
+        };
+        responses: {
+            /** @description Compte créé */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisateurAvecMotDePasse"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerProfilsAttribuables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profils */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilAttribuable"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireUtilisateur: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Utilisateur */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisateurBackOffice"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierUtilisateur: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UtilisateurModification"];
+            };
+        };
+        responses: {
+            /** @description Utilisateur modifié */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisateurBackOffice"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    reinitialiserMotDePasse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mot de passe provisoire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisateurAvecMotDePasse"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerPromotionsEnCours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Promotions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionPublique"][];
+                };
+            };
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireImagePromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                    "image/jpeg": string;
+                };
+            };
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerPromotions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Promotions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Promotion"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    creerPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionSaisie"];
+            };
+        };
+        responses: {
+            /** @description Promotion créée */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Promotion"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionSaisie"];
+            };
+        };
+        responses: {
+            /** @description Promotion modifiée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Promotion"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    supprimerPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Promotion supprimée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    deposerImagePromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description Image enregistrée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            413: components["responses"]["FichierTropVolumineux"];
+            415: components["responses"]["TypeMediaNonSupporte"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireTableauDeBord: {
+        parameters: {
+            query?: {
+                /** @description Créés à partir de cette date (incluse, fuseau Africa/Dakar). */
+                du?: components["parameters"]["FiltreDu"];
+                /** @description Créés jusqu'à cette date (incluse). */
+                au?: components["parameters"]["FiltreAu"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Indicateurs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableauDeBord"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
             default: components["responses"]["ErreurInterne"];
         };
     };

@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -54,9 +55,12 @@ class ServicePaiement {
     private final Horloge horloge;
     private final JournalAudit journal;
     private final JsonMapper json;
+    private final sn.walloo.common.api.Parametres parametres;
 
     ServicePaiement(JdbcClient jdbc, Souscriptions souscriptions, PrestatairePaiement prestataire,
-                    UtilisateurCourant utilisateurs, Horloge horloge, JournalAudit journal, JsonMapper json) {
+                    UtilisateurCourant utilisateurs, Horloge horloge, JournalAudit journal, JsonMapper json,
+                    sn.walloo.common.api.Parametres parametres) {
+        this.parametres = parametres;
         this.jdbc = jdbc;
         this.souscriptions = souscriptions;
         this.prestataire = prestataire;
@@ -68,12 +72,26 @@ class ServicePaiement {
 
     record Resultat(Paiement paiement, boolean cree) {}
 
+    /** Moyens autorisés (P3, BO-T6) : tous par défaut. */
+    List<Moyen> moyensAutorises() {
+        var valeur = parametres.lire(sn.walloo.common.api.Parametres.MOYENS_PAIEMENT);
+        if (valeur.isEmpty()) {
+            return List.of(Moyen.values());
+        }
+        var codes = java.util.Arrays.asList(valeur.get().valeur().split(","));
+        return java.util.Arrays.stream(Moyen.values()).filter(m -> codes.contains(m.name())).toList();
+    }
+
     @Transactional
     Resultat payer(UUID devisId, String cle, PaiementDemande demande) {
         var client = client();
         var existant = parCle(client, cle);
         if (existant.isPresent()) {
             return new Resultat(existant.get(), false);
+        }
+        if (!moyensAutorises().contains(demande.moyen())) {
+            throw ErreurMetier.surChamp(CodeErreur.MOYEN_PAIEMENT_NON_AUTORISE, "Ce moyen de paiement n'est pas proposé.",
+                    "moyen", "moyens possibles : " + moyensAutorises());
         }
         var avant = souscriptions.preparerPaiement(devisId, client);
         var id = UUID.randomUUID();

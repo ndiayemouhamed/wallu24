@@ -28,6 +28,12 @@ tags:
   - name: Authentification
   - name: Organisation
   - name: Catalogue
+  - name: Comptes
+    description: Clients et utilisateurs du back office (BO-T9, BO-T10).
+  - name: Contenus
+    description: Promotions de l'accueil (BO-T11).
+  - name: Tarifs
+    description: Tarifs versionnés des compagnies (back office, BO-T3 à BO-T5).
   - name: Simulation
   - name: Inscription
     description: Compte client par téléphone et code secret (lot 2).
@@ -853,7 +859,7 @@ paths:
       tags: [Paiement]
       operationId: listerMoyensPaiement
       summary: Moyens de paiement proposés
-      description: Public. Wave, Orange Money, Free Money et carte bancaire (P3), dans l'ordre d'affichage.
+      description: Public. Moyens autorisés dans le back office (P3, BO-T6), parmi Wave, Orange Money, Free Money et carte bancaire, dans l'ordre d'affichage.
       security: []
       responses:
         '200':
@@ -992,7 +998,8 @@ paths:
       description: |
         Un client voit ses contrats ; un compte de back office (permission 39sb), ceux de son
         opérateur ; la plateforme, tous. Tri : plus récents d'abord. Pour le back office, `synthese`
-        donne les chiffres de la période (`du`, `au`), sans tenir compte de `statut` ni de `q`.
+        donne les chiffres de la période (`du`, `au`), sans tenir compte de `statut` ni de `q`. Filtres du back office :
+        compagnie et client (fiche client, BO-T9).
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Taille'
@@ -1002,6 +1009,11 @@ paths:
         - $ref: '#/components/parameters/RechercheContrat'
         - $ref: '#/components/parameters/ContratsDu'
         - $ref: '#/components/parameters/ContratsAu'
+        - $ref: '#/components/parameters/FiltreCompagnie'
+        - name: client
+          in: query
+          description: Contrats d'un client (fiche client du back office, BO-T9).
+          schema: { type: string, format: uuid }
       responses:
         '200':
           description: Contrats
@@ -1027,6 +1039,7 @@ paths:
         - $ref: '#/components/parameters/RechercheContrat'
         - $ref: '#/components/parameters/ContratsDu'
         - $ref: '#/components/parameters/ContratsAu'
+        - $ref: '#/components/parameters/FiltreCompagnie'
       responses:
         '200':
           description: Contrats
@@ -1697,6 +1710,742 @@ paths:
         '422': { $ref: '#/components/responses/RegleMetier' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  # ======================= Back office : tarifs versionnés (BO-T3 à BO-T5) =======================
+  /tarifs/compagnies:
+    get:
+      tags: [Tarifs]
+      operationId: listerTarifsCompagnies
+      summary: Compagnies tarifées, version publiée et brouillon en cours
+      responses:
+        '200':
+          description: Compagnies
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CompagnieTarifs' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /tarifs/compagnies/{code}/versions:
+    parameters:
+      - $ref: '#/components/parameters/CodeCompagnie'
+    get:
+      tags: [Tarifs]
+      operationId: listerVersionsTarif
+      summary: Historique des versions de tarif d'une compagnie
+      description: Plus récentes d'abord, avec l'auteur, la date de publication et le résumé des changements.
+      responses:
+        '200':
+          description: Versions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/VersionTarifResume' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Tarifs]
+      operationId: creerVersionTarif
+      summary: Ouvrir un brouillon
+      description: |
+        Permission 38ms. Copie de la version publiée, ou de la version `depuis` (retour à une version
+        antérieure : elle devient une nouvelle version). Un seul brouillon par compagnie (`409`).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NouvelleVersionTarif' }
+      responses:
+        '201':
+          description: Brouillon créé
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionTarif' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /tarifs/versions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Tarifs]
+      operationId: lireVersionTarif
+      summary: Une version de tarif et son contenu
+      responses:
+        '200':
+          description: Version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionTarif' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Tarifs]
+      operationId: modifierVersionTarif
+      summary: Enregistrer le contenu d'un brouillon
+      description: |
+        Permission 38ms. Remplace tout le contenu (barème RC saisi ou importé du modèle Excel, règles,
+        taxes et frais). Une ligne mal formée est refusée (`400`, chemin `rc[i]`, `regles[i]` ou
+        `frais[i]` dans `erreurs`). Le contrôle précédent devient caduc.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionTarifModification' }
+      responses:
+        '200':
+          description: Brouillon enregistré
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionTarif' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    delete:
+      tags: [Tarifs]
+      operationId: abandonnerVersionTarif
+      summary: Abandonner un brouillon
+      responses:
+        '204': { description: "Brouillon supprimé" }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /tarifs/versions/{id}/controle:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Tarifs]
+      operationId: controlerVersionTarif
+      summary: Simulation de contrôle
+      description: |
+        Contrôles bloquants (plages de puissance continues de 1 à 50 CV sans chevauchement, toutes les
+        énergies, catégories de la version publiée conservées) et primes d'un jeu de véhicules tests
+        comparées à la version publiée. Au-delà de 10 % d'écart, la publication demande une confirmation (BO-D2).
+      responses:
+        '200':
+          description: Résultat du contrôle
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ControleTarif' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /tarifs/versions/{id}/publication:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Tarifs]
+      operationId: publierVersionTarif
+      summary: Publier un brouillon
+      description: |
+        Permission 38ms ; la personne qui a saisi publie (BO-D3). Exige un contrôle sur le contenu actuel,
+        sans anomalie, et `confirmerEcart` si l'écart dépasse 10 % (`422 CONTROLE_TARIF_REQUIS` sinon).
+        La version publiée précédente est archivée ; les nouveaux devis prennent les nouveaux tarifs,
+        les devis déjà émis gardent leur prix.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PublicationTarif' }
+      responses:
+        '200':
+          description: Version publiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionTarif' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  # ======================= Back office : paramètres de souscription (BO-T6) =======================
+  /parametres/souscription:
+    get:
+      tags: [Souscription]
+      operationId: lireParametresSouscription
+      summary: Paramètres de la souscription
+      description: Comptes ayant l'une des permissions 36a, 36mr, 38ms ou 48ac, ou la plateforme.
+      responses:
+        '200':
+          description: Paramètres en vigueur (valeurs par défaut tant qu'ils n'ont pas été modifiés)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParametresSouscription' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Souscription]
+      operationId: modifierParametresSouscription
+      summary: Modifier les paramètres de la souscription
+      description: |
+        `ADMIN_PLATEFORME` seulement. Frais d'opération sans opérateur (P27 ; le taux d'un opérateur reste
+        sur `/operateurs/{id}/frais-operation`), moyens de paiement proposés (P3), durée de validité d'un
+        devis (P6) et durée d'affichage des devis enregistrés (P18). S'applique aux devis créés ensuite.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ParametresSouscriptionSaisie' }
+      responses:
+        '200':
+          description: Paramètres enregistrés
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParametresSouscription' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /catalogue/produits/{code}/pieces-requises:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string, examples: [AXA-AUTO] }
+    get:
+      tags: [Souscription]
+      operationId: lirePiecesRequises
+      summary: Pièces exigées pour un produit
+      description: Par défaut, les quatre pièces (P12).
+      responses:
+        '200':
+          description: Pièces exigées
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PiecesRequises' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Souscription]
+      operationId: modifierPiecesRequises
+      summary: Fixer les pièces exigées pour un produit
+      description: Permission 38ms. S'applique aux devis existants non payés et aux suivants (contrôle au paiement).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PiecesRequisesSaisie' }
+      responses:
+        '200':
+          description: Pièces enregistrées
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PiecesRequises' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  # ======================= Back office : contrats, paiements, annulation (BO-T7, BO-T8) =======================
+  /contrats/{id}/pieces:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Contrats]
+      operationId: listerPiecesContrat
+      summary: Pièces déposées pour un contrat (back office)
+      responses:
+        '200':
+          description: Pièces
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PieceDeposee' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contrats/{id}/pieces/{typePiece}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: typePiece
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/TypePiece' }
+    get:
+      tags: [Contrats]
+      operationId: lirePieceContrat
+      summary: Ouvrir une pièce déposée
+      description: "`ADMIN_PLATEFORME` et `ADMIN_OPERATEUR` seulement (BO-D7) ; chaque ouverture est journalisée."
+      responses:
+        '200':
+          description: Fichier
+          content:
+            image/jpeg: { schema: { type: string, contentMediaType: image/jpeg } }
+            image/png: { schema: { type: string, contentMediaType: image/png } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contrats/{id}/paiements:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Contrats]
+      operationId: listerPaiementsContrat
+      summary: Paiements d'un contrat et notifications reçues (back office)
+      responses:
+        '200':
+          description: Paiements, plus récents d'abord
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PaiementSuivi' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contrats/{id}/annulation:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Contrats]
+      operationId: annulerContrat
+      summary: Annuler un contrat
+      description: |
+        Permission 39m. Contrat actif ou en attente de paiement (`409 CONTRAT_NON_ANNULABLE` sinon) :
+        il passe ANNULE, l'attestation n'est plus délivrée. Le remboursement, fait hors de l'application
+        tant que les prestataires réels ne sont pas branchés (BO-D6), peut être déclaré ici ou plus tard.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnnulationSaisie' }
+      responses:
+        '204': { description: Contrat annulé }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /paiements/{id}/remboursement:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Paiement]
+      operationId: declarerRemboursement
+      summary: Déclarer un remboursement
+      description: |
+        Permission 39m. Paiement confirmé d'un contrat annulé, ou paiement en double déjà marqué REMBOURSE (P7),
+        sans déclaration antérieure. Montant au plus égal au montant payé ; date au plus aujourd'hui.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RemboursementSaisie' }
+      responses:
+        '204': { description: Remboursement déclaré }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  # ======================= Back office : clients et utilisateurs (BO-T9, BO-T10) =======================
+  /clients:
+    get:
+      tags: [Comptes]
+      operationId: listerClients
+      summary: Clients de l'application
+      description: Plateforme seulement (les clients ne sont rattachés à aucun opérateur). Recherche sur le nom, le prénom ou le téléphone.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 80 }
+        - name: statut
+          in: query
+          schema: { type: string, enum: [ACTIF, INACTIF] }
+      responses:
+        '200':
+          description: Clients, plus récents d'abord
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageClients' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /clients/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Comptes]
+      operationId: lireClient
+      summary: Fiche d'un client
+      description: Ses contrats s'obtiennent avec `GET /contrats?client={id}`.
+      responses:
+        '200':
+          description: Client
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientFiche' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /clients/{id}/blocage:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Comptes]
+      operationId: bloquerClient
+      summary: Bloquer un client
+      description: |
+        Plateforme. Connexion refusée, sessions fermées : ses jetons d'accès sont refusés dès la
+        requête suivante. Motif journalisé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motif]
+              properties:
+                motif: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200':
+          description: Client bloqué
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientFiche' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    delete:
+      tags: [Comptes]
+      operationId: debloquerClient
+      summary: Débloquer un client
+      responses:
+        '200':
+          description: Client débloqué
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientFiche' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /utilisateurs:
+    get:
+      tags: [Comptes]
+      operationId: listerUtilisateurs
+      summary: Utilisateurs du back office
+      description: Permission 48au. La plateforme voit tous les comptes ; un opérateur, les siens.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 80 }
+      responses:
+        '200':
+          description: Utilisateurs, par login
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageUtilisateurs' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Comptes]
+      operationId: creerUtilisateur
+      summary: Créer un utilisateur du back office
+      description: |
+        Attribution d'un profil existant (BO-D4) parmi ceux de `GET /utilisateurs/profils`. Un mot de
+        passe provisoire est tiré au hasard et rendu une seule fois, à transmettre à la personne.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UtilisateurCreation' }
+      responses:
+        '201':
+          description: Compte créé
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UtilisateurAvecMotDePasse' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /utilisateurs/profils:
+    get:
+      tags: [Comptes]
+      operationId: listerProfilsAttribuables
+      summary: Profils que le compte connecté peut attribuer
+      responses:
+        '200':
+          description: Profils
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProfilAttribuable' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /utilisateurs/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Comptes]
+      operationId: lireUtilisateur
+      summary: Un utilisateur du back office
+      responses:
+        '200':
+          description: Utilisateur
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UtilisateurBackOffice' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Comptes]
+      operationId: modifierUtilisateur
+      summary: Modifier le profil, activer ou désactiver un utilisateur
+      description: Désactiver ferme ses sessions. On ne modifie ni son propre profil ni son propre statut.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UtilisateurModification' }
+      responses:
+        '200':
+          description: Utilisateur modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UtilisateurBackOffice' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /utilisateurs/{id}/mot-de-passe:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Comptes]
+      operationId: reinitialiserMotDePasse
+      summary: Réinitialiser le mot de passe
+      description: Nouveau mot de passe provisoire, rendu une seule fois ; sessions fermées, verrou d'échecs levé.
+      responses:
+        '200':
+          description: Mot de passe provisoire
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UtilisateurAvecMotDePasse' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  # ======================= Contenus : promotions de l'accueil (BO-T11) =======================
+  /promotions:
+    get:
+      tags: [Contenus]
+      operationId: listerPromotionsEnCours
+      summary: Promotions en cours (accueil de l'application)
+      description: Public. Promotions actives dont la période contient aujourd'hui (Africa/Dakar), par ordre d'affichage.
+      security: []
+      responses:
+        '200':
+          description: Promotions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PromotionPublique' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /promotions/{id}/image:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Contenus]
+      operationId: lireImagePromotion
+      summary: Image d'une promotion
+      security: []
+      responses:
+        '200':
+          description: Image
+          content:
+            image/png: { schema: { type: string, contentMediaType: image/png } }
+            image/jpeg: { schema: { type: string, contentMediaType: image/jpeg } }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contenus/promotions:
+    get:
+      tags: [Contenus]
+      operationId: listerPromotions
+      summary: Toutes les promotions (back office)
+      description: Permission 42gp. En cours d'abord.
+      responses:
+        '200':
+          description: Promotions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Promotion' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Contenus]
+      operationId: creerPromotion
+      summary: Créer une promotion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PromotionSaisie' }
+      responses:
+        '201':
+          description: Promotion créée
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Promotion' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contenus/promotions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Contenus]
+      operationId: modifierPromotion
+      summary: Modifier une promotion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PromotionSaisie' }
+      responses:
+        '200':
+          description: Promotion modifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Promotion' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    delete:
+      tags: [Contenus]
+      operationId: supprimerPromotion
+      summary: Supprimer une promotion
+      responses:
+        '204': { description: Promotion supprimée }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contenus/promotions/{id}/image:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Contenus]
+      operationId: deposerImagePromotion
+      summary: Déposer l'image d'une promotion
+      description: "Corps : l'image brute, PNG ou JPEG, 1 Mo au plus."
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, contentMediaType: image/png } }
+          image/jpeg: { schema: { type: string, contentMediaType: image/jpeg } }
+      responses:
+        '204': { description: Image enregistrée }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '413': { $ref: '#/components/responses/FichierTropVolumineux' }
+        '415': { $ref: '#/components/responses/TypeMediaNonSupporte' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  # ======================= Tableau de bord (BO-T12) =======================
+  /tableau-de-bord:
+    get:
+      tags: [Contrats]
+      operationId: lireTableauDeBord
+      summary: Tableau de bord du back office
+      description: |
+        Permission 44ar (opérateur : ses ventes ; plateforme : toutes). Ventes = contrats payés dans la
+        période, hors annulés. Par défaut, les 30 derniers jours ; un an au plus.
+      parameters:
+        - $ref: '#/components/parameters/FiltreDu'
+        - $ref: '#/components/parameters/FiltreAu'
+      responses:
+        '200':
+          description: Indicateurs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TableauDeBord' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
 components:
   securitySchemes:
     jeton:
@@ -1729,6 +2478,20 @@ components:
       in: query
       description: Souscrits jusqu'à ce jour inclus (heure de Dakar) ; pas avant `du`.
       schema: { type: string, format: date }
+    FiltreDu:
+      name: du
+      in: query
+      description: Créés à partir de cette date (incluse, fuseau Africa/Dakar).
+      schema: { type: string, format: date }
+    FiltreAu:
+      name: au
+      in: query
+      description: Créés jusqu'à cette date (incluse).
+      schema: { type: string, format: date }
+    FiltreCompagnie:
+      name: compagnie
+      in: query
+      schema: { type: string, examples: [AXA] }
     CodeCompagnie:
       name: code
       in: path
@@ -1895,6 +2658,8 @@ components:
         - PAIEMENT_DEJA_CONFIRME
         - SIGNATURE_INVALIDE
         - PRODUIT_INCOMPLET
+        - CONTROLE_TARIF_REQUIS
+        - CONTRAT_NON_ANNULABLE
         - TROP_DE_REQUETES
         - ERREUR_INTERNE
 
@@ -2472,6 +3237,11 @@ components:
             - type: 'null'
         primeTtc: { type: integer, minimum: 0, description: "Prime TTC de la compagnie, en FCFA." }
         fraisOperation: { type: integer, minimum: 0, description: "Frais d'opération Walloo24, en FCFA (totalPaye = primeTtc + fraisOperation)." }
+        annulation:
+          description: Annulation par le back office (BO-T8) ; null sinon.
+          oneOf:
+            - $ref: '#/components/schemas/Annulation'
+            - type: 'null'
     PaiementContrat:
       type: object
       required: [moyen, payeLe]
@@ -2896,3 +3666,437 @@ components:
           items: { type: string }
           description: Codes des garanties accordées, parmi celles de la branche.
         version: { type: integer, minimum: 0 }
+
+    # ---------- Tarifs versionnés (BO-T3 à BO-T5) ----------
+    CompagnieTarifs:
+      type: object
+      required: [compagnie]
+      properties:
+        compagnie: { type: string }
+        numeroPublie: { type: [integer, 'null'] }
+        publieLe: { type: [string, 'null'], format: date-time }
+        brouillonId: { type: [string, 'null'], format: uuid }
+    NouvelleVersionTarif:
+      type: object
+      properties:
+        depuis: { type: [string, 'null'], format: uuid, description: "Version à reprendre ; par défaut la version publiée." }
+        commentaire: { type: [string, 'null'], maxLength: 500 }
+    PlageRc:
+      type: object
+      required: [categorie, energie, remorque, de, a, montant]
+      properties:
+        categorie: { type: string, pattern: '^CAT[1-5]$' }
+        energie: { $ref: '#/components/schemas/Energie' }
+        remorque: { type: boolean }
+        de: { type: integer, minimum: 1, maximum: 50, description: "Puissance fiscale de début (CV), incluse." }
+        a: { type: integer, minimum: 1, maximum: 50, description: "Puissance de fin (CV), incluse ; au-delà de 50 CV, la prime de 50 CV s'applique." }
+        montant: { type: integer, minimum: 1, description: "Prime annuelle en FCFA." }
+    RegleGarantie:
+      type: object
+      description: |
+        Règle de calcul d'une garantie hors RC, au format de docs/tarification/regles_garanties.json.
+        Méthodes : POURCENT_VALEUR_DECLAREE et POURCENT_VALEUR_NEUVE (taux, minimum et maximum facultatifs),
+        PLAGES_PUISSANCE (plages), POURCENT_CAPITAL_PLAFONNE (taux, plafond, partValeurDeclaree), MONTANT_FIXE (montant).
+        Taux en fraction écrite en texte (« 0.0021 » = 0,21 %).
+      required: [categorie, garantie, methode]
+      properties:
+        categorie: { type: string, pattern: '^CAT[1-5]$' }
+        garantie: { type: string }
+        methode: { type: string, enum: [POURCENT_VALEUR_DECLAREE, POURCENT_VALEUR_NEUVE, PLAGES_PUISSANCE, POURCENT_CAPITAL_PLAFONNE, MONTANT_FIXE] }
+        taux: { type: string }
+        minimum: { type: [integer, 'null'], minimum: 0 }
+        maximum: { type: [integer, 'null'], minimum: 0 }
+        plafond: { type: integer, minimum: 0 }
+        partValeurDeclaree: { type: string }
+        montant: { type: integer, minimum: 0 }
+        plages:
+          type: array
+          items:
+            type: object
+            required: [de, montant]
+            properties:
+              de: { type: integer, minimum: 1 }
+              a: { type: [integer, 'null'] }
+              montant: { type: integer, minimum: 0 }
+    FraisTarif:
+      type: object
+      required: [ordre, code, libelle, type]
+      properties:
+        ordre: { type: integer, minimum: 1 }
+        code: { type: string, pattern: '^[A-Z][A-Z0-9_]{0,29}$', examples: [FGA] }
+        libelle: { type: string, maxLength: 100 }
+        type: { type: string, enum: [MONTANT, TAUX] }
+        tauxPourcent: { type: [string, 'null'], description: "Pourcentage en texte (« 2.5 ») pour un TAUX." }
+        base: { type: [string, 'null'], enum: [RC, GARANTIES, CUMUL, null] }
+        montant: { type: [integer, 'null'], minimum: 0 }
+    DifferencesTarif:
+      type: object
+      required: [rc, regles, frais, details]
+      properties:
+        rc: { type: integer, description: "Plages RC ajoutées, modifiées ou retirées." }
+        regles: { type: integer }
+        frais: { type: integer }
+        details: { type: array, items: { type: string }, maxItems: 30 }
+    ComparaisonPrime:
+      type: object
+      required: [categorie, vehicule]
+      properties:
+        categorie: { type: string }
+        vehicule: { type: string }
+        primeActuelle: { type: [integer, 'null'] }
+        primeNouvelle: { type: [integer, 'null'] }
+        ecart: { type: [integer, 'null'] }
+        ecartPourcent: { type: [number, 'null'] }
+    ControleTarif:
+      type: object
+      required: [effectueLe, bloquants, comparaisons, confirmationRequise]
+      properties:
+        effectueLe: { type: string, format: date-time }
+        bloquants: { type: array, items: { type: string } }
+        comparaisons:
+          type: array
+          items: { $ref: '#/components/schemas/ComparaisonPrime' }
+        ecartMaxPourcent: { type: [number, 'null'] }
+        confirmationRequise: { type: boolean }
+    VersionTarifResume:
+      type: object
+      required: [id, compagnie, numero, statut, creeLe]
+      properties:
+        id: { type: string, format: uuid }
+        compagnie: { type: string }
+        numero: { type: integer }
+        statut: { type: string, enum: [BROUILLON, PUBLIEE, ARCHIVEE] }
+        commentaire: { type: [string, 'null'] }
+        creePar: { type: [string, 'null'] }
+        creeLe: { type: string, format: date-time }
+        publiePar: { type: [string, 'null'] }
+        publieLe: { type: [string, 'null'], format: date-time }
+        differences:
+          oneOf:
+            - $ref: '#/components/schemas/DifferencesTarif'
+            - type: 'null'
+    VersionTarif:
+      allOf:
+        - $ref: '#/components/schemas/VersionTarifResume'
+        - type: object
+          required: [rc, regles, frais, version]
+          properties:
+            rc: { type: array, items: { $ref: '#/components/schemas/PlageRc' } }
+            regles: { type: array, items: { $ref: '#/components/schemas/RegleGarantie' } }
+            frais: { type: array, items: { $ref: '#/components/schemas/FraisTarif' } }
+            controle:
+              description: Dernier contrôle d'un brouillon, s'il porte sur son contenu actuel.
+              oneOf:
+                - $ref: '#/components/schemas/ControleTarif'
+                - type: 'null'
+            version: { type: integer, minimum: 0 }
+    VersionTarifModification:
+      type: object
+      required: [rc, regles, frais, version]
+      properties:
+        commentaire: { type: [string, 'null'], maxLength: 500 }
+        rc: { type: array, maxItems: 2000, items: { $ref: '#/components/schemas/PlageRc' } }
+        regles: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/RegleGarantie' } }
+        frais: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/FraisTarif' } }
+        version: { type: integer, minimum: 0 }
+    PublicationTarif:
+      type: object
+      required: [version]
+      properties:
+        confirmerEcart: { type: boolean, default: false }
+        version: { type: integer, minimum: 0 }
+
+    # ---------- Paramètres de souscription (BO-T6) ----------
+    ParametresSouscriptionSaisie:
+      type: object
+      required: [fraisOperationDefaut, validiteDevisMinutes, conservationDevisJours, moyensPaiement]
+      properties:
+        fraisOperationDefaut: { type: number, minimum: 0, maximum: 100, multipleOf: 0.01, description: "Pourcentage de la prime nette (P27)." }
+        validiteDevisMinutes: { type: integer, minimum: 5, maximum: 1440 }
+        conservationDevisJours: { type: integer, minimum: 1, maximum: 90 }
+        moyensPaiement:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/MoyenPaiement' }
+    ParametresSouscription:
+      allOf:
+        - $ref: '#/components/schemas/ParametresSouscriptionSaisie'
+        - type: object
+          properties:
+            modifieLe: { type: [string, 'null'], format: date-time }
+            modifiePar: { type: [string, 'null'] }
+    PiecesRequisesSaisie:
+      type: object
+      required: [pieces]
+      properties:
+        pieces:
+          type: array
+          items: { $ref: '#/components/schemas/TypePiece' }
+    PiecesRequises:
+      type: object
+      required: [produit, pieces]
+      properties:
+        produit: { type: string }
+        pieces:
+          type: array
+          items: { $ref: '#/components/schemas/TypePiece' }
+
+    # ---------- Contrats et paiements, back office (BO-T7, BO-T8) ----------
+    Annulation:
+      type: object
+      required: [le, motif]
+      properties:
+        le: { type: string, format: date-time }
+        motif: { type: string }
+    PieceDeposee:
+      type: object
+      required: [type, typeContenu, taille, deposeLe]
+      properties:
+        type: { $ref: '#/components/schemas/TypePiece' }
+        typeContenu: { type: string, enum: [image/jpeg, image/png, application/pdf] }
+        taille: { type: integer }
+        deposeLe: { type: string, format: date-time }
+    NotificationRecue:
+      type: object
+      required: [recueLe, prestataire, reference, traitee]
+      properties:
+        recueLe: { type: string, format: date-time }
+        prestataire: { type: string }
+        reference: { type: string }
+        traitee: { type: boolean }
+    RemboursementDeclare:
+      type: object
+      required: [le, reference, montant]
+      properties:
+        le: { type: string, format: date }
+        reference: { type: string }
+        montant: { type: integer }
+        declarePar: { type: [string, 'null'] }
+        declareLe: { type: [string, 'null'], format: date-time }
+    PaiementSuivi:
+      type: object
+      required: [id, moyen, statut, montant, simulateur, creeLe, notifications]
+      properties:
+        id: { type: string, format: uuid }
+        moyen: { $ref: '#/components/schemas/MoyenPaiement' }
+        statut: { $ref: '#/components/schemas/StatutPaiement' }
+        montant: { type: integer }
+        telephone: { type: [string, 'null'] }
+        simulateur: { type: boolean }
+        reference: { type: [string, 'null'] }
+        creeLe: { type: string, format: date-time }
+        confirmeLe: { type: [string, 'null'], format: date-time }
+        remboursement:
+          oneOf:
+            - $ref: '#/components/schemas/RemboursementDeclare'
+            - type: 'null'
+        notifications:
+          type: array
+          items: { $ref: '#/components/schemas/NotificationRecue' }
+    RemboursementSaisie:
+      type: object
+      required: [reference, rembourseLe, montant]
+      properties:
+        reference: { type: string, maxLength: 100, description: "Référence de l'opération de remboursement chez le prestataire." }
+        rembourseLe: { type: string, format: date }
+        montant: { type: integer, minimum: 0 }
+    AnnulationSaisie:
+      type: object
+      required: [motif]
+      properties:
+        motif: { type: string, minLength: 3, maxLength: 500 }
+        remboursement:
+          oneOf:
+            - $ref: '#/components/schemas/RemboursementSaisie'
+            - type: 'null'
+
+    # ---------- Clients et utilisateurs, back office (BO-T9, BO-T10) ----------
+    ClientResume:
+      type: object
+      required: [id, telephone, statut, inscritLe]
+      properties:
+        id: { type: string, format: uuid }
+        telephone: { type: string }
+        prenom: { type: [string, 'null'] }
+        nom: { type: [string, 'null'] }
+        statut: { type: string, enum: [ACTIF, INACTIF] }
+        inscritLe: { type: string, format: date-time }
+    PageClients:
+      type: object
+      required: [contenu, page, taille, totalElements, totalPages]
+      properties:
+        contenu: { type: array, items: { $ref: '#/components/schemas/ClientResume' } }
+        page: { type: integer }
+        taille: { type: integer }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+    ClientFiche:
+      type: object
+      required: [id, telephone, statut, inscritLe, sessionsOuvertes]
+      properties:
+        id: { type: string, format: uuid }
+        telephone: { type: string }
+        civilite: { type: [string, 'null'] }
+        prenom: { type: [string, 'null'] }
+        nom: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        type: { type: [string, 'null'] }
+        statut: { type: string, enum: [ACTIF, INACTIF] }
+        inscritLe: { type: string, format: date-time }
+        blocage:
+          oneOf:
+            - type: object
+              required: [le, motif]
+              properties:
+                le: { type: string, format: date-time }
+                motif: { type: string }
+                par: { type: [string, 'null'] }
+            - type: 'null'
+        sessionsOuvertes: { type: integer }
+    ProfilAttribuable:
+      type: object
+      required: [code, libelle, avecOperateur]
+      properties:
+        code: { type: string, enum: [ADMIN_PLATEFORME, ADMIN_OPERATEUR, GESTIONNAIRE_OPERATEUR] }
+        libelle: { type: string }
+        avecOperateur: { type: boolean }
+    UtilisateurBackOffice:
+      type: object
+      required: [id, login, actif, creeLe]
+      properties:
+        id: { type: string, format: uuid }
+        login: { type: string }
+        nom: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        operateurId: { type: [string, 'null'], format: uuid }
+        operateurNom: { type: [string, 'null'] }
+        profil: { type: [string, 'null'] }
+        actif: { type: boolean }
+        creeLe: { type: string, format: date-time }
+    PageUtilisateurs:
+      type: object
+      required: [contenu, page, taille, totalElements, totalPages]
+      properties:
+        contenu: { type: array, items: { $ref: '#/components/schemas/UtilisateurBackOffice' } }
+        page: { type: integer }
+        taille: { type: integer }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+    UtilisateurCreation:
+      type: object
+      required: [login, profil]
+      properties:
+        login: { type: string, pattern: '^[a-z][a-z0-9._-]{2,63}$' }
+        nom: { type: [string, 'null'], maxLength: 120 }
+        email: { type: [string, 'null'], format: email, maxLength: 254 }
+        profil: { type: string }
+        operateurId: { type: [string, 'null'], format: uuid, description: "Pour la plateforme ; un opérateur crée dans le sien." }
+    UtilisateurModification:
+      type: object
+      required: [profil, actif]
+      properties:
+        nom: { type: [string, 'null'], maxLength: 120 }
+        email: { type: [string, 'null'], format: email, maxLength: 254 }
+        profil: { type: string }
+        actif: { type: boolean }
+    UtilisateurAvecMotDePasse:
+      type: object
+      required: [utilisateur, motDePasseProvisoire]
+      properties:
+        utilisateur: { $ref: '#/components/schemas/UtilisateurBackOffice' }
+        motDePasseProvisoire: { type: string, description: Rendu une seule fois. }
+
+    # ---------- Promotions (BO-T11) et tableau de bord (BO-T12) ----------
+    PromotionPublique:
+      type: object
+      required: [id, titre]
+      properties:
+        id: { type: string, format: uuid }
+        titre: { type: string }
+        texte: { type: [string, 'null'] }
+        compagnie: { type: [string, 'null'], description: Code de la compagnie mise en avant. }
+        lien: { type: [string, 'null'], enum: [SIMULATION, AUCUN, null] }
+        image: { type: [string, 'null'], description: Chemin de l'image. }
+    PromotionSaisie:
+      type: object
+      required: [titre, debut, fin, ordre, actif]
+      properties:
+        titre: { type: string, minLength: 2, maxLength: 80 }
+        texte: { type: [string, 'null'], maxLength: 200 }
+        compagnie: { type: [string, 'null'], pattern: '^[A-Z][A-Z0-9]{1,19}$' }
+        lien: { type: [string, 'null'], enum: [SIMULATION, AUCUN, null] }
+        debut: { type: string, format: date }
+        fin: { type: string, format: date }
+        ordre: { type: integer, minimum: 1 }
+        actif: { type: boolean }
+        version: { type: [integer, 'null'], minimum: 0, description: Obligatoire pour une modification. }
+    Promotion:
+      type: object
+      required: [id, titre, debut, fin, ordre, actif, enCours, version, modifieLe]
+      properties:
+        id: { type: string, format: uuid }
+        titre: { type: string }
+        texte: { type: [string, 'null'] }
+        compagnie: { type: [string, 'null'] }
+        lien: { type: [string, 'null'] }
+        debut: { type: string, format: date }
+        fin: { type: string, format: date }
+        ordre: { type: integer }
+        actif: { type: boolean }
+        enCours: { type: boolean, description: "Affichée aujourd'hui dans l'application." }
+        image: { type: [string, 'null'] }
+        version: { type: integer }
+        modifieLe: { type: string, format: date-time }
+    TotalVentes:
+      type: object
+      required: [nombre, montant]
+      properties:
+        nombre: { type: integer }
+        montant: { type: integer }
+    TableauDeBord:
+      type: object
+      required: [du, au, ventes, ventesDuJour, contratsActifs, paiementsDuJour, parCompagnie, parJour]
+      properties:
+        du: { type: string, format: date }
+        au: { type: string, format: date }
+        ventes: { $ref: '#/components/schemas/TotalVentes' }
+        ventesDuJour: { $ref: '#/components/schemas/TotalVentes' }
+        contratsActifs: { type: integer }
+        paiementsDuJour:
+          type: object
+          required: [total, confirmes, enAttente, echoues, rembourses, montantConfirme, parMoyen]
+          properties:
+            total: { type: integer }
+            confirmes: { type: integer }
+            enAttente: { type: integer }
+            echoues: { type: integer }
+            rembourses: { type: integer }
+            montantConfirme: { type: integer }
+            parMoyen:
+              type: array
+              items:
+                type: object
+                required: [moyen, nombre, montant]
+                properties:
+                  moyen: { $ref: '#/components/schemas/MoyenPaiement' }
+                  nombre: { type: integer }
+                  montant: { type: integer }
+        parCompagnie:
+          type: array
+          items:
+            type: object
+            required: [compagnie, nom, nombre, montant]
+            properties:
+              compagnie: { type: string }
+              nom: { type: string }
+              nombre: { type: integer }
+              montant: { type: integer }
+        parJour:
+          type: array
+          items:
+            type: object
+            required: [jour, nombre, montant]
+            properties:
+              jour: { type: string, format: date }
+              nombre: { type: integer }
+              montant: { type: integer }

@@ -11,6 +11,18 @@ export const PIECES: { type: TypePiece; titre: string; face: string }[] = [
   { type: 'PIECE_IDENTITE_VERSO', titre: "Pièce d'identité", face: 'dos' },
 ];
 
+/** Pièces exigées pour le devis (BO-T6), dans l'ordre d'affichage. */
+export function piecesAFournir(requises: readonly TypePiece[]) {
+  return PIECES.filter((p) => requises.includes(p.type));
+}
+
+/** « Carte grise et pièce d'identité, devant et dos », ou le détail quand toutes ne sont pas exigées. */
+export function sousTitrePieces(pieces: readonly { type: TypePiece; titre: string; face: string }[]): string {
+  if (pieces.length === PIECES.length) return "Carte grise et pièce d'identité, devant et dos";
+  if (pieces.length === 0) return 'Aucune pièce à fournir';
+  return pieces.map((p) => `${p.titre} (${p.face})`).join(', ');
+}
+
 export const MOYENS: { code: MoyenPaiement; nom: string; logo: string; fond: string; couleur: string; application: string }[] = [
   { code: 'WAVE', nom: 'Wave', logo: 'WAVE', fond: '#1DC8F2', couleur: '#003D57', application: 'Wave' },
   { code: 'ORANGE_MONEY', nom: 'Orange Money', logo: 'ORANGE MONEY', fond: '#FF7900', couleur: '#1A1E1D', application: 'Orange Money' },

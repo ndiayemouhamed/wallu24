@@ -7,6 +7,7 @@ import { PERMISSIONS_CATALOGUE, peut, useSession } from '../auth/SessionContexte
 import { Icone } from '../cadre/icones';
 import { Alerte, BadgeStatut, Champ } from '../commun/composants';
 import { useChargement } from '../commun/useListe';
+import { PiecesExigees } from '../parametres/ParametresSouscription';
 
 type Produit = components['schemas']['Produit'];
 
@@ -167,6 +168,7 @@ export function ProduitFiche() {
           </div>
         )}
       </form>
+      <PiecesExigees produit={produit.code} />
     </>
   );
 }

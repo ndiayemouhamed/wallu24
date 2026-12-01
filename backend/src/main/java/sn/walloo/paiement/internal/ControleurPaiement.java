@@ -3,7 +3,6 @@ package sn.walloo.paiement.internal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -33,9 +32,10 @@ class ControleurPaiement {
         this.service = service;
     }
 
+    /** Moyens autorisés (paramètres de souscription, BO-T6), dans l'ordre de l'énumération. */
     @GetMapping("/moyens-paiement")
     List<Moyen> moyens() {
-        return Arrays.asList(Moyen.values());
+        return service.moyensAutorises();
     }
 
     @PostMapping("/souscriptions/devis/{id}/paiements")

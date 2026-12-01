@@ -33,13 +33,24 @@ class LecteurReglesGaranties {
         this.chargeur = chargeur;
     }
 
-    List<Regle> lire() {
-        JsonNode tableau;
+    /** Les règles telles qu'écrites dans le fichier (contenu de la première version de chaque compagnie, BO-T4). */
+    List<JsonNode> noeuds() {
+        lire();   // contrôle
+        var liste = new ArrayList<JsonNode>();
+        tableau().forEach(liste::add);
+        return List.copyOf(liste);
+    }
+
+    private JsonNode tableau() {
         try (var flux = new ClassPathResource(FICHIER).getInputStream()) {
-            tableau = chargeur.lire("regles_garanties.json", new String(flux.readAllBytes(), StandardCharsets.UTF_8));
+            return chargeur.lire("regles_garanties.json", new String(flux.readAllBytes(), StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new UncheckedIOException("Référentiel introuvable : classpath:" + FICHIER, e);
         }
+    }
+
+    List<Regle> lire() {
+        var tableau = tableau();
         var regles = new ArrayList<Regle>();
         var anomalies = new ArrayList<String>();
         var cles = new HashSet<String>();
@@ -62,7 +73,8 @@ class LecteurReglesGaranties {
         return List.copyOf(regles);
     }
 
-    private static Regle regle(JsonNode n) {
+    /** Une règle au format du fichier (aussi celui des versions de tarif, BO-T4) ; IllegalArgumentException si invalide. */
+    static Regle regle(JsonNode n) {
         var categorie = texte(n, "categorie");
         var garantie = texte(n, "garantie");
         if (!categorie.matches("^CAT[1-5]$")) {
