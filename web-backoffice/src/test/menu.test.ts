@@ -19,6 +19,7 @@ describe('Menu', () => {
     const ids = entrees({ ...MOI_PLATEFORME, profils: ['CLIENT'], operateurId: null });
     expect(ids).not.toContain('operateurs');
     expect(ids).not.toContain('reseaux');
-    expect(ids).toContain('contrats');
+    expect(ids).toContain('commissions');
+    expect(ids).not.toContain('contrats');
   });
 });

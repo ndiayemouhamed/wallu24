@@ -223,3 +223,14 @@ input.nombre.large { width: 120px; }
 .commentaire-version input { height: 44px; border: 1px solid var(--gris-bord); border-radius: 10px; padding: 0 12px; font: inherit; }
 .liste-puces { margin-left: 18px; font-size: 14px; }
 label.bouton { cursor: pointer; }
+
+/* Contrats (BO-T7, BO-T8) */
+.badge.annule { background: #fde7e5; color: #b3261e; }
+.bouton.danger { background: #b3261e; color: #fff; border: 0; }
+.bouton.danger:hover { background: #8f1d17; }
+.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px; max-width: 1080px; }
+.definitions { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; font-size: 15px; }
+.definitions dt { color: var(--gris-texte); }
+.encadre { border: 1px solid var(--ligne); border-radius: 12px; padding: 20px; background: var(--fond); }
+.actions.gauche { justify-content: flex-start; max-width: 1080px; }
+.filtres input[type='date'] { height: 48px; border: 1px solid var(--gris-bord); border-radius: 999px; padding: 0 14px; font: inherit; font-size: 14px; background: #fff; }
