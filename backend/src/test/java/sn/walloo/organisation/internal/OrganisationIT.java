@@ -291,6 +291,61 @@ class OrganisationIT {
                 .statusCode()).isEqualTo(404);
     }
 
+    // ---------- Pays ----------
+
+    @Test
+    void senegalActifParDefautEtPaysInactifRefuseALaCreation() throws Exception {
+        var tous = lire(envoyer("GET", "/pays", adminA, null));
+        assertThat(tous.size()).isGreaterThan(10);
+        assertThat(paysDans(tous, "SN").get("actif").asBoolean()).isTrue();
+        assertThat(paysDans(tous, "SN").get("libelle").asString()).isEqualTo("Sénégal");
+        assertThat(paysDans(tous, "GM").get("actif").asBoolean()).isFalse();
+        var actifs = lire(envoyer("GET", "/pays?actif=true", plateforme, null));
+        actifs.forEach(p -> assertThat(p.get("actif").asBoolean()).isTrue());
+        assertThat(paysDans(actifs, "SN")).isNotNull();
+        assertThat(envoyer("GET", "/pays", null, null).statusCode()).isEqualTo(401);
+
+        var gambie = operateur("Gambie");
+        gambie.put("pays", "GM");
+        var refuse = envoyer("POST", "/operateurs", plateforme, gambie);
+        assertThat(refuse.statusCode()).isEqualTo(400);
+        assertThat(lire(refuse).get("erreurs").get(0).get("champ").asString()).isEqualTo("pays");
+        var reseauGambie = reseau(operateurA, "GAMBIE-" + suffixe);
+        reseauGambie.put("pays", "GM");
+        assertThat(envoyer("POST", "/reseaux", plateforme, reseauGambie).statusCode()).isEqualTo(400);
+
+        assertThat(envoyer("PUT", "/pays/GM", adminA, Map.of("actif", true)).statusCode()).isEqualTo(403);
+        assertThat(envoyer("PUT", "/pays/XX", plateforme, Map.of("actif", true)).statusCode()).isEqualTo(404);
+        assertThat(envoyer("PUT", "/pays/GM", plateforme, Map.of()).statusCode()).isEqualTo(400);
+        try {
+            var active = envoyer("PUT", "/pays/GM", plateforme, Map.of("actif", true));
+            assertThat(active.statusCode()).isEqualTo(200);
+            assertThat(lire(active).get("actif").asBoolean()).isTrue();
+            var cree = envoyer("POST", "/operateurs", plateforme, gambie);
+            assertThat(cree.statusCode()).isEqualTo(201);
+            assertThat(lire(cree).get("code").asString()).startsWith("GM-");
+
+            // Désactivé ensuite : l'opérateur garde son pays et reste modifiable.
+            assertThat(envoyer("PUT", "/pays/GM", plateforme, Map.of("actif", false)).statusCode()).isEqualTo(200);
+            gambie.put("statut", "ACTIF");
+            gambie.put("version", 0);
+            gambie.put("ville", "Banjul");
+            assertThat(envoyer("PUT", "/operateurs/" + lire(cree).get("id").asString(), plateforme, gambie).statusCode())
+                    .isEqualTo(200);
+        } finally {
+            envoyer("PUT", "/pays/GM", plateforme, Map.of("actif", false));
+        }
+    }
+
+    private static JsonNode paysDans(JsonNode liste, String code) {
+        for (var p : liste) {
+            if (code.equals(p.get("code").asString())) {
+                return p;
+            }
+        }
+        return null;
+    }
+
     // ---------- Outils ----------
 
     private Map<String, Object> operateur(String nom) {

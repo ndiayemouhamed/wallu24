@@ -186,6 +186,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les pays
+         * @description Pays proposés à la création des opérateurs et des réseaux, triés par libellé.
+         *     Avec `actif=true`, seuls les pays activés (liste déroulante). Le Sénégal est actif par défaut.
+         */
+        get: operations["listerPays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pays/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["schemas"]["CodePays"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Activer ou désactiver un pays
+         * @description Réservé à `ADMIN_PLATEFORME`. Un pays désactivé n'est plus proposé à la création ;
+         *     les opérateurs et réseaux qui l'ont déjà le gardent.
+         */
+        put: operations["modifierPays"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operateurs": {
         parameters: {
             query?: never;
@@ -1309,6 +1353,16 @@ export interface components {
          * @example SN
          */
         CodePays: string;
+        Pays: {
+            code: components["schemas"]["CodePays"];
+            /** @example Sénégal */
+            libelle: string;
+            /** @description Proposé dans la liste déroulante des opérateurs et réseaux. */
+            actif: boolean;
+        };
+        PaysActivation: {
+            actif: boolean;
+        };
         Audit: {
             /** @description À renvoyer dans les modifications (verrou optimiste). */
             version: number;
@@ -2387,6 +2441,62 @@ export interface operations {
             400: components["responses"]["Validation"];
             409: components["responses"]["Conflit"];
             422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerPays: {
+        parameters: {
+            query?: {
+                actif?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pays */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pays"][];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierPays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["schemas"]["CodePays"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaysActivation"];
+            };
+        };
+        responses: {
+            /** @description Pays modifié */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pays"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
             default: components["responses"]["ErreurInterne"];
         };
     };

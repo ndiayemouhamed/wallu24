@@ -236,6 +236,61 @@ paths:
         '422': { $ref: '#/components/responses/RegleMetier' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  /pays:
+    get:
+      tags: [Organisation]
+      operationId: listerPays
+      summary: Lister les pays
+      description: |
+        Pays proposés à la création des opérateurs et des réseaux, triés par libellé.
+        Avec `actif=true`, seuls les pays activés (liste déroulante). Le Sénégal est actif par défaut.
+      parameters:
+        - name: actif
+          in: query
+          required: false
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Pays
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Pays' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /pays/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/CodePays' }
+    put:
+      tags: [Organisation]
+      operationId: modifierPays
+      summary: Activer ou désactiver un pays
+      description: |
+        Réservé à `ADMIN_PLATEFORME`. Un pays désactivé n'est plus proposé à la création ;
+        les opérateurs et réseaux qui l'ont déjà le gardent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaysActivation' }
+      responses:
+        '200':
+          description: Pays modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pays' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
   /operateurs:
     get:
       tags: [Organisation]
@@ -1923,6 +1978,18 @@ components:
       description: ISO 3166-1 alpha-2.
       pattern: '^[A-Z]{2}$'
       examples: [SN]
+    Pays:
+      type: object
+      required: [code, libelle, actif]
+      properties:
+        code: { $ref: '#/components/schemas/CodePays' }
+        libelle: { type: string, examples: ['Sénégal'] }
+        actif: { type: boolean, description: Proposé dans la liste déroulante des opérateurs et réseaux. }
+    PaysActivation:
+      type: object
+      required: [actif]
+      properties:
+        actif: { type: boolean }
     Audit:
       type: object
       required: [version, creeLe, modifieLe]

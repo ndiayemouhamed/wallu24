@@ -14,7 +14,7 @@ export const ARBORESCENCE: Section[] = [
       { id: 'contrats', libelle: 'Contrats' }, { id: 'sinistres', libelle: 'Sinistres', route: '/sinistres', visible: voitSinistres },
       { id: 'commissions', libelle: 'Commissions des réseaux' } ] } ] },
   { titre: 'Organisation', groupes: [
-    { id: 'pays', libelle: 'Pays', icone: 'globe', entrees: [{ id: 'pays', libelle: 'Pays' }] } ] },
+    { id: 'pays', libelle: 'Pays', icone: 'globe', entrees: [{ id: 'pays', libelle: 'Pays', route: '/pays', visible: voitOrganisation }] } ] },
   { titre: 'Comptes', groupes: [
     { id: 'op', libelle: 'Opérateurs', icone: 'batiment', entrees: [
       { id: 'operateurs', libelle: 'Les opérateurs', route: '/operateurs', visible: voitOrganisation },
