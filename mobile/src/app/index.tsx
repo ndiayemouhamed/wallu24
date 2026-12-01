@@ -44,7 +44,7 @@ export default function Accueil() {
         <View style={s.grille}>
           {TUILES.map((t) => (
             <Pressable key={t.titre} accessibilityRole="button" accessibilityLabel={`${t.titre}. ${t.texte}`} onPress={() => {
-                const cible = ({ 'Mes contrats': '/contrats', 'Mes simulations': '/simulations', 'Mes objets': '/objets' } as const)[t.titre as 'Mes contrats'];
+                const cible = ({ 'Mes contrats': '/contrats', 'Mes simulations': '/simulations', 'Mes objets': '/objets', Sinistres: '/sinistres' } as const)[t.titre as 'Mes contrats'];
                 if (!cible) bientot(t.titre);
                 else if (moi) router.push(cible);
                 else router.push({ pathname: '/compte/connexion', params: { suite: cible } });
