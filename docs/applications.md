@@ -12,6 +12,14 @@ branchées sur `https://api.walloo24.tech`. Workflow : `.github/workflows/applic
 
 ## Android (APK)
 
+### Rapide, conseillé : sur GitHub (environ 20 min, sans file d'attente)
+
+GitHub > *Actions* > **APK Android (sans file d'attente)** > *Run workflow*.
+À la fin : page du lancement > *Summary* > *Artifacts* > `walloo24-apk-…` (un .zip contenant
+`walloo24.apk`). Copier l'APK sur le téléphone (WhatsApp, Drive, câble) et l'ouvrir pour l'installer.
+
+### Par Expo (file d'attente gratuite, parfois plus d'une heure)
+
 GitHub > *Actions* > **Applications à installer** > *Run workflow* > plateforme `android`.
 
 Après 10 à 30 min : expo.dev > projet **walloo24** > *Builds* > la compilation > *Install*

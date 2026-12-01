@@ -45,6 +45,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "walloo24s-team",
+    "extra": {
+      "eas": {
+        "projectId": "d6348a78-a993-4c09-a379-1ae9d03e5a3e"
+      }
     }
   }
 }
