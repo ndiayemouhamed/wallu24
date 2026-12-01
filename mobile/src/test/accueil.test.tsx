@@ -6,15 +6,19 @@ import { BRANCHES, COMPAGNIES, fauxServeur, json, rendreApp } from './outils';
 const routes = { 'GET /branches': () => json(BRANCHES), 'GET /compagnies': () => json(COMPAGNIES) };
 const serveur = () => fauxServeur(routes).fetchFn;
 
-describe('Accueil', () => {
-  it('affiche les 4 boutons et les assureurs partenaires', async () => {
+describe('Accueil sans compte', () => {
+  it('met la simulation en avant et cache les boutons réservés aux clients', async () => {
     await rendreApp(serveur());
-    for (const t of ['Mes simulations', 'Sinistres', 'Mes contrats', 'Mes objets']) expect(screen.getByText(t)).toBeTruthy();
+    expect(await screen.findByText('Que voulez-vous assurer ?')).toBeTruthy();
+    expect(screen.getByText('Se connecter')).toBeTruthy();
+    expect(screen.getByText('Gratuit, sans créer de compte')).toBeTruthy();
+    for (const t of ['Mes simulations', 'Mes contrats', 'Mes objets', 'Sinistres']) expect(screen.queryByText(t)).toBeNull();
     expect(await screen.findByLabelText('Logo AXA Sénégal')).toBeTruthy();
   });
-  it('lance la simulation', async () => {
+  it('« Voir les prix » ouvre directement la fiche de la voiture', async () => {
     const r = await rendreApp(serveur());
-    await fireEvent.press(screen.getByTestId('simuler'));
-    await waitFor(() => expect(r.getPathname()).toBe('/simulation/branche'));
+    await screen.findByLabelText('Logo AXA Sénégal'); // les branches arrivent en même temps
+    await fireEvent.press(screen.getByTestId('accueil-voir-prix'));
+    await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
   });
 });

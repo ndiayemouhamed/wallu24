@@ -9,7 +9,9 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   page.on('console', (m) => { if (m.type() === 'error') console.log(`[navigateur] ${m.text()}`); });
   page.on('pageerror', (e) => console.log(`[navigateur] ${e.message}`));
   await page.goto(MOBILE);
-  await expect(page.getByText('Mes simulations')).toBeVisible();
+  // Accueil sans compte : la simulation est mise en avant, pas d'espace client.
+  await expect(page.getByText('Que voulez-vous assurer ?')).toBeVisible();
+  await expect(page.getByText('Mes simulations')).toHaveCount(0);
   await page.getByTestId('simuler').click();
 
   await page.getByRole('button', { name: /^Auto \/ Moto/ }).click();
@@ -89,9 +91,11 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   expect(reponse.status()).toBe(200);
   expect(reponse.headers()['content-type']).toBe('application/pdf');
 
-  // Fin du parcours : retour à l'accueil, puis le contrat dans « Mes contrats ».
+  // Fin du parcours : retour à l'accueil (version client), puis le contrat dans « Mes contrats ».
   await page.getByTestId('retour-accueil').click();
-  await expect(page.getByText('Mes simulations')).toBeVisible();
+  // Accueil client : le contrat en cours et les accès rapides.
+  await expect(page.getByText('Bonjour,')).toBeVisible();
+  await expect(page.getByTestId('contrat-en-cours')).toBeVisible();
   await page.getByRole('button', { name: /^Mes contrats/ }).click();
   await expect(page.getByText('En cours · 1')).toBeVisible();
   await page.getByRole('button', { name: 'Fermer', exact: true }).click();
