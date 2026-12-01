@@ -32,6 +32,9 @@ import MesSimulations from '../app/simulations';
 import MesObjets from '../app/objets/index';
 import FicheObjet from '../app/objets/[id]';
 import AjoutObjet from '../app/objets/ajout';
+import Sinistres from '../app/sinistres/index';
+import DeclarerSinistre from '../app/sinistres/declarer';
+import SinistreEnvoye from '../app/sinistres/envoye';
 
 export const json = (corps: unknown, status = 200, entetes: Record<string, string> = {}) =>
   new Response(JSON.stringify(corps), { status, headers: { 'Content-Type': 'application/json', ...entetes } });
@@ -76,6 +79,7 @@ export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Repo
     'souscription/paiement/[id]': PaiementDevis, 'souscription/attente/[id]': AttentePaiement,
     contrats: MesContrats, 'contrats/[id]/index': DetailContrat, 'contrats/[id]/attestation': Attestation, simulations: MesSimulations,
     'objets/index': MesObjets, 'objets/[id]': FicheObjet, 'objets/ajout': AjoutObjet,
+    'sinistres/index': Sinistres, 'sinistres/declarer': DeclarerSinistre, 'sinistres/envoye': SinistreEnvoye,
   }, { initialUrl });
 }
 

@@ -39,6 +39,8 @@ tags:
     description: Contrats et attestations (lot 2).
   - name: Objets
     description: Mes objets, les véhicules du client (lot 2, L2-T19).
+  - name: Sinistres
+    description: Déclaration de sinistre simplifiée par le client.
 
 security:
   - jeton: []
@@ -983,6 +985,99 @@ paths:
             application/pdf: { schema: { type: string, format: binary } }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  # ======================= Sinistres =======================
+  /contrats/{id}/sinistres:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Sinistres]
+      operationId: declarerSinistre
+      summary: Déclarer un sinistre sur un contrat
+      description: |
+        Compte `CLIENT`, propriétaire du contrat (sinon `404`). L'assuré, le véhicule, le contrat et
+        l'assureur viennent du contrat : ils ne sont pas demandés. Le contrat doit être payé et
+        couvrir `date`, qui ne peut pas être dans le futur (sinon `400`, champ `date`).
+        Les photos s'ajoutent ensuite, une par une (`POST /sinistres/{id}/photos`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SinistreDemande' }
+      responses:
+        '201':
+          description: Déclaration envoyée
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sinistre' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /sinistres:
+    get:
+      tags: [Sinistres]
+      operationId: listerSinistres
+      summary: Mes déclarations de sinistre
+      description: Déclarations du client connecté (compte `CLIENT`, sinon `403`), plus récentes d'abord.
+      responses:
+        '200':
+          description: Déclarations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Sinistre' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /sinistres/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Sinistres]
+      operationId: lireSinistre
+      summary: Une déclaration de sinistre
+      responses:
+        '200':
+          description: Déclaration
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sinistre' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /sinistres/{id}/photos:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Sinistres]
+      operationId: ajouterPhotoSinistre
+      summary: Ajouter une photo à la déclaration
+      description: |
+        Corps brut : JPEG ou PNG, 5 Mo au plus (sinon `415 TYPE_MEDIA_NON_SUPPORTE` ou
+        `413 FICHIER_TROP_VOLUMINEUX`). 6 photos au plus par déclaration (sinon `400`, champ `photos`).
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+      responses:
+        '204': { description: Photo enregistrée }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '413': { $ref: '#/components/responses/FichierTropVolumineux' }
+        '415': { $ref: '#/components/responses/TypeMediaNonSupporte' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
   # ======================= Lot 2 : frais d'opération =======================
@@ -2240,6 +2335,114 @@ components:
             - type: 'null'
         carteGrise: { type: boolean, description: 'Carte grise déposée pour un contrat payé.' }
         creeLe: { type: string, format: date-time }
+
+    # ---------- Sinistres ----------
+    TypeSinistre:
+      type: string
+      enum: [ACCIDENT, VOL, BRIS_DE_GLACE, INCENDIE, VANDALISME, AUTRE]
+    ConstatSinistre:
+      type: string
+      description: Qui a constaté le sinistre.
+      enum: [AMIABLE, POLICE, GENDARMERIE, AUCUN]
+    ZoneDegat:
+      type: string
+      enum: [AVANT, ARRIERE, GAUCHE, DROITE, VITRES, DESSOUS, INCONNUE]
+    StatutSinistre:
+      type: string
+      description: ENVOYEE dans ce lot ; le suivi par l'assureur viendra ensuite.
+      enum: [ENVOYEE]
+    ConducteurSinistre:
+      type: object
+      description: Conducteur autre que l'assuré.
+      required: [nom, telephone]
+      properties:
+        nom: { type: string, minLength: 1, maxLength: 100 }
+        telephone: { type: string, pattern: '^[0-9+ ]{7,20}$' }
+        numeroPermis: { type: string, maxLength: 30 }
+    TiersSinistre:
+      type: object
+      description: L'autre véhicule.
+      required: [immatriculation]
+      properties:
+        immatriculation: { type: string, pattern: '^[A-Z0-9][A-Z0-9 -]{1,29}$' }
+        assureur: { type: string, maxLength: 100 }
+        conducteur: { type: string, maxLength: 100 }
+        telephone: { type: string, pattern: '^[0-9+ ]{7,20}$' }
+    TemoinSinistre:
+      type: object
+      required: [nom]
+      properties:
+        nom: { type: string, minLength: 1, maxLength: 100 }
+        telephone: { type: string, pattern: '^[0-9+ ]{7,20}$' }
+    SinistreDemande:
+      type: object
+      required: [type, date, heure, lieu, blesses, constat]
+      properties:
+        type: { $ref: '#/components/schemas/TypeSinistre' }
+        date: { type: string, format: date }
+        heure: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', examples: ['18:30'], description: 'Heure de Dakar.' }
+        lieu: { type: string, minLength: 2, maxLength: 200 }
+        conducteur:
+          description: Absent ou null si l'assuré conduisait.
+          oneOf:
+            - $ref: '#/components/schemas/ConducteurSinistre'
+            - type: 'null'
+        tiers:
+          description: Absent ou null s'il n'y a pas d'autre véhicule.
+          oneOf:
+            - $ref: '#/components/schemas/TiersSinistre'
+            - type: 'null'
+        blesses: { type: boolean }
+        constat: { $ref: '#/components/schemas/ConstatSinistre' }
+        temoins:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/TemoinSinistre' }
+        zones:
+          type: array
+          maxItems: 7
+          description: Endroits abîmés du véhicule assuré ; les doublons sont ignorés.
+          items: { $ref: '#/components/schemas/ZoneDegat' }
+        circonstances: { type: [string, 'null'], maxLength: 1000 }
+    ContratSinistre:
+      type: object
+      required: [id, numero, compagnie, immatriculation]
+      properties:
+        id: { type: string, format: uuid }
+        numero: { type: string }
+        compagnie: { $ref: '#/components/schemas/CompagnieResume' }
+        immatriculation: { type: string }
+    Sinistre:
+      type: object
+      required: [id, numero, statut, contrat, type, date, heure, lieu, conducteur, tiers, blesses, constat, temoins, zones, circonstances, photos, declareLe]
+      properties:
+        id: { type: string, format: uuid }
+        numero: { type: string, examples: [SIN-2026-000027] }
+        statut: { $ref: '#/components/schemas/StatutSinistre' }
+        contrat: { $ref: '#/components/schemas/ContratSinistre' }
+        type: { $ref: '#/components/schemas/TypeSinistre' }
+        date: { type: string, format: date }
+        heure: { type: string }
+        lieu: { type: string }
+        conducteur:
+          oneOf:
+            - $ref: '#/components/schemas/ConducteurSinistre'
+            - type: 'null'
+        tiers:
+          oneOf:
+            - $ref: '#/components/schemas/TiersSinistre'
+            - type: 'null'
+        blesses: { type: boolean }
+        constat: { $ref: '#/components/schemas/ConstatSinistre' }
+        temoins:
+          type: array
+          items: { $ref: '#/components/schemas/TemoinSinistre' }
+        zones:
+          type: array
+          items: { $ref: '#/components/schemas/ZoneDegat' }
+        circonstances: { type: [string, 'null'] }
+        photos: { type: integer, minimum: 0, maximum: 6, description: 'Nombre de photos reçues.' }
+        declareLe: { type: string, format: date-time }
 
     # ---------- Lot 2 : frais d'opération ----------
     FraisOperation:

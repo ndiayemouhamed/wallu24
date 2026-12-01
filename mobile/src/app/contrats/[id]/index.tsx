@@ -6,6 +6,7 @@ import { useApi } from '../../../api/ContexteApi';
 import { accueil, retour } from '../../../session/navigation';
 import { aujourdhui, dateCourte } from '../../../simulation/offres';
 import { formaterMontant } from '../../../simulation/regles';
+import { contratsDeclarables } from '../../../sinistres/outils';
 import { bientotFini, echeance, nomFormule, nomMoyen, partEcoulee } from '../../../souscription/outils';
 import { EcranPanne } from '../../../ui/EcranPanne';
 import { Icone, type NomIcone } from '../../../ui/Icone';
@@ -42,6 +43,7 @@ export default function DetailContrat() {
   const garanties = contrat.lignes.filter((l) => l.statut === 'ACCORDEE');
   const nom = nomCourt(contrat.compagnie.nom);
   const paiement = contrat.paiement;
+  const declarable = contratsDeclarables([contrat], jour).length > 0;
 
   return (
     <EcranCarte titre="Mon contrat" surRetour={retour} surFermer={accueil}>
@@ -88,11 +90,13 @@ export default function DetailContrat() {
             <Texte style={{ fontSize: 13, fontFamily: F.tresGras }}>{`Appeler ${nom}`}</Texte>
           </Pressable>
         ) : <View style={{ flex: 1 }} />}
-        <View style={[s.tuile, s.tuileBientot]} accessible accessibilityLabel="Déclarer un sinistre, bientôt disponible">
-          <Icone nom="attention" taille={26} couleur={C.gris} epaisseur={2} />
-          <Texte style={{ fontSize: 13, fontFamily: F.tresGras, color: C.gris }}>Déclarer un sinistre</Texte>
-          <Texte style={{ fontSize: 11, fontFamily: F.demi, color: C.gris }}>bientôt</Texte>
-        </View>
+        {declarable ? (
+          <Pressable testID="declarer-sinistre" accessibilityRole="button" onPress={() => router.push({ pathname: '/sinistres/declarer', params: { contrat: contrat.id } })}
+            style={[s.tuile, s.tuileSinistre]}>
+            <Icone nom="attention" taille={26} couleur={C.blanc} epaisseur={2} />
+            <Texte style={{ fontSize: 13, fontFamily: F.tresGras, color: C.blanc }}>Déclarer un sinistre</Texte>
+          </Pressable>
+        ) : <View style={{ flex: 1 }} />}
       </View>
     </EcranCarte>
   );
@@ -133,5 +137,5 @@ const s = StyleSheet.create({
   document: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderBottomWidth: 1, borderBottomColor: C.ligne, paddingVertical: 6 },
   fil: { position: 'absolute', left: 19, top: 42, bottom: -6, width: 2, backgroundColor: C.ligne },
   tuile: { flex: 1, minHeight: 84, borderRadius: 16, borderWidth: 1, borderColor: C.ligne, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 8 },
-  tuileBientot: { borderStyle: 'dashed', borderColor: V3.pointille, gap: 4 },
+  tuileSinistre: { borderWidth: 0, backgroundColor: C.orange },
 });

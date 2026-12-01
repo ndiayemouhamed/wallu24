@@ -7,7 +7,13 @@ const routes = { 'GET /branches': () => json(BRANCHES), 'GET /compagnies': () =>
 const serveur = () => fauxServeur(routes).fetchFn;
 
 it('annonce les parties à venir', async () => {
-  await rendreApp(serveur());
+  await rendreApp(serveur(), '/bientot?titre=Plus%20tard');
+  expect(await screen.findByText('Plus tard')).toBeTruthy();
+  expect(screen.getByText(/prochaine version/)).toBeTruthy();
+});
+
+it('Sinistres demande de se connecter', async () => {
+  const r = await rendreApp(serveur());
   await fireEvent.press(screen.getByText('Sinistres'));
-  expect(await screen.findByText(/prochaine version/)).toBeTruthy();
+  await waitFor(() => expect(r.getPathname()).toBe('/compte/connexion'));
 });

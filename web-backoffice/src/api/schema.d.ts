@@ -718,6 +718,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contrats/{id}/sinistres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Déclarer un sinistre sur un contrat
+         * @description Compte `CLIENT`, propriétaire du contrat (sinon `404`). L'assuré, le véhicule, le contrat et
+         *     l'assureur viennent du contrat : ils ne sont pas demandés. Le contrat doit être payé et
+         *     couvrir `date`, qui ne peut pas être dans le futur (sinon `400`, champ `date`).
+         *     Les photos s'ajoutent ensuite, une par une (`POST /sinistres/{id}/photos`).
+         */
+        post: operations["declarerSinistre"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sinistres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes déclarations de sinistre
+         * @description Déclarations du client connecté (compte `CLIENT`, sinon `403`), plus récentes d'abord.
+         */
+        get: operations["listerSinistres"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sinistres/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Une déclaration de sinistre */
+        get: operations["lireSinistre"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sinistres/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter une photo à la déclaration
+         * @description Corps brut : JPEG ou PNG, 5 Mo au plus (sinon `415 TYPE_MEDIA_NON_SUPPORTE` ou
+         *     `413 FICHIER_TROP_VOLUMINEUX`). 6 photos au plus par déclaration (sinon `400`, champ `photos`).
+         */
+        post: operations["ajouterPhotoSinistre"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operateurs/{id}/frais-operation": {
         parameters: {
             query?: never;
@@ -1588,6 +1675,89 @@ export interface components {
             carteGrise: boolean;
             /** Format: date-time */
             creeLe: string;
+        };
+        /** @enum {string} */
+        TypeSinistre: "ACCIDENT" | "VOL" | "BRIS_DE_GLACE" | "INCENDIE" | "VANDALISME" | "AUTRE";
+        /**
+         * @description Qui a constaté le sinistre.
+         * @enum {string}
+         */
+        ConstatSinistre: "AMIABLE" | "POLICE" | "GENDARMERIE" | "AUCUN";
+        /** @enum {string} */
+        ZoneDegat: "AVANT" | "ARRIERE" | "GAUCHE" | "DROITE" | "VITRES" | "DESSOUS" | "INCONNUE";
+        /**
+         * @description ENVOYEE dans ce lot ; le suivi par l'assureur viendra ensuite.
+         * @enum {string}
+         */
+        StatutSinistre: "ENVOYEE";
+        /** @description Conducteur autre que l'assuré. */
+        ConducteurSinistre: {
+            nom: string;
+            telephone: string;
+            numeroPermis?: string;
+        };
+        /** @description L'autre véhicule. */
+        TiersSinistre: {
+            immatriculation: string;
+            assureur?: string;
+            conducteur?: string;
+            telephone?: string;
+        };
+        TemoinSinistre: {
+            nom: string;
+            telephone?: string;
+        };
+        SinistreDemande: {
+            type: components["schemas"]["TypeSinistre"];
+            /** Format: date */
+            date: string;
+            /**
+             * @description Heure de Dakar.
+             * @example 18:30
+             */
+            heure: string;
+            lieu: string;
+            /** @description Absent ou null si l'assuré conduisait. */
+            conducteur?: components["schemas"]["ConducteurSinistre"] | null;
+            /** @description Absent ou null s'il n'y a pas d'autre véhicule. */
+            tiers?: components["schemas"]["TiersSinistre"] | null;
+            blesses: boolean;
+            constat: components["schemas"]["ConstatSinistre"];
+            temoins?: components["schemas"]["TemoinSinistre"][];
+            /** @description Endroits abîmés du véhicule assuré ; les doublons sont ignorés. */
+            zones?: components["schemas"]["ZoneDegat"][];
+            circonstances?: string | null;
+        };
+        ContratSinistre: {
+            /** Format: uuid */
+            id: string;
+            numero: string;
+            compagnie: components["schemas"]["CompagnieResume"];
+            immatriculation: string;
+        };
+        Sinistre: {
+            /** Format: uuid */
+            id: string;
+            /** @example SIN-2026-000027 */
+            numero: string;
+            statut: components["schemas"]["StatutSinistre"];
+            contrat: components["schemas"]["ContratSinistre"];
+            type: components["schemas"]["TypeSinistre"];
+            /** Format: date */
+            date: string;
+            heure: string;
+            lieu: string;
+            conducteur: components["schemas"]["ConducteurSinistre"] | null;
+            tiers: components["schemas"]["TiersSinistre"] | null;
+            blesses: boolean;
+            constat: components["schemas"]["ConstatSinistre"];
+            temoins: components["schemas"]["TemoinSinistre"][];
+            zones: components["schemas"]["ZoneDegat"][];
+            circonstances: string | null;
+            /** @description Nombre de photos reçues. */
+            photos: number;
+            /** Format: date-time */
+            declareLe: string;
         };
         FraisOperation: {
             /** @description En pourcentage de la prime nette (P1). */
@@ -3053,6 +3223,119 @@ export interface operations {
             };
             401: components["responses"]["NonAuthentifie"];
             404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    declarerSinistre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SinistreDemande"];
+            };
+        };
+        responses: {
+            /** @description Déclaration envoyée */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sinistre"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerSinistres: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Déclarations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sinistre"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireSinistre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Déclaration */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sinistre"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    ajouterPhotoSinistre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Photo enregistrée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            413: components["responses"]["FichierTropVolumineux"];
+            415: components["responses"]["TypeMediaNonSupporte"];
             default: components["responses"]["ErreurInterne"];
         };
     };
