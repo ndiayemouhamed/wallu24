@@ -48,6 +48,7 @@ class DevisIT {
     @Autowired JsonMapper json;
 
     private final HttpClient http = HttpClient.newHttpClient();
+    private final String suffixe = Long.toString(ThreadLocalRandom.current().nextLong(1L << 40), 36).toUpperCase();
     private final String chiffres = "%04d".formatted(ThreadLocalRandom.current().nextInt(10_000));
     private final char serie = (char) ('A' + ThreadLocalRandom.current().nextInt(26));
 
@@ -149,7 +150,7 @@ class DevisIT {
                 """).param("num", "W24-TEST-" + suffixe).param("id", UUID.fromString(d.get("id").asString())).update();
 
         var memePeriode = envoyer("POST", "/souscriptions/devis", autreClient,
-                demande("NSIA", "DK " + suffixe + " E", demain.plusMonths(3), null, "RC"));
+                demande("NSIA", plaque, demain.plusMonths(3), null, "RC"));
         assertThat(memePeriode.statusCode()).isEqualTo(409);
         assertThat(lire(memePeriode).get("code").asString()).isEqualTo("VEHICULE_DEJA_ASSURE");
 
