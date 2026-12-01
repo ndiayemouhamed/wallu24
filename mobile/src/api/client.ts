@@ -12,6 +12,8 @@ export type TypePiece = components['schemas']['TypePiece'];
 export type Paiement = components['schemas']['Paiement'];
 export type MoyenPaiement = components['schemas']['MoyenPaiement'];
 export type Contrat = components['schemas']['Contrat'];
+export type Objet = components['schemas']['Objet'];
+export type ObjetDemande = components['schemas']['ObjetDemande'];
 
 /**
  * URL de l'API : EXPO_PUBLIC_API_URL (https://api.<domaine> pour l'application installée,

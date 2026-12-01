@@ -41,6 +41,9 @@ export const TRACES = {
   message: 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 8v5M12 16h.01',
   combine: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
+  plus: 'M12 5v14M5 12h14',
+  plaque: 'M3 9h18v6H3zM7 12h.01M17 12h.01',
+  crayon: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
   bouclierVide: 'M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-2.5Z',
 } as const;
 export type NomIcone = keyof typeof TRACES;
