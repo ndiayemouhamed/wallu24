@@ -207,6 +207,29 @@ class PaiementIT {
         var tous = lire(envoyer("GET", "/contrats?taille=100", plateforme, null));
         assertThat(tous.get("totalElements").asLong()).isGreaterThanOrEqualTo(1);
         assertThat(envoyer("GET", "/contrats/" + enAttente, plateforme, null).statusCode()).isEqualTo(200);
+
+        // Back office : recherche, période, synthèse, montants et export CSV.
+        var numero = contrat.get("numero").asString();
+        var aujourdhui = LocalDate.now(ZoneId.of("UTC"));
+        var trouve = lire(envoyer("GET", "/contrats?q=" + numero + "&du=" + aujourdhui + "&au=" + aujourdhui, plateforme, null));
+        assertThat(contenu(trouve).map(c -> c.get("numero").asString())).containsExactly(numero);
+        var c0 = trouve.get("contenu").get(0);
+        assertThat(c0.get("primeTtc").asLong() + c0.get("fraisOperation").asLong()).isEqualTo(c0.get("totalPaye").asLong());
+        assertThat(trouve.get("synthese").get("actifs").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(trouve.get("synthese").get("primesTtc").asLong()).isGreaterThanOrEqualTo(c0.get("primeTtc").asLong());
+        var immat = contrat.get("vehicule").get("immatriculation").asString().replace(" ", "-").toLowerCase();
+        assertThat(contenu(lire(envoyer("GET", "/contrats?q=" + immat, plateforme, null))).map(c -> c.get("numero").asString())).contains(numero);
+        assertThat(lire(envoyer("GET", "/contrats?du=2000-01-01&au=2000-01-31", plateforme, null)).get("totalElements").asLong()).isZero();
+        assertThat(envoyer("GET", "/contrats?du=2026-02-01&au=2026-01-01", plateforme, null).statusCode()).isEqualTo(400);
+        assertThat(lire(envoyer("GET", "/contrats", client, null)).get("synthese").isNull()).isTrue();
+
+        var export = http.send(HttpRequest.newBuilder(uri("/contrats/export?q=" + numero)).header("Authorization", "Bearer " + plateforme)
+                .GET().build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        assertThat(export.statusCode()).isEqualTo(200);
+        assertThat(export.headers().firstValue("Content-Type").orElse("")).startsWith("text/csv");
+        assertThat(export.body().lines().toList()).hasSize(2);
+        assertThat(export.body()).contains("Numéro;Souscrit le").contains(numero + ";").contains(";ACTIF;");
+        assertThat(envoyer("GET", "/contrats/export", client, null).statusCode()).isEqualTo(403);
     }
 
     // ---------- Outils ----------

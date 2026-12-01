@@ -1,5 +1,7 @@
 package sn.walloo.souscription.internal;
 
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.UUID;
 import java.util.function.Function;
 import org.springframework.http.ContentDisposition;
@@ -13,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import sn.walloo.common.api.CodeErreur;
 import sn.walloo.common.api.ErreurMetier;
 import sn.walloo.souscription.internal.MessagesSouscription.Contrat;
-import sn.walloo.souscription.internal.MessagesSouscription.Page;
+import sn.walloo.souscription.internal.MessagesSouscription.PageContrats;
 import sn.walloo.souscription.internal.MessagesSouscription.StatutContrat;
 
 /** {@code /contrats} (api/openapi.yaml, tag Contrats). */
@@ -33,9 +35,20 @@ class ControleurContrats {
     }
 
     @GetMapping("/contrats")
-    Page<Contrat> lister(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer taille,
-                         @RequestParam(required = false) StatutContrat statut) {
-        return service.lister(page, taille, statut);
+    PageContrats lister(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer taille,
+                        @RequestParam(required = false) StatutContrat statut, @RequestParam(required = false) String q,
+                        @RequestParam(required = false) LocalDate du, @RequestParam(required = false) LocalDate au) {
+        return service.lister(page, taille, new ServiceContrats.Filtres(statut, q, du, au));
+    }
+
+    @GetMapping("/contrats/export")
+    ResponseEntity<byte[]> exporter(@RequestParam(required = false) StatutContrat statut, @RequestParam(required = false) String q,
+                                    @RequestParam(required = false) LocalDate du, @RequestParam(required = false) LocalDate au) {
+        var csv = service.exporter(new ServiceContrats.Filtres(statut, q, du, au)).getBytes(StandardCharsets.UTF_8);
+        return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("contrats.csv").build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(csv);
     }
 
     @GetMapping("/contrats/{id}")

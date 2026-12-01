@@ -709,10 +709,32 @@ export interface paths {
         };
         /**
          * Contrats
-         * @description Un client voit ses contrats ; un compte de back office, ceux de son opérateur ; la
-         *     plateforme, tous. Tri : plus récents d'abord.
+         * @description Un client voit ses contrats ; un compte de back office (permission 39sb), ceux de son
+         *     opérateur ; la plateforme, tous. Tri : plus récents d'abord. Pour le back office, `synthese`
+         *     donne les chiffres de la période (`du`, `au`), sans tenir compte de `statut` ni de `q`.
          */
         get: operations["listerContrats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contrats/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export CSV des contrats
+         * @description Comptes de back office seulement (un client reçoit `403`). Mêmes filtres et même périmètre
+         *     que la liste ; 10 000 lignes au plus. Séparateur « ; », UTF-8 avec BOM (Excel).
+         */
+        get: operations["exporterContrats"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1749,6 +1771,10 @@ export interface components {
             creeLe: string;
             /** @description Paiement qui a activé le contrat ; null tant qu'il n'est pas payé. */
             paiement?: components["schemas"]["PaiementContrat"] | null;
+            /** @description Prime TTC de la compagnie, en FCFA. */
+            primeTtc: number;
+            /** @description Frais d'opération Walloo24, en FCFA (totalPaye = primeTtc + fraisOperation). */
+            fraisOperation: number;
         };
         PaiementContrat: {
             moyen: components["schemas"]["MoyenPaiement"];
@@ -1757,6 +1783,17 @@ export interface components {
         };
         PageContrats: components["schemas"]["PageInfo"] & {
             contenu: components["schemas"]["Contrat"][];
+            /** @description Chiffres de la période ; null pour un client. */
+            synthese: components["schemas"]["SyntheseContrats"] | null;
+        };
+        SyntheseContrats: {
+            /** @description Contrats actifs souscrits sur la période. */
+            actifs: number;
+            /** @description Primes TTC des contrats payés, en FCFA. */
+            primesTtc: number;
+            /** @description Frais d'opération des contrats payés, en FCFA. */
+            fraisOperation: number;
+            enAttentePaiement: number;
         };
         ObjetDemande: {
             /** @description Plaque « DK 123 AB » ou numéro de châssis (VIN) de 17 caractères. */
@@ -2212,6 +2249,12 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Numéro de contrat ou immatriculation (espaces et tirets ignorés), 2 caractères au moins. */
+        RechercheContrat: string;
+        /** @description Souscrits à partir de ce jour (heure de Dakar). */
+        ContratsDu: string;
+        /** @description Souscrits jusqu'à ce jour inclus (heure de Dakar) ; pas avant `du`. */
+        ContratsAu: string;
         CodeCompagnie: string;
         Id: string;
         /** @description Numéro de page, à partir de 0. */
@@ -3378,6 +3421,12 @@ export interface operations {
                 page?: components["parameters"]["Page"];
                 taille?: components["parameters"]["Taille"];
                 statut?: components["schemas"]["StatutContrat"];
+                /** @description Numéro de contrat ou immatriculation (espaces et tirets ignorés), 2 caractères au moins. */
+                q?: components["parameters"]["RechercheContrat"];
+                /** @description Souscrits à partir de ce jour (heure de Dakar). */
+                du?: components["parameters"]["ContratsDu"];
+                /** @description Souscrits jusqu'à ce jour inclus (heure de Dakar) ; pas avant `du`. */
+                au?: components["parameters"]["ContratsAu"];
             };
             header?: never;
             path?: never;
@@ -3396,6 +3445,38 @@ export interface operations {
             };
             400: components["responses"]["Validation"];
             401: components["responses"]["NonAuthentifie"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    exporterContrats: {
+        parameters: {
+            query?: {
+                statut?: components["schemas"]["StatutContrat"];
+                /** @description Numéro de contrat ou immatriculation (espaces et tirets ignorés), 2 caractères au moins. */
+                q?: components["parameters"]["RechercheContrat"];
+                /** @description Souscrits à partir de ce jour (heure de Dakar). */
+                du?: components["parameters"]["ContratsDu"];
+                /** @description Souscrits jusqu'à ce jour inclus (heure de Dakar) ; pas avant `du`. */
+                au?: components["parameters"]["ContratsAu"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contrats */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
             default: components["responses"]["ErreurInterne"];
         };
     };

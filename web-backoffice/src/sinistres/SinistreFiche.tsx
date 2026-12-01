@@ -1,10 +1,10 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Probleme } from '../api/client';
 import { erreursParChamp, messageErreur } from '../api/erreurs';
 import { useSession } from '../auth/SessionContexte';
 import { Icone } from '../cadre/icones';
-import { Alerte } from '../commun/composants';
+import { Alerte, Carte, Definitions } from '../commun/composants';
 import { BadgeSinistre } from './SinistresListe';
 import { CONSTATS, horodatage, jour, nomAssure, TYPES, zones, type Sinistre, type StatutSinistre } from './outils';
 
@@ -65,13 +65,6 @@ export function SinistreFiche() {
   );
 }
 
-function Carte({ titre, children }: { titre: string; children: ReactNode }) {
-  return <section className="carte"><h2 className="titre-carte">{titre}</h2>{children}</section>;
-}
-
-function Definitions({ lignes }: { lignes: [string, ReactNode][] }) {
-  return <dl className="definitions">{lignes.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>;
-}
 
 /** Les photos demandent le jeton : elles passent par un blob. */
 function Photo({ sinistre, photo, numero }: { sinistre: string; photo: string; numero: number }) {

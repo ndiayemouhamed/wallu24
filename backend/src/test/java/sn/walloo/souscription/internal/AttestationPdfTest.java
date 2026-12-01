@@ -98,7 +98,7 @@ class AttestationPdfTest {
         var paye = Instant.parse("2026-11-30T10:00:00Z");
         var contrat = new Contrat(UUID.randomUUID(), "W24-AUTO-2026-000001", StatutContrat.ACTIF, new Compagnie("AXA", "Axa Senegal"),
                 vehicule, lignes, LocalDate.of(2026, 12, 1), LocalDate.of(2027, 5, 31), 51_250, new Assure(prenom, nom, "+221771234567"),
-                new ReseauVendeur("RES0011", "Station Liberté 6"), true, paye, new PaiementContrat("WAVE", paye));
+                new ReseauVendeur("RES0011", "Station Liberté 6"), true, paye, new PaiementContrat("WAVE", paye), 49_250, 2_000);
         var fiche = new FicheCompagnie("AXA", "Axa Senegal", "Avenue Fadiga, Dakar", "+221 33 800 00 00", "contact@exemple.sn", logo);
         return new Donnees(contrat, fiche, "Nissan", "Rogue", LocalDate.of(2027, 6, 20), "Alpha Distribution", paye, null, null);
     }
