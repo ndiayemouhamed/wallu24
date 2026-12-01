@@ -10,6 +10,7 @@
 
 ## Où sont les informations
 - `docs/PLAN-lot2.md` : tâches du lot 2 et ordre.
+- `docs/PLAN-lot-backoffice.md` : lot « Back office complet » (périmètre, tâches BO-T1 à BO-T12, décisions BO-D1 à BO-D7).
 - `docs/questions-ouvertes.md` : toutes les décisions (toutes tranchées au 30/11).
 - `docs/deploiement.md` : serveur, codes d'inscription (démo, Gmail).
 
