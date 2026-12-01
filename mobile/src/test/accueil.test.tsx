@@ -18,7 +18,7 @@ describe('Accueil sans compte', () => {
   it('« Voir les prix » ouvre directement la fiche de la voiture', async () => {
     const r = await rendreApp(serveur());
     await screen.findByLabelText('Logo AXA Sénégal'); // les branches arrivent en même temps
-    await fireEvent.press(screen.getByTestId('voir-prix'));
+    await fireEvent.press(screen.getByTestId('accueil-voir-prix'));
     await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
   });
 });

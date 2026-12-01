@@ -96,7 +96,7 @@ function AccueilInvite() {
                 <Texte style={s.bientot}>Bientôt</Texte>
               </View>
             </View>
-            <Pressable testID="voir-prix" accessibilityRole="button" onPress={demarrer.voiture}
+            <Pressable testID="accueil-voir-prix" accessibilityRole="button" onPress={demarrer.voiture}
               style={({ pressed }) => [s.cta, pressed && { opacity: 0.88 }]}>
               <Texte style={{ color: C.blanc, fontFamily: F.tresGras, fontSize: 16 }}>Voir les prix</Texte>
               <Icone nom="fleche" taille={20} couleur={C.blanc} epaisseur={2.4} />
@@ -209,7 +209,7 @@ function AccueilClient({ moi }: { moi: Moi }) {
                   <Texte style={{ fontSize: 12, color: GRIS }}>Assurez votre véhicule en quelques minutes</Texte>
                 </View>
               </View>
-              <Pressable testID="voir-prix" accessibilityRole="button" onPress={demarrer.voiture} style={({ pressed }) => [s.cta, pressed && { opacity: 0.88 }]}>
+              <Pressable testID="accueil-voir-prix" accessibilityRole="button" onPress={demarrer.voiture} style={({ pressed }) => [s.cta, pressed && { opacity: 0.88 }]}>
                 <Texte style={{ color: C.blanc, fontFamily: F.tresGras, fontSize: 16 }}>Voir les prix</Texte>
                 <Icone nom="fleche" taille={20} couleur={C.blanc} epaisseur={2.4} />
               </Pressable>
