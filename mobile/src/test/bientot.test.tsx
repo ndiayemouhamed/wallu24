@@ -12,8 +12,8 @@ it('annonce les parties à venir', async () => {
   expect(screen.getByText(/prochaine version/)).toBeTruthy();
 });
 
-it('Sinistres demande de se connecter', async () => {
+it("« Aide » de l'accueil sans compte ouvre la page à venir", async () => {
   const r = await rendreApp(serveur());
-  await fireEvent.press(screen.getByText('Sinistres'));
-  await waitFor(() => expect(r.getPathname()).toBe('/compte/connexion'));
+  await fireEvent.press(await screen.findByText('Aide'));
+  await waitFor(() => expect(r.getPathname()).toBe('/bientot'));
 });
