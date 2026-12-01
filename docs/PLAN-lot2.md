@@ -62,6 +62,7 @@ Nouveaux codes d'erreur (à ajouter à `CodeErreur` et `codes-erreur.md`) : `DEV
 **Jalon A (30/11/2026) : parcours client de bout en bout avec les simulateurs.** Ordre retenu :
 L2-T0 (inscription, livrée : PR #25 et #26), L2-T1 (contrat du reste du parcours), L2-T2,
 L2-T3, L2-T5 (pièces, sans panier multi-devis : P30), L2-T4 (simulateur), L2-T6, puis L2-T10 (mobile).
+Ensuite : L2-T16 (Mes simulations), L2-T19 (Mes objets), puis L2-T11 (back office).
 L2-T7 et L2-T17 passent au lot 3 : pas de code vendeur ni de commission réseau dans ce lot (P26). Le reste (back office, annulation, codes
 promo, tiers payeur, QR code, promotions, vrais prestataires) suit au jalon B.
 
@@ -83,6 +84,7 @@ promo, tiers payeur, QR code, promotions, vrais prestataires) suit au jalon B.
 | L2-T13 | Conservation des pièces : suppression automatique à la fin du contrat + 5 ans (P13) | Tâche planifiée testée avec une horloge injectée |
 | L2-T14 | Codes promo : création par l'assureur, application au panier, déduction du montant reversé à l'assureur (P9) | Un code expiré ou épuisé est refusé ; un seul code par contrat ; taxes et commission inchangées |
 | L2-T15 | Tiers payeur : lien de paiement envoyé par SMS à un proche (P17) | Le lien expire avec le devis ; le contrat reste au nom du client |
+| L2-T19 | Mes objets (ajouté le 30/11/2026) : véhicules du client, ajoutés à la souscription ou à la main, « Assurer ce véhicule » qui préremplit la simulation, état de l'assurance et attestation | Un véhicule payé apparaît sans saisie ; un véhicule ajouté à la main préremplit la simulation |
 | L2-T16 | Mes simulations : devis enregistrés 15 jours, prix recalculé après 30 minutes (P18) | Un devis de 16 jours n'apparaît plus ; un devis ancien affiche le nouveau prix avant paiement |
 | L2-T17 | **Lot 3 (P26).** Code vendeur : saisie ou QR avant paiement, rattachement au réseau, commission (P22) | Sans code, aucune commission ; un code inconnu est refusé |
 | L2-T18 | Promotions de l'accueil gérées dans le back office (P25) | Une promotion expirée disparaît de l'accueil |
