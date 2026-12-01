@@ -999,6 +999,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tarifs/compagnies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compagnies tarifées, version publiée et brouillon en cours */
+        get: operations["listerTarifsCompagnies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tarifs/compagnies/{code}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Historique des versions de tarif d'une compagnie
+         * @description Plus récentes d'abord, avec l'auteur, la date de publication et le résumé des changements.
+         */
+        get: operations["listerVersionsTarif"];
+        put?: never;
+        /**
+         * Ouvrir un brouillon
+         * @description Permission 38ms. Copie de la version publiée, ou de la version `depuis` (retour à une version
+         *     antérieure : elle devient une nouvelle version). Un seul brouillon par compagnie (`409`).
+         */
+        post: operations["creerVersionTarif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tarifs/versions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Une version de tarif et son contenu */
+        get: operations["lireVersionTarif"];
+        /**
+         * Enregistrer le contenu d'un brouillon
+         * @description Permission 38ms. Remplace tout le contenu (barème RC saisi ou importé du modèle Excel, règles,
+         *     taxes et frais). Une ligne mal formée est refusée (`400`, chemin `rc[i]`, `regles[i]` ou
+         *     `frais[i]` dans `erreurs`). Le contrôle précédent devient caduc.
+         */
+        put: operations["modifierVersionTarif"];
+        post?: never;
+        /** Abandonner un brouillon */
+        delete: operations["abandonnerVersionTarif"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tarifs/versions/{id}/controle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulation de contrôle
+         * @description Contrôles bloquants (plages de puissance continues de 1 à 50 CV sans chevauchement, toutes les
+         *     énergies, catégories de la version publiée conservées) et primes d'un jeu de véhicules tests
+         *     comparées à la version publiée. Au-delà de 10 % d'écart, la publication demande une confirmation (BO-D2).
+         */
+        post: operations["controlerVersionTarif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tarifs/versions/{id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publier un brouillon
+         * @description Permission 38ms ; la personne qui a saisi publie (BO-D3). Exige un contrôle sur le contenu actuel,
+         *     sans anomalie, et `confirmerEcart` si l'écart dépasse 10 % (`422 CONTROLE_TARIF_REQUIS` sinon).
+         *     La version publiée précédente est archivée ; les nouveaux devis prennent les nouveaux tarifs,
+         *     les devis déjà émis gardent leur prix.
+         */
+        post: operations["publierVersionTarif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1033,7 +1152,7 @@ export interface components {
          * @description Code d'erreur stable. Statut HTTP associé dans api/codes-erreur.md.
          * @enum {string}
          */
-        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "CONTROLE_TARIF_REQUIS" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
         /** @description Écran « Nouveau compte » (V3). */
         InscriptionRequete: {
             /** @enum {string} */
@@ -1726,6 +1845,128 @@ export interface components {
             categories: string[];
             /** @description Codes des garanties accordées, parmi celles de la branche. */
             garanties: string[];
+            version: number;
+        };
+        CompagnieTarifs: {
+            compagnie: string;
+            numeroPublie?: number | null;
+            /** Format: date-time */
+            publieLe?: string | null;
+            /** Format: uuid */
+            brouillonId?: string | null;
+        };
+        NouvelleVersionTarif: {
+            /**
+             * Format: uuid
+             * @description Version à reprendre ; par défaut la version publiée.
+             */
+            depuis?: string | null;
+            commentaire?: string | null;
+        };
+        PlageRc: {
+            categorie: string;
+            energie: components["schemas"]["Energie"];
+            remorque: boolean;
+            /** @description Puissance fiscale de début (CV), incluse. */
+            de: number;
+            /** @description Puissance de fin (CV), incluse ; au-delà de 50 CV, la prime de 50 CV s'applique. */
+            a: number;
+            /** @description Prime annuelle en FCFA. */
+            montant: number;
+        };
+        /**
+         * @description Règle de calcul d'une garantie hors RC, au format de docs/tarification/regles_garanties.json.
+         *     Méthodes : POURCENT_VALEUR_DECLAREE et POURCENT_VALEUR_NEUVE (taux, minimum et maximum facultatifs),
+         *     PLAGES_PUISSANCE (plages), POURCENT_CAPITAL_PLAFONNE (taux, plafond, partValeurDeclaree), MONTANT_FIXE (montant).
+         *     Taux en fraction écrite en texte (« 0.0021 » = 0,21 %).
+         */
+        RegleGarantie: {
+            categorie: string;
+            garantie: string;
+            /** @enum {string} */
+            methode: "POURCENT_VALEUR_DECLAREE" | "POURCENT_VALEUR_NEUVE" | "PLAGES_PUISSANCE" | "POURCENT_CAPITAL_PLAFONNE" | "MONTANT_FIXE";
+            taux?: string;
+            minimum?: number | null;
+            maximum?: number | null;
+            plafond?: number;
+            partValeurDeclaree?: string;
+            montant?: number;
+            plages?: {
+                de: number;
+                a?: number | null;
+                montant: number;
+            }[];
+        };
+        FraisTarif: {
+            ordre: number;
+            /** @example FGA */
+            code: string;
+            libelle: string;
+            /** @enum {string} */
+            type: "MONTANT" | "TAUX";
+            /** @description Pourcentage en texte (« 2.5 ») pour un TAUX. */
+            tauxPourcent?: string | null;
+            /** @enum {string|null} */
+            base?: "RC" | "GARANTIES" | "CUMUL" | null;
+            montant?: number | null;
+        };
+        DifferencesTarif: {
+            /** @description Plages RC ajoutées, modifiées ou retirées. */
+            rc: number;
+            regles: number;
+            frais: number;
+            details: string[];
+        };
+        ComparaisonPrime: {
+            categorie: string;
+            vehicule: string;
+            primeActuelle?: number | null;
+            primeNouvelle?: number | null;
+            ecart?: number | null;
+            ecartPourcent?: number | null;
+        };
+        ControleTarif: {
+            /** Format: date-time */
+            effectueLe: string;
+            bloquants: string[];
+            comparaisons: components["schemas"]["ComparaisonPrime"][];
+            ecartMaxPourcent?: number | null;
+            confirmationRequise: boolean;
+        };
+        VersionTarifResume: {
+            /** Format: uuid */
+            id: string;
+            compagnie: string;
+            numero: number;
+            /** @enum {string} */
+            statut: "BROUILLON" | "PUBLIEE" | "ARCHIVEE";
+            commentaire?: string | null;
+            creePar?: string | null;
+            /** Format: date-time */
+            creeLe: string;
+            publiePar?: string | null;
+            /** Format: date-time */
+            publieLe?: string | null;
+            differences?: components["schemas"]["DifferencesTarif"] | null;
+        };
+        VersionTarif: components["schemas"]["VersionTarifResume"] & {
+            rc: components["schemas"]["PlageRc"][];
+            regles: components["schemas"]["RegleGarantie"][];
+            frais: components["schemas"]["FraisTarif"][];
+            /** @description Dernier contrôle d'un brouillon, s'il porte sur son contenu actuel. */
+            controle?: components["schemas"]["ControleTarif"] | null;
+            version: number;
+        };
+        VersionTarifModification: {
+            commentaire?: string | null;
+            rc: components["schemas"]["PlageRc"][];
+            regles: components["schemas"]["RegleGarantie"][];
+            frais: components["schemas"]["FraisTarif"][];
+            version: number;
+        };
+        PublicationTarif: {
+            /** @default false */
+            confirmerEcart: boolean;
             version: number;
         };
     };
@@ -3633,6 +3874,230 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Produit"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerTarifsCompagnies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Compagnies */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompagnieTarifs"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerVersionsTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionTarifResume"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    creerVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["parameters"]["CodeCompagnie"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NouvelleVersionTarif"];
+            };
+        };
+        responses: {
+            /** @description Brouillon créé */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionTarif"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionTarif"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionTarifModification"];
+            };
+        };
+        responses: {
+            /** @description Brouillon enregistré */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionTarif"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    abandonnerVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Brouillon supprimé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    controlerVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Résultat du contrôle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControleTarif"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    publierVersionTarif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicationTarif"];
+            };
+        };
+        responses: {
+            /** @description Version publiée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionTarif"];
                 };
             };
             400: components["responses"]["Validation"];

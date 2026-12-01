@@ -203,3 +203,23 @@ fieldset.carte legend { float: left; width: 100%; margin-bottom: 4px; }
 .liste-simple li .lien-ligne { flex: 1 1 200px; }
 .ligne-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .alerte ul { margin: 6px 0 0 18px; }
+
+/* Tarifs (BO-T3 à BO-T5) */
+.carte.large { max-width: none; }
+.badge.brouillon { background: #fff4d6; color: #7a5300; }
+.onglets { width: fit-content; flex-wrap: wrap; border-radius: 16px; }
+.tableau.compact td { padding: 6px 10px; }
+.tableau.compact select, .tableau.compact input:not([type='checkbox']) { height: 36px; border: 1px solid var(--gris-bord); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 14px; background: #fff; }
+.tableau.compact input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--bleu); }
+input.nombre { width: 72px; }
+input.nombre.large { width: 120px; }
+.parametres { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.parametre { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gris-texte); }
+.parametre.large input { width: 340px; max-width: 100%; }
+.actions-ligne { white-space: nowrap; }
+.actions-ligne .bouton { padding: 0 10px; margin-right: 4px; }
+.ecart-fort { color: #b3261e; font-weight: 700; }
+.commentaire-version { max-width: 640px; }
+.commentaire-version input { height: 44px; border: 1px solid var(--gris-bord); border-radius: 10px; padding: 0 12px; font: inherit; }
+.liste-puces { margin-left: 18px; font-size: 14px; }
+label.bouton { cursor: pointer; }

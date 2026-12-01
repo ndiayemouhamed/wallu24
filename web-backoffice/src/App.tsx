@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { Cadre } from './cadre/Cadre';
+import { TarifsCompagnie, TarifsListe } from './tarifs/TarifsListe';
+import { VersionTarif } from './tarifs/VersionTarif';
 import { CompagnieFiche } from './catalogue/CompagnieFiche';
 import { CompagniesListe } from './catalogue/CompagniesListe';
 import { Generique } from './catalogue/Generique';
@@ -30,6 +32,9 @@ export function App() {
         <Route path="catalogue" element={<Generique />} />
         <Route path="produits" element={<ProduitsListe />} />
         <Route path="produits/:code" element={<ProduitFiche />} />
+        <Route path="tarifs" element={<TarifsListe />} />
+        <Route path="tarifs/versions/:id" element={<VersionTarif />} />
+        <Route path="tarifs/:code" element={<TarifsCompagnie />} />
         <Route path="*" element={<Introuvable />} />
       </Route>
     </Routes>
