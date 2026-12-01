@@ -33,3 +33,29 @@ it('paie avec Wave depuis le numéro du compte puis attend la confirmation', asy
   await waitFor(() => expect(r.getPathname()).toBe('/souscription/attente/paie-1'));
   expect(appels.find((a) => a.chemin.endsWith('/paiements'))?.corps).toEqual({ moyen: 'WAVE', telephonePaiement: '+221774120815' });
 });
+
+it('ne propose que les moyens autorisés dans le back office (BO-T6)', async () => {
+  const { fetchFn } = fauxServeur({
+    ...CONNECTE, 'GET /souscriptions/devis/devis-1': () => json(devis(pieces)), 'GET /moyens-paiement': () => json(['WAVE', 'ORANGE_MONEY']),
+  });
+  await rendreApp(fetchFn, '/souscription/paiement/devis-1', undefined, 'r'.repeat(40));
+  expect(await screen.findByTestId('moyen-WAVE')).toBeTruthy();
+  expect(screen.getByTestId('moyen-ORANGE_MONEY')).toBeTruthy();
+  expect(screen.queryByTestId('moyen-CARTE')).toBeNull();
+  expect(screen.queryByTestId('moyen-FREE_MONEY')).toBeNull();
+});
+
+it('explique un moyen retiré entre-temps et recharge la liste', async () => {
+  let retire = false;
+  const { fetchFn } = fauxServeur({
+    ...CONNECTE, 'GET /souscriptions/devis/devis-1': () => json(devis(pieces)),
+    'GET /moyens-paiement': () => json(retire ? ['WAVE'] : ['WAVE', 'CARTE']),
+    'POST /souscriptions/devis/devis-1/paiements': () => { retire = true; return json({ code: 'MOYEN_PAIEMENT_NON_AUTORISE', status: 422, title: 'x', type: 'x' }, 422); },
+  });
+  await rendreApp(fetchFn, '/souscription/paiement/devis-1', undefined, 'r'.repeat(40));
+  await fireEvent.press(await screen.findByTestId('moyen-CARTE'));
+  await fireEvent.press(screen.getByTestId('confirmer-paiement'));
+  expect(await screen.findByText("Ce moyen de paiement n'est plus proposé : choisissez-en un autre.")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByTestId('moyen-CARTE')).toBeNull());
+  expect(screen.getByTestId('confirmer-paiement')).toBeDisabled();
+});

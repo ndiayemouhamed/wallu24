@@ -33,6 +33,8 @@ export default function PaiementDevis() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [panne, setPanne] = useState<Exclude<Panne, { type: 'saisie' }> | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  // Moyens autorisés dans le back office (BO-T6) ; en cas d'échec de lecture, tous (le serveur reste juge).
+  const [autorises, setAutorises] = useState<MoyenPaiement[] | null>(null);
   // Une clé par paiement tenté : deux appuis rapides ne créent qu'un paiement.
   const cle = useRef(nouvelleCle());
 
@@ -42,6 +44,12 @@ export default function PaiementDevis() {
     if (r.ok) setDevis(r.donnees); else if (r.panne.type !== 'saisie') setPanne(r.panne); else setErreur(r.panne.probleme.detail ?? 'Devis introuvable.');
   }, [api, id]);
   useEffect(() => { charger(); }, [charger]);
+  const chargerMoyens = useCallback(async () => {
+    const r = await appeler(() => api.GET('/moyens-paiement'));
+    setAutorises(r.ok ? r.donnees : MOYENS.map((m) => m.code));
+  }, [api]);
+  useEffect(() => { chargerMoyens(); }, [chargerMoyens]);
+  const proposes = MOYENS.filter((m) => !autorises || autorises.includes(m.code));
   // La session peut s'ouvrir après l'affichage : on propose alors le numéro du compte.
   const numeroCompte = etat.statut === 'connecte' ? etat.moi.telephone : undefined;
   useEffect(() => { if (numeroCompte) setNumero((n) => n || numeroLocal(numeroCompte)); }, [numeroCompte]);
@@ -67,9 +75,13 @@ export default function PaiementDevis() {
     if (r.panne.type !== 'saisie') { setPanne(r.panne); return; }
     const p = r.panne.probleme;
     if (p.code === 'PIECE_MANQUANTE') router.replace(`/souscription/pieces/${id}`);
-    else if (p.code === 'DEVIS_EXPIRE') setErreur('Ce devis a expiré : revenez en arrière pour recalculer le prix.');
+    else if (p.code === 'DEVIS_EXPIRE') setErreur(p.detail ?? 'Ce devis a expiré : revenez en arrière pour recalculer le prix.');
     else if (p.code === 'VEHICULE_DEJA_ASSURE') setErreur('Ce véhicule est déjà assuré sur cette période.');
-    else if (p.code === 'PAIEMENT_DEJA_CONFIRME') setErreur('Ce devis est déjà payé : retrouvez votre attestation dans « Mes contrats ».');
+    else if (p.code === 'MOYEN_PAIEMENT_NON_AUTORISE') {
+      setMoyen(null);
+      setErreur("Ce moyen de paiement n'est plus proposé : choisissez-en un autre.");
+      chargerMoyens();
+    } else if (p.code === 'PAIEMENT_DEJA_CONFIRME') setErreur('Ce devis est déjà payé : retrouvez votre attestation dans « Mes contrats ».');
     else setErreur(p.detail ?? 'Une réponse est à vérifier.');
   };
 
@@ -105,7 +117,7 @@ export default function PaiementDevis() {
         </View>
 
         <View accessibilityRole="radiogroup" accessibilityLabel="Moyen de paiement" style={s.grille}>
-          {MOYENS.map((m) => {
+          {proposes.map((m) => {
             const choisi = moyen === m.code;
             return (
               <Pressable key={m.code} testID={`moyen-${m.code}`} accessibilityRole="radio" accessibilityState={{ checked: choisi }} accessibilityLabel={m.nom}
