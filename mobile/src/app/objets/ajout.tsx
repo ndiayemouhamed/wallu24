@@ -163,5 +163,5 @@ function Saisie({ champ, ...p }: TextInputProps & { champ: Champ }) {
 const s = StyleSheet.create({
   grille: { flexDirection: 'row', gap: 10 },
   case: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 6, paddingHorizontal: 14, borderWidth: 1, borderColor: C.ligne, borderRadius: 14 },
-  saisie: { padding: 0, fontSize: 16, fontFamily: F.gras, color: C.encre },
+  saisie: { flexShrink: 1, minWidth: 0, padding: 0, fontSize: 16, fontFamily: F.gras, color: C.encre },
 });

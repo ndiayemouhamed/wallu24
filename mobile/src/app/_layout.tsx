@@ -3,7 +3,9 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
+import { C, LARGEUR_MAX } from '../ui/theme';
+import { V3 } from '../ui/v3';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurApi } from '../api/ContexteApi';
 import { FournisseurSession } from '../session/ContexteSession';
@@ -24,12 +26,14 @@ export default function Racine() {
         <FournisseurSession>
         <FournisseurSimulation>
           <StatusBar style="light" />
-          {/* Sur un grand écran (version web), l'application garde une largeur de téléphone. */}
-          <View style={Platform.OS === 'web' ? { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center' } : { flex: 1 }}>
+          {/* Grand écran (Fold ouvert, tablette, web) : l'application garde une largeur de téléphone, centrée. */}
+          <View style={{ flex: 1, backgroundColor: V3.bleu }}>
+          <View style={{ flex: 1, width: '100%', maxWidth: LARGEUR_MAX, alignSelf: 'center', backgroundColor: C.blanc }}>
             <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
               {/* Paiement : feuille posée sur le devis, qu'on voit derrière le voile (maquette V3). */}
               <Stack.Screen name="souscription/paiement/[id]" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }} />
             </Stack>
+          </View>
           </View>
         </FournisseurSimulation>
         </FournisseurSession>

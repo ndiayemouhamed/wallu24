@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import type { Contrat } from '../api/client';
 import { Icone, type NomIcone } from '../ui/Icone';
-import { Texte } from '../ui/composants';
+import { Morceaux, Texte } from '../ui/composants';
 import { C, ECHELLE_MAX, F } from '../ui/theme';
 import { LogoCompagnie, nomCourt, Plaque, useEtroit, V3 } from '../ui/v3';
 import { ZONES_DESSIN, type Zone } from './outils';
@@ -35,7 +35,9 @@ export function CarteContratSinistre({ contrat }: { contrat: Contrat }) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Icone nom="coche" taille={16} couleur={C.vert} epaisseur={2.6} />
-        <Texte style={{ flex: 1, fontSize: 12, fontFamily: F.gras, color: C.vert }}>{`Déjà rempli : vous, la voiture, le contrat ${contrat.numero}`}</Texte>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Morceaux parties={['Déjà rempli : vous, la voiture, le contrat', contrat.numero]} separateur=" " style={{ fontSize: 12, fontFamily: F.gras, color: C.vert }} />
+        </View>
       </View>
     </View>
   );
@@ -96,7 +98,7 @@ export function OuiNon({ valeur, surChoix, prefixe, erreur }: { valeur: boolean 
 /** Case de saisie de la maquette : pictogramme, petit libellé, valeur en gras. */
 export function Case({ icone, libelle, requis, erreur, ...saisie }: { icone: NomIcone; libelle: string; requis?: boolean; erreur?: string } & TextInputProps) {
   return (
-    <View style={{ flex: 1, gap: 4 }}>
+    <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 4 }}>
       <View style={[s.case, !!erreur && s.caseErreur]}>
         <Icone nom={icone} taille={22} couleur={V3.bleu} epaisseur={2} />
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -109,8 +111,13 @@ export function Case({ icone, libelle, requis, erreur, ...saisie }: { icone: Nom
   );
 }
 
+/** Deux cases côte à côte ; l'une sous l'autre quand l'écran est trop étroit (petit Android, grand texte). */
 export function Deux({ children }: { children: ReactNode }) {
-  return <View style={{ flexDirection: 'row', gap: 10 }}>{children}</View>;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      {Children.toArray(children).map((c, i) => <View key={i} style={{ flexGrow: 1, flexBasis: 165, minWidth: 0 }}>{c}</View>)}
+    </View>
+  );
 }
 
 /** Vue de dessus de la voiture ; les côtés choisis passent en orange. */
@@ -159,7 +166,7 @@ const s = StyleSheet.create({
   picto: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   case: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 6, paddingHorizontal: 14, borderWidth: 1, borderColor: C.ligne, borderRadius: 14 },
   caseErreur: { borderColor: C.rouge, borderWidth: 2, backgroundColor: C.rougeChamp },
-  saisie: { padding: 0, fontSize: 16, fontFamily: F.gras, color: C.encre },
+  saisie: { flexShrink: 1, minWidth: 0, padding: 0, fontSize: 16, fontFamily: F.gras, color: C.encre },
   erreur: { fontSize: 12, fontFamily: F.gras, color: C.rouge },
   zone: { position: 'absolute', height: 40, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: V3.pointille, backgroundColor: C.blanc, flexDirection: 'row', alignItems: 'center', gap: 6 },
   zoneActive: { backgroundColor: C.orange, borderColor: C.orange, borderWidth: 2 },

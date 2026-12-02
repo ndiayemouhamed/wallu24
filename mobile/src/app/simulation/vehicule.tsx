@@ -205,6 +205,6 @@ const s = StyleSheet.create({
   trait: { height: 5, borderRadius: 3, backgroundColor: '#D5D7DE' },
   champ: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingHorizontal: 16, borderRadius: 16, backgroundColor: C.doux },
   champErreur: { backgroundColor: C.rougeChamp, borderWidth: 2, borderColor: C.rouge },
-  champTexte: { flex: 1, fontSize: 18, fontFamily: F.gras, color: C.encre, paddingVertical: 12 },
-  champMontant: { flex: 1, fontSize: 22, fontFamily: F.tresGras, color: C.encre, paddingVertical: 12 },
+  champTexte: { flex: 1, minWidth: 0, fontSize: 18, fontFamily: F.gras, color: C.encre, paddingVertical: 12 },
+  champMontant: { flex: 1, minWidth: 0, fontSize: 22, fontFamily: F.tresGras, color: C.encre, paddingVertical: 12 },
 });

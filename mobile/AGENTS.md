@@ -39,3 +39,15 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Responsivité (obligatoire)
+
+L'application doit tenir sur tous les téléphones : Android bas de gamme (Tecno, itel, Infinix : 320–360 dp, écran court), Galaxy Z Fold fermé (344 dp) et ouvert, tablette, et avec le texte du téléphone agrandi.
+
+- Textes : toujours `Texte` (jamais `<Text>` direct) ; chaque `TextInput` a `maxFontSizeMultiplier={ECHELLE_MAX}`.
+- Un champ en `flex: 1` dans une ligne a aussi `minWidth: 0`.
+- Plaques, numéros de contrat/sinistre : `Morceaux` (jamais coupés au trait d'union).
+- Deux cases côte à côte : `Deux` (elles passent l'une sous l'autre quand la place manque). Écrans étroits : `useEtroit()`.
+- Pas de largeur fixe au-delà de 280 dp ; l'application est centrée à `LARGEUR_MAX` sur grand écran.
+- **Tout nouvel écran de `src/app` s'ajoute à `ECRANS` dans `e2e/responsive.spec.ts`** (sinon le test « couverture » échoue), avec ses réponses d'API dans `e2e/donnees.ts`.
+- Avant de livrer : `npm test` (garde-fous dans le code) et `npm run test:responsive` (chaque écran × 10 tailles ; captures dans `test-results/`). En local sans Chromium de Playwright : `PLAYWRIGHT_CHROME=/chemin/vers/chrome npm run test:responsive`.

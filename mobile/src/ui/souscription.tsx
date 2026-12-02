@@ -48,7 +48,7 @@ export function Encart({ icone, couleur = C.bleu, fond = C.lavande, children }: 
 }
 
 export const stylesSaisie = StyleSheet.create({
-  saisie: { flex: 1, fontSize: 18, fontFamily: F.gras, color: C.encre, paddingVertical: 12 },
+  saisie: { flex: 1, minWidth: 0, fontSize: 18, fontFamily: F.gras, color: C.encre, paddingVertical: 12 },
 });
 
 const s = StyleSheet.create({

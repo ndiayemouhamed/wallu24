@@ -188,9 +188,9 @@ function AccueilClient({ moi }: { moi: Moi }) {
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={[s.bandeau, { paddingTop: marges.top + 16, paddingBottom: 110 }]}>
           <Pressable testID="compte" accessibilityRole="button" accessibilityLabel={`Mon compte, ${nomComplet}`} onPress={() => router.push('/compte')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'flex-start', minHeight: 48 }}>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'flex-start', maxWidth: '100%', minHeight: 48 }}>
             <View style={s.avatar}><Texte style={{ color: C.blanc, fontFamily: F.tresGras, fontSize: 15 }}>{initiales}</Texte></View>
-            <View style={{ gap: 2 }}>
+            <View style={{ flexShrink: 1, gap: 2 }}>
               <Texte style={{ color: '#C9CDEA', fontSize: 12 }}>Bonjour,</Texte>
               <Texte accessibilityRole="header" style={{ color: C.blanc, fontFamily: F.tresGras, fontSize: 18 }}>{nomComplet}</Texte>
             </View>

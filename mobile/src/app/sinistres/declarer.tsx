@@ -323,7 +323,7 @@ const s = StyleSheet.create({
   ajouterPhoto: { borderWidth: 2, borderStyle: 'dashed', borderColor: C.orange, backgroundColor: '#FFF4EE', alignItems: 'center', justifyContent: 'center', gap: 4 },
   retirerPhoto: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(20,28,107,0.85)', alignItems: 'center', justifyContent: 'center' },
   zoneTexte: { gap: 4, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 1, borderColor: C.ligne, borderRadius: 14 },
-  texteLibre: { minHeight: 72, padding: 0, fontSize: 15, fontFamily: F.demi, color: C.encre, textAlignVertical: 'top' },
+  texteLibre: { flexShrink: 1, minWidth: 0, minHeight: 72, padding: 0, fontSize: 15, fontFamily: F.demi, color: C.encre, textAlignVertical: 'top' },
   bloc: { gap: 8, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: C.ligne },
   modifier: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: 4 },
   confirmer: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: V3.doux },

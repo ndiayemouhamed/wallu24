@@ -75,6 +75,34 @@ jobs:
       # Metro doit pouvoir assembler l'application Android (sans SDK Android ni appareil).
       - run: npm run bundle
 
+  mobile-responsive:
+    name: Application mobile (responsivité, tous les écrans × 10 tailles)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      # Version web exportée + API simulée : chaque écran de src/app sur petits Android (Tecno, itel),
+      # Fold fermé/ouvert, téléphones courants, tablette, et texte agrandi.
+      - run: npm run test:responsive
+      - name: Captures et rapport (à ouvrir en cas d'échec)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: responsivite-captures
+          path: |
+            mobile/playwright-report
+            mobile/test-results
+          retention-days: 14
+
   compose:
     name: docker compose (configuration et démarrage)
     runs-on: ubuntu-latest

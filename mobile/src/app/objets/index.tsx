@@ -43,7 +43,7 @@ export default function MesObjets() {
   return (
     <EcranCarte titre="Mes objets" surRetour={retour} surFermer={accueil}
       pied={<BoutonPilule testID="ajouter" libelle="AJOUTER UN VÉHICULE" icone="plus" ton="bleu" surAppui={ajouter} />}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <View accessible accessibilityRole="tab" accessibilityState={{ selected: true }} style={[s.puce, { backgroundColor: V3.bleu }]}>
           <Icone nom="auto" taille={20} couleur={C.blanc} epaisseur={2} />
           <Texte style={{ fontSize: 13, fontFamily: F.tresGras, color: C.blanc }}>{`Véhicules · ${objets.length}`}</Texte>

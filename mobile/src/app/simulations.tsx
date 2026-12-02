@@ -67,7 +67,7 @@ export default function MesSimulations() {
         <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="recherche" accessibilityLabel="Rechercher" value={recherche} onChangeText={setRecherche} placeholder="Immatriculation ou assureur"
           placeholderTextColor="#6B6E75" autoCapitalize="characters" style={s.saisie} />
       </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <View style={[s.puce, { backgroundColor: V3.bleu }]}><Texte style={{ fontSize: 13, fontFamily: F.gras, color: C.blanc }}>{`Tous · ${devis.length}`}</Texte></View>
         <View style={s.puce}><Icone nom="auto" taille={18} couleur={V3.bleu} epaisseur={2} /><Texte style={{ fontSize: 13, fontFamily: F.gras }}>{`Auto · ${devis.length}`}</Texte></View>
       </View>

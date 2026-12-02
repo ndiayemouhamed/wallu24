@@ -128,6 +128,6 @@ const s = StyleSheet.create({
   segmentChoisi: { backgroundColor: C.bleu },
   champ: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 16, borderRadius: 16, backgroundColor: C.doux },
   champErreur: { backgroundColor: C.rougeChamp, borderWidth: 2, borderColor: C.rouge },
-  saisie: { flex: 1, fontSize: 18, fontFamily: F.gras, color: C.encre, paddingVertical: 12 },
+  saisie: { flex: 1, minWidth: 0, fontSize: 18, fontFamily: F.gras, color: C.encre, paddingVertical: 12 },
   aide: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 12, borderRadius: 12, backgroundColor: C.lavande },
 });

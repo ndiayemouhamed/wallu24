@@ -8,6 +8,20 @@ export function Texte({ style, ...p }: TextProps) {
   return <Text maxFontSizeMultiplier={ECHELLE_MAX} {...p} style={[{ fontFamily: F.normal, color: C.encre, fontSize: 15 }, style]} />;
 }
 
+/**
+ * Texte fait de morceaux qui ne se coupent jamais (plaque, numéro de contrat…) : la ligne passe
+ * à la suivante entre deux morceaux, pas au trait d'union d'une plaque « DK-5678-KL ».
+ */
+export function Morceaux({ parties, separateur = ' · ', style }: { parties: string[]; separateur?: string; style?: TextProps['style'] }) {
+  return (
+    <View accessible accessibilityLabel={parties.join(separateur)} style={{ flexDirection: 'row', flexWrap: 'wrap', minWidth: 0 }}>
+      {parties.map((p, i) => (
+        <Texte key={i} numberOfLines={/\s/.test(p.trim()) ? undefined : 1} style={[style, { flexShrink: 1 }]}>{i < parties.length - 1 ? `${p}${separateur}` : p}</Texte>
+      ))}
+    </View>
+  );
+}
+
 type Bouton = { libelle: string; surAppui: () => void; icone?: NomIcone; desactive?: boolean; testID?: string };
 
 export function BoutonPrincipal({ libelle, surAppui, icone, desactive, testID }: Bouton) {
@@ -15,7 +29,7 @@ export function BoutonPrincipal({ libelle, surAppui, icone, desactive, testID }:
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ disabled: !!desactive }} disabled={desactive} onPress={surAppui}
       style={({ pressed }) => [s.principal, desactive && s.principalInactif, pressed && { opacity: 0.85 }]}>
       {icone && <Icone nom={icone} taille={24} couleur={desactive ? '#5B5E66' : C.blanc} epaisseur={2.2} />}
-      <Texte style={[s.principalTexte, desactive && { color: '#5B5E66' }]}>{libelle}</Texte>
+      <Texte numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.principalTexte, desactive && { color: '#5B5E66' }]}>{libelle}</Texte>
     </Pressable>
   );
 }
@@ -24,7 +38,7 @@ export function BoutonSecondaire({ libelle, surAppui, icone, testID }: Bouton) {
   return (
     <Pressable testID={testID} accessibilityRole="button" onPress={surAppui} style={({ pressed }) => [s.secondaire, pressed && { opacity: 0.85 }]}>
       {icone && <Icone nom={icone} taille={22} couleur={C.bleu} epaisseur={2} />}
-      <Texte style={s.secondaireTexte}>{libelle}</Texte>
+      <Texte numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={s.secondaireTexte}>{libelle}</Texte>
     </Pressable>
   );
 }
@@ -50,7 +64,7 @@ export function CarteBlanche({ children, pied }: { children: ReactNode; pied?: R
   const marges = useSafeAreaInsets();
   return (
     <View style={s.carte}>
-      <ScrollView contentContainerStyle={s.carteContenu}>{children}</ScrollView>
+      <ScrollView contentContainerStyle={[s.carteContenu, !pied && { paddingBottom: Math.max(marges.bottom, 16) + 12 }]}>{children}</ScrollView>
       {pied && <View style={[s.carteBas, { paddingBottom: Math.max(marges.bottom, 16) + 8 }]}>{pied}</View>}
     </View>
   );
@@ -166,9 +180,9 @@ export function Pied({ children }: { children: ReactNode }) {
 const s = StyleSheet.create({
   principal: { height: 58, borderRadius: 16, backgroundColor: C.orange, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 16 },
   principalInactif: { backgroundColor: '#D5D7DE' },
-  principalTexte: { color: C.blanc, fontSize: 17, fontFamily: F.tresGras },
+  principalTexte: { flexShrink: 1, color: C.blanc, fontSize: 17, fontFamily: F.tresGras },
   secondaire: { height: 54, borderRadius: 16, backgroundColor: C.lavande, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 16 },
-  secondaireTexte: { color: C.bleu, fontSize: 16, fontFamily: F.tresGras },
+  secondaireTexte: { flexShrink: 1, color: C.bleu, fontSize: 16, fontFamily: F.tresGras },
   enteteBleu: { backgroundColor: C.bleu, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, paddingBottom: 16 },
   enteteTitre: { color: C.blanc, fontSize: 15, fontFamily: F.demi },
   iconeBouton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },

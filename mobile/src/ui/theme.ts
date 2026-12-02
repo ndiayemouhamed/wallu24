@@ -29,5 +29,8 @@ export const F = {
  */
 export const ECHELLE_MAX = 1.2;
 
+/** Largeur maximale (dp) de l'application : au-delà (Fold ouvert, tablette, web), elle reste centrée. */
+export const LARGEUR_MAX = 520;
+
 /** Largeur (dp) sous laquelle les écrans passent en version compacte. */
 export const LARGEUR_ETROITE = 380;
