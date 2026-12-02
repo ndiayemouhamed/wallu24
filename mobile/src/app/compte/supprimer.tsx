@@ -5,6 +5,7 @@ import { appeler } from '../../api/client';
 import { useApi } from '../../api/ContexteApi';
 import { CADRE, EcranCompte, Heros } from '../../compte/composants';
 import { messagePanne } from '../../compte/outils';
+import { desactiverBiometrie } from '../../session/biometrie';
 import { useSession } from '../../session/ContexteSession';
 import { CasesCode, Clavier } from '../../ui/Clavier';
 import { Icone } from '../../ui/Icone';
@@ -31,6 +32,7 @@ export default function Supprimer() {
     setEnvoi(true);
     const r = await appeler(() => api.POST('/me/suppression', { body: { pin } }));
     if (r.ok) {
+      await desactiverBiometrie();
       await deconnecter();
       router.dismissTo('/');
       return;

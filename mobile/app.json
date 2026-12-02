@@ -39,6 +39,18 @@
         {
           "locationWhenInUsePermission": "Walloo24 utilise votre position pour remplir le lieu d'un sinistre."
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Walloo24 utilise Face ID pour vous connecter sans taper votre code secret."
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Walloo24 utilise Face ID pour vous connecter sans taper votre code secret."
+        }
       ]
     ],
     "experiments": {

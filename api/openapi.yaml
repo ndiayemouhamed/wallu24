@@ -162,6 +162,78 @@ paths:
         '422': { $ref: '#/components/responses/CodeSecretIncorrect' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  /me/code-secret/verification:
+    post:
+      tags: [Authentification]
+      operationId: verifierCodeSecret
+      summary: Vérifier son code secret
+      description: |
+        Avant d'activer Face ID / empreinte sur le téléphone. Mêmes règles d'échec que `/me/code-secret`
+        (3 codes faux : compte bloqué 15 minutes, connexions fermées).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmationCodeSecret' }
+      responses:
+        '204': { description: Code secret correct }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '422': { $ref: '#/components/responses/CodeSecretIncorrect' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /assistance:
+    get:
+      tags: [Contenus]
+      operationId: lireAssistance
+      summary: Coordonnées du service client (application mobile)
+      description: Public. Un champ absent n'est pas encore réglé au back office.
+      security: []
+      responses:
+        '200':
+          description: Coordonnées
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assistance' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contenus/assistance:
+    get:
+      tags: [Contenus]
+      operationId: lireAssistanceBackOffice
+      summary: Coordonnées du service client (back office)
+      description: Permission 42gp « Gérer les promotions », ou la plateforme.
+      responses:
+        '200':
+          description: Coordonnées
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistanceBackOffice' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Contenus]
+      operationId: modifierAssistance
+      summary: Régler les coordonnées du service client
+      description: Permission 42gp, ou la plateforme. Un champ vide n'est plus affiché dans l'application.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssistanceSaisie' }
+      responses:
+        '200':
+          description: Coordonnées enregistrées
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistanceBackOffice' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
   /me/appareils:
     get:
       tags: [Authentification]
@@ -2933,6 +3005,24 @@ components:
         expireDans: { type: integer, description: "Durée de validité de l'access token, en secondes (900)." }
         refreshToken: { type: string }
         refreshExpireDans: { type: integer, description: "Durée de validité du refresh token, en secondes (604800)." }
+    Assistance:
+      type: object
+      properties:
+        telephone: { $ref: '#/components/schemas/Telephone' }
+        whatsapp: { $ref: '#/components/schemas/Telephone' }
+        horaires: { type: string, maxLength: 120, description: "Ex. « du lundi au samedi, de 8 h à 20 h »." }
+    AssistanceBackOffice:
+      allOf:
+        - $ref: '#/components/schemas/Assistance'
+        - type: object
+          properties:
+            modifieLe: { type: string, format: date-time }
+    AssistanceSaisie:
+      type: object
+      properties:
+        telephone: { type: string, description: "Format international, ou vide pour ne rien afficher.", pattern: '^(\+[1-9][0-9]{7,14})?$' }
+        whatsapp: { type: string, description: "Format international, ou vide.", pattern: '^(\+[1-9][0-9]{7,14})?$' }
+        horaires: { type: string, maxLength: 120 }
     ChangementCodeSecret:
       type: object
       required: [pinActuel, nouveauPin]

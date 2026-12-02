@@ -1,10 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { biometrieActivee, desactiverBiometrie, lireIdentifiants, nomBiometrie } from '../../session/biometrie';
 import { useSession } from '../../session/ContexteSession';
 import { terminer } from '../../session/navigation';
-import { formaterNumero, versE164 } from '../../session/telephone';
+import { formaterNumero, numeroLisible, versE164 } from '../../session/telephone';
 import { CasesCode, Clavier } from '../../ui/Clavier';
+import { Icone } from '../../ui/Icone';
 import { EnteteSimple, MessageErreur, Texte } from '../../ui/composants';
 import { C, ECHELLE_MAX, F } from '../../ui/theme';
 
@@ -17,6 +19,28 @@ export default function Connexion() {
   const [code, setCode] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  // Face ID / empreinte activé sur ce téléphone : numéro du compte et nom affiché.
+  const [bio, setBio] = useState<{ telephone: string; nom: string } | null>(null);
+  useEffect(() => {
+    Promise.all([biometrieActivee(), nomBiometrie()]).then(([tel, nom]) => {
+      if (!tel) return;
+      setBio({ telephone: tel, nom });
+      if (!p.telephone) setTelephone(numeroLisible(tel));
+    });
+  }, [p.telephone]);
+
+  const avecBiometrie = async () => {
+    const id = await lireIdentifiants();
+    if (!id) { setErreur(null); return; } // annulé, ou visage / empreinte changés : code à taper
+    setEnvoi(true);
+    const panne = await connecter(id.telephone, id.pin);
+    setEnvoi(false);
+    if (!panne) { terminer(p.suite); return; }
+    if (panne.type === 'saisie') { await desactiverBiometrie(); setBio(null); }
+    setErreur(panne.type === 'reseau' ? 'Pas de connexion internet. Réessayez.'
+      : panne.type === 'saisie' ? 'Votre code secret a changé : tapez-le, puis réactivez Face ID / empreinte dans les paramètres.'
+      : 'Un problème de notre côté. Réessayez.');
+  };
 
   const essayer = async (pin: string) => {
     const tel = versE164(telephone);
@@ -53,7 +77,14 @@ export default function Connexion() {
               placeholderTextColor="#9A9DA6" value={telephone} onChangeText={(t) => setTelephone(formaterNumero(t))} style={s.saisie} />
           </View>
         </View>
-        <Texte style={{ fontSize: 14, fontFamily: F.gras, textAlign: 'center' }}>Votre code secret</Texte>
+        {bio && (
+          <Pressable testID="connexion-biometrie" accessibilityRole="button" disabled={envoi} onPress={avecBiometrie}
+            style={({ pressed }) => [s.bio, pressed && { opacity: 0.85 }]}>
+            <Icone nom="empreinte" taille={24} couleur={C.blanc} epaisseur={2} />
+            <Texte numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flexShrink: 1, fontSize: 16, fontFamily: F.tresGras, color: C.blanc }}>{`Se connecter avec ${bio.nom === 'Face ID' ? 'Face ID' : 'mon empreinte'}`}</Texte>
+          </Pressable>
+        )}
+        <Texte style={{ fontSize: 14, fontFamily: F.gras, textAlign: 'center' }}>{bio ? 'Ou tapez votre code secret' : 'Votre code secret'}</Texte>
         <CasesCode valeur={code} masque erreur={!!erreur} />
         {erreur && <MessageErreur>{erreur}</MessageErreur>}
         <Clavier surChiffre={taper} surEffacer={() => setCode((c) => c.slice(0, -1))} desactive={envoi} />
@@ -70,5 +101,6 @@ const s = StyleSheet.create({
   titre: { fontSize: 24, fontFamily: F.tresGras, color: C.bleu },
   champ: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 16, borderRadius: 16, backgroundColor: C.doux },
   saisie: { flex: 1, minWidth: 0, fontSize: 18, fontFamily: F.gras, color: C.encre, paddingVertical: 12 },
+  bio: { minHeight: 56, borderRadius: 16, backgroundColor: C.bleu, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 16 },
   lien: { fontSize: 14, fontFamily: F.gras, color: C.bleu, textDecorationLine: 'underline', textAlign: 'center' },
 });

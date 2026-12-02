@@ -88,6 +88,18 @@ class CompteClientIT {
         assertThat(post("/auth/login", loginPin(telephone, PIN)).statusCode()).isEqualTo(401);
     }
 
+    @Test
+    void verificationDuCodeAvantFaceId() throws Exception {
+        var telephone = nouveauTelephone();
+        creerClient(telephone);
+        var jeton = acces(connecter(telephone, PIN, "Test"));
+
+        assertThat(envoyer("POST", "/me/code-secret/verification", jeton, "{\"pin\":\"" + PIN + "\"}").statusCode()).isEqualTo(204);
+        var faux = envoyer("POST", "/me/code-secret/verification", jeton, "{\"pin\":\"000000\"}");
+        assertThat(faux.statusCode()).isEqualTo(422);
+        assertThat(lire(faux).get("code").asString()).isEqualTo("CODE_SECRET_INCORRECT");
+    }
+
     // ---------- Appareils connectés ----------
 
     @Test

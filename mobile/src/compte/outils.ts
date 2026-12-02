@@ -18,3 +18,8 @@ export function messagePanne(p: Panne): string {
   if (p.type === 'saisie') return p.probleme.detail ?? 'Vérifiez votre saisie.';
   return `Un problème de notre côté. Réessayez (référence ${p.reference}).`;
 }
+
+/** Lien WhatsApp (wa.me) : numéro sans « + », message prérempli. */
+export function lienWhatsapp(numero: string, message: string): string {
+  return `https://wa.me/${numero.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
+}

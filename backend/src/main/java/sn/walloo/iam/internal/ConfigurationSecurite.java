@@ -59,7 +59,7 @@ class ConfigurationSecurite {
                         // Journal des parcours : envoyé aussi par un visiteur non connecté.
                         .requestMatchers(HttpMethod.POST, "/evenements").permitAll()
                         // Promotions de l'accueil (BO-T11), visibles avant connexion.
-                        .requestMatchers(HttpMethod.GET, "/promotions", "/promotions/*/image").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/promotions", "/promotions/*/image", "/assistance").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
