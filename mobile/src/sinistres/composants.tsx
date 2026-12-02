@@ -4,8 +4,8 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import type { Contrat } from '../api/client';
 import { Icone, type NomIcone } from '../ui/Icone';
 import { Texte } from '../ui/composants';
-import { C, F } from '../ui/theme';
-import { LogoCompagnie, nomCourt, Plaque, V3 } from '../ui/v3';
+import { C, ECHELLE_MAX, F } from '../ui/theme';
+import { LogoCompagnie, nomCourt, Plaque, useEtroit, V3 } from '../ui/v3';
 import { ZONES_DESSIN, type Zone } from './outils';
 
 const ORANGE_CLAIR = '#FFF4EE';
@@ -58,6 +58,7 @@ export function Tuiles<T extends string | boolean>({ choix, valeur, surChoix, co
   multiple?: boolean; prefixe: string; erreur?: string;
 }) {
   const choisi = (v: T) => (Array.isArray(valeur) ? valeur.includes(v) : valeur === v);
+  const etroit = useEtroit();
   return (
     <View style={{ gap: 4 }}>
       <View accessibilityRole={multiple ? undefined : 'radiogroup'} style={s.grille}>
@@ -68,13 +69,13 @@ export function Tuiles<T extends string | boolean>({ choix, valeur, surChoix, co
               accessibilityRole={multiple ? 'checkbox' : 'radio'} accessibilityState={multiple ? { checked: actif } : { selected: actif }} accessibilityLabel={c.libelle}
               style={({ pressed }) => [s.tuile, {
                 flexBasis: `${Math.floor(90 / colonnes)}%`, flexGrow: 1, minHeight: hauteur,
-                flexDirection: enLigne ? 'row' : 'column', justifyContent: enLigne && !centre ? 'flex-start' : 'center', paddingLeft: enLigne && !centre ? 12 : 4,
-              }, actif ? s.tuileActive : !!erreur && s.tuileErreur, pressed && { opacity: 0.85 }]}>
+                flexDirection: enLigne ? 'row' : 'column', justifyContent: enLigne && !centre ? 'flex-start' : 'center', paddingLeft: enLigne && !centre ? (etroit ? 8 : 12) : 4,
+              }, etroit && enLigne && { gap: 6 }, actif ? s.tuileActive : !!erreur && s.tuileErreur, pressed && { opacity: 0.85 }]}>
               {actif && <View style={s.coche}><Icone nom="coche" taille={13} couleur={C.blanc} epaisseur={3} /></View>}
-              <View style={[s.picto, { backgroundColor: c.couleur }, enLigne && { width: 34, height: 34 }]}>
-                <Icone nom={c.icone} taille={enLigne ? 20 : 24} couleur={C.blanc} epaisseur={2} />
+              <View style={[s.picto, { backgroundColor: c.couleur }, enLigne && { width: etroit ? 28 : 34, height: etroit ? 28 : 34 }]}>
+                <Icone nom={c.icone} taille={enLigne ? (etroit ? 17 : 20) : 24} couleur={C.blanc} epaisseur={2} />
               </View>
-              <Texte style={{ fontSize: 12, fontFamily: F.tresGras, textAlign: enLigne ? 'left' : 'center', flexShrink: 1 }}>{c.libelle}</Texte>
+              <Texte maxFontSizeMultiplier={1.1} style={{ fontSize: etroit ? 11 : 12, fontFamily: F.tresGras, textAlign: enLigne ? 'left' : 'center', flexShrink: 1 }}>{c.libelle}</Texte>
             </Pressable>
           );
         })}
@@ -100,7 +101,7 @@ export function Case({ icone, libelle, requis, erreur, ...saisie }: { icone: Nom
         <Icone nom={icone} taille={22} couleur={V3.bleu} epaisseur={2} />
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Texte style={{ fontSize: 12, color: C.gris }}>{libelle}{requis && <Texte style={{ fontSize: 12, color: '#B00020' }}>*</Texte>}</Texte>
-          <TextInput accessibilityLabel={libelle} placeholderTextColor="#8A8E99" style={s.saisie} {...saisie} />
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} accessibilityLabel={libelle} placeholderTextColor="#8A8E99" style={s.saisie} {...saisie} />
         </View>
       </View>
       {!!erreur && <Texte style={s.erreur}>{erreur}</Texte>}

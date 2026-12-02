@@ -12,7 +12,7 @@ import { EcranPanne } from '../../ui/EcranPanne';
 import { Icone } from '../../ui/Icone';
 import { Texte } from '../../ui/composants';
 import { Chargement } from '../../ui/souscription';
-import { C, F } from '../../ui/theme';
+import { C, ECHELLE_MAX, F } from '../../ui/theme';
 import { BoutonCarte, BoutonPilule, CarreVoiture, EcranCarte, Plaque, V3 } from '../../ui/v3';
 
 /** Mes objets (maquette V3 « mes objets ») : véhicules du client, état de l'assurance et de la visite technique. */
@@ -56,7 +56,7 @@ export default function MesObjets() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={s.recherche}>
           <Icone nom="loupe" taille={20} couleur={C.gris} epaisseur={2} />
-          <TextInput testID="recherche" accessibilityLabel="Rechercher une immatriculation" placeholder="Immatriculation" placeholderTextColor="#6B6E75"
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="recherche" accessibilityLabel="Rechercher une immatriculation" placeholder="Immatriculation" placeholderTextColor="#6B6E75"
             autoCapitalize="characters" autoCorrect={false} value={recherche} onChangeText={setRecherche}
             style={{ flex: 1, minWidth: 0, fontSize: 15, fontFamily: F.demi, color: C.encre, paddingVertical: 12 }} />
         </View>

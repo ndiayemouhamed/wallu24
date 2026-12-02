@@ -12,11 +12,12 @@ import { EcranPanne } from '../ui/EcranPanne';
 import { Icone } from '../ui/Icone';
 import { MessageErreur, Texte } from '../ui/composants';
 import { Chargement } from '../ui/souscription';
-import { C, F } from '../ui/theme';
-import { Badge, BoutonCarte, BoutonPilule, CarreVoiture, EcranCarte, LogoCompagnie, nomCourt, V3 } from '../ui/v3';
+import { C, ECHELLE_MAX, F } from '../ui/theme';
+import { Badge, BoutonCarte, BoutonPilule, CarreVoiture, EcranCarte, LogoCompagnie, nomCourt, V3, useEtroit } from '../ui/v3';
 
 /** Mes simulations (maquette V3 « mes simulations », P18) : devis récents (durée réglée dans le back office, 15 jours par défaut) ; prix garanti jusqu'à `valideJusquA`. */
 export default function MesSimulations() {
+  const etroit = useEtroit();
   const api = useApi();
   const { recommencer } = useSimulation();
   const [devis, setDevis] = useState<Devis[] | null>(null);
@@ -63,7 +64,7 @@ export default function MesSimulations() {
     <EcranCarte titre="Mes simulations" surRetour={retour} surFermer={accueil} pied={pied}>
       <View style={s.recherche}>
         <Icone nom="loupe" taille={20} couleur={C.gris} epaisseur={2} />
-        <TextInput testID="recherche" accessibilityLabel="Rechercher" value={recherche} onChangeText={setRecherche} placeholder="Immatriculation ou assureur"
+        <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="recherche" accessibilityLabel="Rechercher" value={recherche} onChangeText={setRecherche} placeholder="Immatriculation ou assureur"
           placeholderTextColor="#6B6E75" autoCapitalize="characters" style={s.saisie} />
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -85,13 +86,14 @@ export default function MesSimulations() {
           <View key={d.id} testID={`devis-${d.id}`} style={s.carte}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${titre}, ${formaterMontant(d.totalAPayer)} francs`}
               onPress={() => router.push(`/souscription/devis/${d.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <CarreVoiture />
-              <LogoCompagnie code={d.compagnie.code} largeur={56} hauteur={44} />
-              <View style={{ flex: 1, gap: 2 }}>
+              {!etroit && <CarreVoiture />}
+              <LogoCompagnie code={d.compagnie.code} largeur={etroit ? 48 : 56} hauteur={etroit ? 40 : 44} />
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Texte style={{ fontSize: 14, fontFamily: F.tresGras }}>{titre}</Texte>
                 <Texte style={{ fontSize: 11, color: C.gris }}>{`${d.vehicule.immatriculation} · ${dateCourte(d.creeLe.slice(0, 10))}`}</Texte>
+                {etroit && <Texte style={{ marginTop: 2, fontSize: 17, fontFamily: F.tresGras, color: V3.bleu }}>{`${formaterMontant(d.totalAPayer)} F`}</Texte>}
               </View>
-              <Texte style={{ fontSize: 18, fontFamily: F.tresGras, color: V3.bleu }}>{`${formaterMontant(d.totalAPayer)} F`}</Texte>
+              {!etroit && <Texte style={{ fontSize: 18, fontFamily: F.tresGras, color: V3.bleu }}>{`${formaterMontant(d.totalAPayer)} F`}</Texte>}
             </Pressable>
             {d.statut === 'PAYE' ? (
               <Badge testID={`etat-${d.id}`} libelle="Payé · contrat actif" icone="bouclier" fond={V3.vertFond} couleur={C.vert} />

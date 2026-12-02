@@ -22,3 +22,12 @@ export const F = {
   gras: 'Montserrat_700Bold',
   tresGras: 'Montserrat_800ExtraBold',
 } as const;
+
+/**
+ * Agrandissement maximal du texte réglé dans Android/iOS. Au-delà, les mots se coupent
+ * au milieu sur les écrans étroits (écran externe du Galaxy Z Fold : environ 344 dp).
+ */
+export const ECHELLE_MAX = 1.2;
+
+/** Largeur (dp) sous laquelle les écrans passent en version compacte. */
+export const LARGEUR_ETROITE = 380;

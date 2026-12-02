@@ -6,7 +6,7 @@ import { terminer } from '../../session/navigation';
 import { formaterNumero, versE164 } from '../../session/telephone';
 import { CasesCode, Clavier } from '../../ui/Clavier';
 import { EnteteSimple, MessageErreur, Texte } from '../../ui/composants';
-import { C, F } from '../../ui/theme';
+import { C, ECHELLE_MAX, F } from '../../ui/theme';
 
 /** Connexion du client : téléphone et code secret de 6 chiffres (A1). */
 export default function Connexion() {
@@ -49,7 +49,7 @@ export default function Connexion() {
           <Texte style={{ fontSize: 14, fontFamily: F.gras }}>Téléphone</Texte>
           <View style={s.champ}>
             <Texte style={{ fontFamily: F.gras, fontSize: 18, color: C.gris }}>+221</Texte>
-            <TextInput testID="telephone" accessibilityLabel="Numéro de téléphone" inputMode="tel" keyboardType="phone-pad" placeholder="77 412 08 15"
+            <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="telephone" accessibilityLabel="Numéro de téléphone" inputMode="tel" keyboardType="phone-pad" placeholder="77 412 08 15"
               placeholderTextColor="#9A9DA6" value={telephone} onChangeText={(t) => setTelephone(formaterNumero(t))} style={s.saisie} />
           </View>
         </View>
