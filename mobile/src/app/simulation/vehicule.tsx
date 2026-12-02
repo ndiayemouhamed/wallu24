@@ -12,7 +12,7 @@ import { typeIdentifiant } from '../../souscription/outils';
 import { ChoixIdentifiant, formaterIdentifiant, IDENTIFIANT } from '../../ui/Identifiant';
 import { Icone, TRACES } from '../../ui/Icone';
 import { BarreEtapes, BoutonPrincipal, MessageErreur, Pied, Texte, TitreSection, Tuile } from '../../ui/composants';
-import { C, F } from '../../ui/theme';
+import { C, ECHELLE_MAX, F } from '../../ui/theme';
 
 function Pompe({ goutte, taille = 44 }: { goutte: string; taille?: number }) {
   return (
@@ -108,12 +108,12 @@ export default function Vehicule() {
         <TitreSection icone="auto">La voiture</TitreSection>
         <ChoixIdentifiant type={identifiant} surChoix={(t) => { if (t !== identifiant) { setIdentifiant(t); changer({ immatriculation: '' }); } }} />
         <Champ id="immat" libelle={IDENTIFIANT[identifiant].libelle} aide={`Facultatif : utile pour l'attestation. ${IDENTIFIANT[identifiant].aide}`}>
-          <TextInput testID="immatriculation" accessibilityLabel={`${IDENTIFIANT[identifiant].libelle}, facultatif`} autoCapitalize="characters" autoCorrect={false}
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="immatriculation" accessibilityLabel={`${IDENTIFIANT[identifiant].libelle}, facultatif`} autoCapitalize="characters" autoCorrect={false}
             maxLength={IDENTIFIANT[identifiant].longueur} placeholder={IDENTIFIANT[identifiant].exemple} placeholderTextColor="#9A9DA6"
             value={formaterIdentifiant(identifiant, r.immatriculation)} onChangeText={(t) => changer({ immatriculation: formaterIdentifiant(identifiant, t) })} style={s.champTexte} />
         </Champ>
         <Champ id="annee" libelle="Année du véhicule *" erreur={erreurs.annee} aide="Sur la carte grise : date de première mise en circulation.">
-          <TextInput testID="annee" accessibilityLabel="Année du véhicule" inputMode="numeric" keyboardType="number-pad" maxLength={4} placeholder="2018" placeholderTextColor="#9A9DA6"
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="annee" accessibilityLabel="Année du véhicule" inputMode="numeric" keyboardType="number-pad" maxLength={4} placeholder="2018" placeholderTextColor="#9A9DA6"
             value={r.annee} onChangeText={(t) => changer({ annee: t.replace(/\D/g, '').slice(0, 4) })} style={s.champTexte} />
           <Icone nom="calendrier" taille={22} couleur={C.gris} epaisseur={2} />
         </Champ>
@@ -166,11 +166,11 @@ export default function Vehicule() {
 
         <TitreSection icone="billet">Valeur de la voiture</TitreSection>
         <Champ id="valeur-neuve" libelle="Valeur neuve *" erreur={erreurs.valeurNeuve} aide="Le prix de cette voiture achetée neuve." suffixe="F CFA">
-          <TextInput testID="valeur-neuve" accessibilityLabel="Valeur neuve en francs CFA" inputMode="numeric" keyboardType="number-pad" placeholder="0" placeholderTextColor="#9A9DA6"
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="valeur-neuve" accessibilityLabel="Valeur neuve en francs CFA" inputMode="numeric" keyboardType="number-pad" placeholder="0" placeholderTextColor="#9A9DA6"
             value={r.valeurNeuve} onChangeText={(t) => changer({ valeurNeuve: formaterSaisie(t) })} style={s.champMontant} maxLength={14} />
         </Champ>
         <Champ id="valeur-declaree" libelle="Valeur déclarée *" erreur={erreurs.valeurDeclaree} aide="Ce que vaut la voiture aujourd'hui." suffixe="F CFA">
-          <TextInput testID="valeur-declaree" accessibilityLabel="Valeur déclarée en francs CFA" inputMode="numeric" keyboardType="number-pad" placeholder="0" placeholderTextColor="#9A9DA6"
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="valeur-declaree" accessibilityLabel="Valeur déclarée en francs CFA" inputMode="numeric" keyboardType="number-pad" placeholder="0" placeholderTextColor="#9A9DA6"
             value={r.valeurDeclaree} onChangeText={(t) => changer({ valeurDeclaree: formaterSaisie(t) })} style={s.champMontant} maxLength={14} />
         </Champ>
 

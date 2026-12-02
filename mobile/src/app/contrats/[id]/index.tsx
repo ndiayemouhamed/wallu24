@@ -94,14 +94,14 @@ export default function DetailContrat() {
         {compagnie?.telephone ? (
           <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:${compagnie.telephone}`)} style={s.tuile}>
             <Icone nom="combine" taille={26} couleur={V3.bleu} epaisseur={2} />
-            <Texte style={{ fontSize: 13, fontFamily: F.tresGras }}>{`Appeler ${nom}`}</Texte>
+            <Texte style={{ fontSize: 13, fontFamily: F.tresGras, textAlign: 'center' }}>{`Appeler ${nom}`}</Texte>
           </Pressable>
         ) : <View style={{ flex: 1 }} />}
         {declarable ? (
           <Pressable testID="declarer-sinistre" accessibilityRole="button" onPress={() => router.push({ pathname: '/sinistres/declarer', params: { contrat: contrat.id } })}
             style={[s.tuile, s.tuileSinistre]}>
             <Icone nom="attention" taille={26} couleur={C.blanc} epaisseur={2} />
-            <Texte style={{ fontSize: 13, fontFamily: F.tresGras, color: C.blanc }}>Déclarer un sinistre</Texte>
+            <Texte style={{ fontSize: 13, fontFamily: F.tresGras, color: C.blanc, textAlign: 'center' }}>Déclarer un sinistre</Texte>
           </Pressable>
         ) : <View style={{ flex: 1 }} />}
       </View>

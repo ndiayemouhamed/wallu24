@@ -6,7 +6,7 @@ import { useApi } from '../../api/ContexteApi';
 import { formaterNumero, versE164 } from '../../session/telephone';
 import { Icone } from '../../ui/Icone';
 import { BoutonPrincipal, EnteteSimple, MessageErreur, Pied, Texte } from '../../ui/composants';
-import { C, F } from '../../ui/theme';
+import { C, ECHELLE_MAX, F } from '../../ui/theme';
 
 type Type = 'PARTICULIER' | 'PROFESSIONNEL';
 type Civilite = 'MONSIEUR' | 'MADAME';
@@ -92,21 +92,21 @@ export default function Inscription() {
         <Choix libelle="Type de client" valeur={type} surChoix={setType} options={[['PARTICULIER', 'Particulier'], ['PROFESSIONNEL', 'Professionnel']]} />
         <Choix libelle="Civilité" valeur={civilite} surChoix={setCivilite} options={[['MONSIEUR', 'Monsieur'], ['MADAME', 'Madame']]} />
         <Champ libelle="Nom *" erreur={erreurs.nom}>
-          <TextInput testID="nom" accessibilityLabel="Nom" value={nom} onChangeText={setNom} autoCapitalize="words" style={s.saisie} maxLength={80} />
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="nom" accessibilityLabel="Nom" value={nom} onChangeText={setNom} autoCapitalize="words" style={s.saisie} maxLength={80} />
         </Champ>
         <Champ libelle="Prénom *" erreur={erreurs.prenom}>
-          <TextInput testID="prenom" accessibilityLabel="Prénom" value={prenom} onChangeText={setPrenom} autoCapitalize="words" style={s.saisie} maxLength={80} />
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="prenom" accessibilityLabel="Prénom" value={prenom} onChangeText={setPrenom} autoCapitalize="words" style={s.saisie} maxLength={80} />
         </Champ>
         <Champ libelle="Téléphone *" erreur={erreurs.telephone}>
           <Texte style={{ fontFamily: F.gras, fontSize: 18, color: C.gris }}>+221</Texte>
-          <TextInput testID="telephone" accessibilityLabel="Numéro de téléphone" inputMode="tel" keyboardType="phone-pad" placeholder="77 412 08 15"
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="telephone" accessibilityLabel="Numéro de téléphone" inputMode="tel" keyboardType="phone-pad" placeholder="77 412 08 15"
             placeholderTextColor="#9A9DA6" value={telephone} onChangeText={(t) => setTelephone(formaterNumero(t))} style={s.saisie} />
         </Champ>
         {dejaInscrit && (
           <BoutonPrincipal libelle="Me connecter" icone="personne" surAppui={() => router.replace({ pathname: '/compte/connexion', params: { suite: suite ?? '/', telephone } })} />
         )}
         <Champ libelle="E-mail (facultatif)" erreur={erreurs.email}>
-          <TextInput testID="email" accessibilityLabel="Adresse e-mail, facultative" inputMode="email" keyboardType="email-address" autoCapitalize="none"
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="email" accessibilityLabel="Adresse e-mail, facultative" inputMode="email" keyboardType="email-address" autoCapitalize="none"
             value={email} onChangeText={setEmail} style={s.saisie} maxLength={254} />
         </Champ>
         <View style={s.aide}>

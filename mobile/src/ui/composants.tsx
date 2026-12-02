@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type TextProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icone, Picto, type NomIcone, type NomPicto } from './Icone';
-import { C, F } from './theme';
+import { C, ECHELLE_MAX, F } from './theme';
 
 export function Texte({ style, ...p }: TextProps) {
-  return <Text {...p} style={[{ fontFamily: F.normal, color: C.encre, fontSize: 15 }, style]} />;
+  return <Text maxFontSizeMultiplier={ECHELLE_MAX} {...p} style={[{ fontFamily: F.normal, color: C.encre, fontSize: 15 }, style]} />;
 }
 
 type Bouton = { libelle: string; surAppui: () => void; icone?: NomIcone; desactive?: boolean; testID?: string };

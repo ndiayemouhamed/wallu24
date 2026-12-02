@@ -12,7 +12,7 @@ import { EcranPanne } from '../../ui/EcranPanne';
 import { Texte } from '../../ui/composants';
 import { Champ, Chargement, stylesSaisie } from '../../ui/souscription';
 import { BoutonPilule, CarreVoiture, EcranCarte, Note, V3 } from '../../ui/v3';
-import { C, F } from '../../ui/theme';
+import { C, ECHELLE_MAX, F } from '../../ui/theme';
 import { useJournal } from '../../suivi/ContexteJournal';
 
 /**
@@ -73,7 +73,7 @@ export default function NouveauDevis() {
       </View>
       <ChoixIdentifiant type={type} surChoix={(t) => { if (t !== type) { setType(t); setImmat(''); setErreur(null); } }} />
       <Champ libelle={IDENTIFIANT[type].libelle} erreur={erreur ?? (immat.length >= IDENTIFIANT[type].longueur && !valide ? erreurIdentifiant(type, immat) : null)}>
-        <TextInput testID="immatriculation" accessibilityLabel={IDENTIFIANT[type].libelle} value={immat} autoCapitalize="characters"
+        <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="immatriculation" accessibilityLabel={IDENTIFIANT[type].libelle} value={immat} autoCapitalize="characters"
           autoCorrect={false} maxLength={IDENTIFIANT[type].longueur} placeholder={IDENTIFIANT[type].exemple} placeholderTextColor="#9A9DA6"
           onChangeText={(t) => { setImmat(formaterIdentifiant(type, t)); setErreur(null); }} style={stylesSaisie.saisie} />
       </Champ>

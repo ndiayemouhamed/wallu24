@@ -19,7 +19,7 @@ import { EcranPanne } from '../../ui/EcranPanne';
 import { Icone } from '../../ui/Icone';
 import { MessageErreur, Texte } from '../../ui/composants';
 import { Chargement } from '../../ui/souscription';
-import { C, F } from '../../ui/theme';
+import { C, ECHELLE_MAX, F } from '../../ui/theme';
 import { BoutonPilule, EcranCarte, Note, V3 } from '../../ui/v3';
 
 type Etape = 1 | 2 | 3 | 4;
@@ -255,7 +255,7 @@ export default function DeclarerSinistre() {
           <TitreQuestion sous="Facultatif">En quelques mots</TitreQuestion>
           <View style={s.zoneTexte}>
             <Texte style={{ fontSize: 12, color: C.gris }}>Ce qui s'est passé</Texte>
-            <TextInput testID="champ-circonstances" accessibilityLabel="Ce qui s'est passé" multiline maxLength={1000} value={saisie.circonstances}
+            <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="champ-circonstances" accessibilityLabel="Ce qui s'est passé" multiline maxLength={1000} value={saisie.circonstances}
               onChangeText={(t) => maj({ circonstances: t })} placeholder="Par exemple : le taxi a freiné d'un coup au rond-point."
               placeholderTextColor="#8A8E99" style={s.texteLibre} />
           </View>

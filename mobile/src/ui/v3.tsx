@@ -1,13 +1,18 @@
 import qrcode from 'qrcode-generator';
 import { useMemo, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { chassisValide } from '../souscription/outils';
 import { Pastille } from './Garantie';
 import { Icone, Picto, type NomIcone } from './Icone';
 import { EnteteBleu, Texte } from './composants';
-import { C, F } from './theme';
+import { C, F, LARGEUR_ETROITE } from './theme';
+
+/** Vrai sur les écrans étroits (écran externe du Galaxy Z Fold, petits Android). */
+export function useEtroit(): boolean {
+  return useWindowDimensions().width < LARGEUR_ETROITE;
+}
 
 /** Pièces de la maquette V3 (canevas, rangée « mobile ») communes aux écrans de souscription et de contrats. */
 
@@ -44,12 +49,13 @@ export function EcranCarte({ titre, surRetour, surFermer, pied, children, gap = 
   titre: string; surRetour: () => void; surFermer: () => void; pied?: ReactNode; children: ReactNode; gap?: number;
 }) {
   const marges = useSafeAreaInsets();
+  const etroit = useEtroit();
   return (
     <View style={{ flex: 1, backgroundColor: V3.bleu }}>
       <EnteteBleu titre={titre} surRetour={surRetour} surFermer={surFermer} />
       <View style={s.carte}>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 20, paddingBottom: 14, gap }}>{children}</ScrollView>
-        {pied && <View style={[s.pied, { paddingBottom: Math.max(marges.bottom, 16) + 10 }]}>{pied}</View>}
+        <ScrollView contentContainerStyle={{ paddingHorizontal: etroit ? 14 : 18, paddingTop: 20, paddingBottom: pied ? 14 : Math.max(marges.bottom, 16) + 14, gap }}>{children}</ScrollView>
+        {pied && <View style={[s.pied, etroit && { gap: 8, paddingHorizontal: 14 }, { paddingBottom: Math.max(marges.bottom, 16) + 10 }]}>{pied}</View>}
       </View>
     </View>
   );
@@ -107,13 +113,14 @@ export function Periode({ debut, fin, part, couleur = V3.bleu }: { debut: string
 
 /** Garanties en carrés de couleur, avec leur nom (et le montant) en dessous. */
 export function Protections({ lignes, montants, taille = 44 }: { lignes: { garantie: { code: string; libelle: string }; montant?: number }[]; montants?: boolean; taille?: number }) {
+  const etroit = useEtroit();
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {lignes.map((l) => (
         <View key={l.garantie.code} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
           <Pastille code={l.garantie.code} taille={taille} />
-          <Texte style={{ fontSize: 11, fontFamily: F.gras, textAlign: 'center' }}>{l.garantie.libelle}</Texte>
-          {montants && l.montant != null && <Texte style={{ fontSize: 12, fontFamily: F.gras, color: C.gris }}>{`${l.montant.toLocaleString('fr-FR').replace(/\s/g, ' ')} F`}</Texte>}
+          <Texte maxFontSizeMultiplier={1} style={{ fontSize: etroit ? 10 : 11, fontFamily: F.gras, textAlign: 'center' }}>{l.garantie.libelle}</Texte>
+          {montants && l.montant != null && <Texte numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 12, fontFamily: F.gras, color: C.gris }}>{`${l.montant.toLocaleString('fr-FR').replace(/\s/g, ' ')} F`}</Texte>}
         </View>
       ))}
     </View>
@@ -130,7 +137,7 @@ export function BoutonPilule({ libelle, icone, surAppui, ton = 'orange', desacti
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ disabled: !!desactive }} disabled={desactive} onPress={surAppui}
       style={({ pressed }) => [s.pilule, { flex, backgroundColor: fond }, pressed && { opacity: 0.85 }]}>
       {icone && !desactive && <Icone nom={icone} taille={ton === 'gris' ? 18 : 20} couleur={texte} epaisseur={2.4} />}
-      <Texte style={{ fontSize: 14, fontFamily: F.tresGras, color: texte }}>{libelle}</Texte>
+      <Texte numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flexShrink: 1, fontSize: 14, fontFamily: F.tresGras, color: texte }}>{libelle}</Texte>
     </Pressable>
   );
 }
@@ -143,7 +150,7 @@ export function BoutonCarte({ libelle, icone, surAppui, fond, couleur, flex = 1,
     <Pressable testID={testID} accessibilityRole="button" disabled={desactive} onPress={surAppui}
       style={({ pressed }) => [s.boutonCarte, { flex, height: hauteur, backgroundColor: fond }, (pressed || desactive) && { opacity: 0.8 }]}>
       {icone && <Icone nom={icone} taille={20} couleur={couleur} epaisseur={2.2} />}
-      <Texte style={{ fontSize: hauteur > 46 ? 15 : 14, fontFamily: F.tresGras, color: couleur }}>{libelle}</Texte>
+      <Texte numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flexShrink: 1, fontSize: hauteur > 46 ? 15 : 14, fontFamily: F.tresGras, color: couleur }}>{libelle}</Texte>
     </Pressable>
   );
 }
@@ -268,7 +275,7 @@ const s = StyleSheet.create({
   badge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999 },
   date: { fontSize: 12, fontFamily: F.gras, color: C.gris },
   barre: { height: 8, borderRadius: 999, backgroundColor: C.ligne, overflow: 'hidden' },
-  pilule: { height: 54, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  pilule: { height: 54, paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   etape: { flex: 1, alignItems: 'center', gap: 4, paddingBottom: 8, borderBottomWidth: 3 },
-  boutonCarte: { borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  boutonCarte: { paddingHorizontal: 10, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

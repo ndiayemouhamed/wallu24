@@ -13,7 +13,7 @@ import { EcranPanne } from '../../ui/EcranPanne';
 import { Icone, type NomIcone } from '../../ui/Icone';
 import { MessageErreur, Texte } from '../../ui/composants';
 import { Chargement } from '../../ui/souscription';
-import { C, F } from '../../ui/theme';
+import { C, ECHELLE_MAX, F } from '../../ui/theme';
 import { BoutonPilule, EcranCarte, V3 } from '../../ui/v3';
 
 type Champ = 'immatriculation' | 'marque' | 'modele' | 'annee' | 'puissanceFiscaleCv' | 'finVisiteTechnique';
@@ -157,7 +157,7 @@ function Case({ icone, champ, libelle, requis, erreur, children }: { icone: NomI
 }
 
 function Saisie({ champ, ...p }: TextInputProps & { champ: Champ }) {
-  return <TextInput accessibilityLabel={LIBELLES[champ]} placeholderTextColor="#9A9DA6" {...p} style={s.saisie} />;
+  return <TextInput maxFontSizeMultiplier={ECHELLE_MAX} accessibilityLabel={LIBELLES[champ]} placeholderTextColor="#9A9DA6" {...p} style={s.saisie} />;
 }
 
 const s = StyleSheet.create({

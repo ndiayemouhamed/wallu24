@@ -13,7 +13,7 @@ import { EcranPanne } from '../../../ui/EcranPanne';
 import { Icone } from '../../../ui/Icone';
 import { BoutonPrincipal, MessageErreur, Texte } from '../../../ui/composants';
 import { Chargement } from '../../../ui/souscription';
-import { C, F } from '../../../ui/theme';
+import { C, ECHELLE_MAX, F } from '../../../ui/theme';
 import { CocheRonde, nomCourt, V3 } from '../../../ui/v3';
 import { useJournal } from '../../../suivi/ContexteJournal';
 
@@ -141,7 +141,7 @@ export default function PaiementDevis() {
           <View style={[s.champ, !!numero && !!moyen && !telephone && s.champErreur]}>
             <Icone nom="mobile" taille={24} couleur={C.bleu} epaisseur={2} />
             <Texte style={{ fontSize: 18, fontFamily: F.tresGras }}>+221</Texte>
-            <TextInput testID="numero-paiement" accessibilityLabel="Mon numéro" inputMode="tel" keyboardType="phone-pad"
+            <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="numero-paiement" accessibilityLabel="Mon numéro" inputMode="tel" keyboardType="phone-pad"
               value={numero} onChangeText={(t) => setNumero(formaterNumero(t))} placeholder="77 412 08 15" placeholderTextColor="#9A9DA6" style={s.saisie} />
           </View>
         )}
