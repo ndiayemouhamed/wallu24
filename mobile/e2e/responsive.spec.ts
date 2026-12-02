@@ -62,7 +62,7 @@ const ECRANS: Ecran[] = [
   { fichier: 'compte/appareils', url: '/compte/appareils', connecte: true },
   { fichier: 'compte/deconnexion', url: '/compte/deconnexion', connecte: true },
   { fichier: 'compte/supprimer', url: '/compte/supprimer', connecte: true },
-  { fichier: 'compte/supprimer', url: '/compte/supprimer', nom: 'supprimer (confirmé)', connecte: true, preparer: async (p) => { await appuyer(p, 'case-compris'); await appuyer(p, 'supprimer'); } },
+  { fichier: 'compte/supprimer', url: '/compte/supprimer', nom: 'supprimer (code secret)', connecte: true, preparer: async (p) => { await appuyer(p, 'case-compris'); await appuyer(p, 'supprimer'); } },
   { fichier: 'simulation/branche', url: '/simulation/branche' },
   { fichier: 'simulation/categorie', url: '/simulation/categorie', simulation: true },
   { fichier: 'simulation/vehicule', url: '/simulation/vehicule', simulation: true },

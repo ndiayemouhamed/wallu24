@@ -271,13 +271,13 @@ class ServiceContrats {
     private static final String SELECT = """
             SELECT c.id, c.numero, %s AS statut_affiche, c.client_id, c.date_debut, c.date_fin, c.cree_le, c.moyen_paiement, c.paye_le,
                    d.compagnie_code, d.compagnie_nom, d.vehicule, d.lignes, d.total_a_payer, d.prime_ttc, d.frais_operation, d.reseau_code, d.reseau_nom,
-                   c.annule_le, c.motif_annulation
+                   c.annule_le, c.motif_annulation, c.archive_le
             FROM souscription.contrat c JOIN souscription.devis d ON d.id = c.devis_id""".formatted(STATUT);
 
     record Ligne(UUID id, String numero, StatutContrat statut, UUID clientId, LocalDate dateDebut, LocalDate dateFin, Instant creeLe,
                  String compagnieCode, String compagnieNom, String vehicule, String lignes, long totalPaye,
                  String reseauCode, String reseauNom, String moyenPaiement, Instant payeLe, long primeTtc, long fraisOperation,
-                 Instant annuleLe, String motifAnnulation) {
+                 Instant annuleLe, String motifAnnulation, Instant archiveLe) {
 
         boolean attestationDisponible() {
             return statut == StatutContrat.ACTIF || statut == StatutContrat.EXPIRE;
@@ -293,7 +293,8 @@ class ServiceContrats {
                 rs.getObject("paye_le", OffsetDateTime.class) == null ? null : rs.getObject("paye_le", OffsetDateTime.class).toInstant(),
                 rs.getLong("prime_ttc"), rs.getLong("frais_operation"),
                 rs.getObject("annule_le", OffsetDateTime.class) == null ? null : rs.getObject("annule_le", OffsetDateTime.class).toInstant(),
-                rs.getString("motif_annulation"));
+                rs.getString("motif_annulation"),
+                rs.getObject("archive_le", OffsetDateTime.class) == null ? null : rs.getObject("archive_le", OffsetDateTime.class).toInstant());
     }
 
     Contrat contrat(Ligne l) {
@@ -302,6 +303,6 @@ class ServiceContrats {
                 json.readTree(l.lignes()), l.dateDebut(), l.dateFin(), l.totalPaye(), new Assure(i.prenom(), i.nom(), i.telephone()),
                 l.reseauCode() == null ? null : new ReseauVendeur(l.reseauCode(), l.reseauNom()), l.attestationDisponible(), l.creeLe(),
                 l.moyenPaiement() == null ? null : new PaiementContrat(l.moyenPaiement(), l.payeLe()), l.primeTtc(), l.fraisOperation(),
-                l.annuleLe() == null ? null : new MessagesSouscription.Annulation(l.annuleLe(), l.motifAnnulation()));
+                l.annuleLe() == null ? null : new MessagesSouscription.Annulation(l.annuleLe(), l.motifAnnulation()), l.archiveLe());
     }
 }

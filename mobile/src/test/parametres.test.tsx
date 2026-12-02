@@ -41,8 +41,8 @@ it('déconnexion : confirmation, appel de /auth/logout, retour à l\'accueil inv
   expect(await screen.findByText('Gratuit, sans créer de compte')).toBeTruthy();
 });
 
-it('modifier le code : refuse le même code et un code trop simple, puis dit que rien n\'a changé', async () => {
-  await connecte('/compte/modifier-code');
+it('modifier le code : contrôles locaux, puis PUT /me/code-secret', async () => {
+  const { appels } = await connecte('/compte/modifier-code', { 'PUT /me/code-secret': () => new Response(null, { status: 204 }) });
   const taper = async (code: string) => { for (const c of code) await fireEvent.press(screen.getByTestId(`touche-${c}`)); };
   expect(await screen.findByText('Tapez votre code actuel')).toBeTruthy();
   await taper('482915');
@@ -57,7 +57,41 @@ it('modifier le code : refuse le même code et un code trop simple, puis dit que
   expect(screen.getByText('Les deux codes sont différents. Recommencez.')).toBeTruthy();
   await taper('730284');
   await taper('730284');
-  expect(screen.getByTestId('avis-bientot')).toBeTruthy();
+  expect(await screen.findByText('Code secret changé')).toBeTruthy();
+  expect(appels.find((a) => a.methode === 'PUT')?.corps).toEqual({ pinActuel: '482915', nouveauPin: '730284' });
+});
+
+it('modifier le code : code actuel faux, on recommence au début', async () => {
+  await connecte('/compte/modifier-code', {
+    'PUT /me/code-secret': () => json({ status: 422, code: 'CODE_SECRET_INCORRECT', title: 'x', type: 'x', detail: 'Code secret incorrect.' }, 422),
+  });
+  const taper = async (code: string) => { for (const c of code) await fireEvent.press(screen.getByTestId(`touche-${c}`)); };
+  await screen.findByText('Tapez votre code actuel');
+  await taper('000000'); await taper('730284'); await taper('730284');
+  expect(await screen.findByText(/Après 3 erreurs, le compte est bloqué 15 minutes/)).toBeTruthy();
+  expect(screen.getByText('Tapez votre code actuel')).toBeTruthy();
+});
+
+it("appareils : liste, déconnexion d'un appareil et des autres", async () => {
+  let liste = [
+    { id: 'a1', appareil: 'iPhone 13 · iOS 18', connecteLe: '2026-11-01T08:00:00Z', derniereActivite: '2026-12-02T08:00:00Z', actuel: true },
+    { id: 'a2', appareil: 'Tecno Spark · Android 13', connecteLe: '2026-10-01T08:00:00Z', derniereActivite: '2026-11-28T18:42:00Z', actuel: false },
+    { id: 'a3', appareil: 'Galaxy Tab · Android 12', connecteLe: '2026-09-01T08:00:00Z', derniereActivite: '2026-11-20T10:05:00Z', actuel: false },
+  ];
+  const { appels } = await connecte('/compte/appareils', {
+    'GET /me/appareils': () => json(liste),
+    'DELETE /me/appareils/a2': () => { liste = liste.filter((a) => a.id !== 'a2'); return new Response(null, { status: 204 }); },
+    'POST /me/appareils/deconnexion-autres': () => { liste = liste.filter((a) => a.actuel); return json({ appareilsDeconnectes: 1 }); },
+  });
+  expect(await screen.findByTestId('cet-appareil')).toBeTruthy();
+  expect(screen.getByText('Tecno Spark')).toBeTruthy();
+  expect(screen.getByText('Android 13 · 28/11/2026, 18:42')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('deconnecter-a2'));
+  await waitFor(() => expect(screen.queryByText('Tecno Spark')).toBeNull());
+  await fireEvent.press(screen.getByTestId('deconnecter-autres'));
+  await waitFor(() => expect(screen.queryByText('Galaxy Tab')).toBeNull());
+  expect(screen.queryByTestId('deconnecter-autres')).toBeNull();
+  expect(appels.filter((a) => a.methode !== 'GET').map((a) => `${a.methode} ${a.chemin}`)).toEqual(expect.arrayContaining(['DELETE /me/appareils/a2', 'POST /me/appareils/deconnexion-autres']));
 });
 
 it('FAQ : recherche sans accents, réponse dépliée', async () => {
@@ -71,7 +105,7 @@ it('FAQ : recherche sans accents, réponse dépliée', async () => {
   expect(screen.getByTestId('aucune-question')).toBeTruthy();
 });
 
-it('code promo et suppression : rien n\'est envoyé tant que l\'API n\'existe pas', async () => {
+it("code promo : rien n'est envoyé tant que l'API n'existe pas", async () => {
   const { appels } = await connecte('/compte/code-promo');
   await fireEvent.changeText(await screen.findByTestId('champ-code-promo'), 'bien venue');
   expect(screen.getByDisplayValue('BIENVENUE')).toBeTruthy();
@@ -80,13 +114,20 @@ it('code promo et suppression : rien n\'est envoyé tant que l\'API n\'existe pa
   expect(appels.filter((a) => a.methode !== 'GET' && a.chemin !== '/auth/refresh')).toEqual([]);
 });
 
-it('supprimer : bouton inactif tant que la case n\'est pas cochée', async () => {
-  await connecte('/compte/supprimer');
+it("supprimer : case à cocher, code secret, puis retour à l'accueil sans compte", async () => {
+  const { r, appels } = await connecte('/compte/supprimer', {
+    'POST /me/suppression': () => new Response(null, { status: 204 }),
+    'POST /auth/logout': () => new Response(null, { status: 204 }), 'GET /branches': () => json([]),
+  });
   await fireEvent.press(await screen.findByTestId('supprimer'));
-  expect(screen.queryByTestId('avis-bientot')).toBeNull();
+  expect(screen.queryByTestId('titre-code')).toBeNull();
   await fireEvent.press(screen.getByTestId('case-compris'));
   await fireEvent.press(screen.getByTestId('supprimer'));
-  expect(screen.getByTestId('avis-bientot')).toBeTruthy();
+  expect(screen.getByTestId('titre-code')).toBeTruthy();
+  for (const c of '482915') await fireEvent.press(screen.getByTestId(`touche-${c}`));
+  await waitFor(() => expect(r.getPathname()).toBe('/'));
+  expect(appels.find((a) => a.chemin === '/me/suppression')?.corps).toEqual({ pin: '482915' });
+  expect(await screen.findByText('Gratuit, sans créer de compte')).toBeTruthy();
 });
 
 it('outils : numéro lisible et code trop simple', () => {

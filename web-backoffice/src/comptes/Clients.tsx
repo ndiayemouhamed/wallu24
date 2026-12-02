@@ -7,7 +7,7 @@ import { useSession } from '../auth/SessionContexte';
 import { Icone } from '../cadre/icones';
 import { Alerte, BadgeStatut, Champ, Pagination } from '../commun/composants';
 import { dateCourte } from '../commun/saisie';
-import { useChargement, useFiltres } from '../commun/useListe';
+import { useChargement, useFiltres, type Filtres } from '../commun/useListe';
 import { BadgeContrat } from '../contrats/ContratsListe';
 import { montantFcfa } from '../tarifs/modeleRc';
 
@@ -18,7 +18,8 @@ const nomComplet = (c: { prenom?: string | null; nom?: string | null; telephone:
 export function ClientsListe() {
   const { api } = useSession();
   const { filtres, saisie, setSaisie, changer } = useFiltres('');
-  const statut = filtres.statut || undefined;
+  // « SUPPRIME » n'existe que pour les clients : le type commun des filtres ne le connaît pas.
+  const statut = (filtres.statut as Filtres['statut'] | 'SUPPRIME') || undefined;
   const { donnees, chargement } = useChargement(async () => (await api.client.GET('/clients', {
     params: { query: { q: filtres.q.length >= 2 ? filtres.q : undefined, statut, page: filtres.page, taille: 20 } },
   })).data, JSON.stringify(filtres));
@@ -38,8 +39,8 @@ export function ClientsListe() {
           <input type="search" placeholder="Nom, prénom ou téléphone" value={saisie} onChange={(e) => setSaisie(e.target.value)} />
         </label>
         <div role="group" aria-label="Filtrer par statut" className="segments">
-          {([['', 'Tous'], ['ACTIF', 'Actifs'], ['INACTIF', 'Bloqués']] as const).map(([v, l]) => (
-            <button key={v} type="button" aria-pressed={filtres.statut === v} onClick={() => changer({ statut: v, page: 0 })}>{l}</button>
+          {([['', 'Tous'], ['ACTIF', 'Actifs'], ['INACTIF', 'Bloqués'], ['SUPPRIME', 'Supprimés']] as const).map(([v, l]) => (
+            <button key={v} type="button" aria-pressed={filtres.statut === v} onClick={() => changer({ statut: v as Filtres['statut'], page: 0 })}>{l}</button>
           ))}
         </div>
       </div>
@@ -52,7 +53,7 @@ export function ClientsListe() {
                 <td><Link to={`/clients/${c.id}`} className="lien-ligne">{nomComplet(c)}</Link></td>
                 <td>{c.telephone}</td>
                 <td>{dateCourte(c.inscritLe)}</td>
-                <td>{c.statut === 'ACTIF' ? <BadgeStatut statut="ACTIF" /> : <span className="badge annule">Bloqué</span>}</td>
+                <td><StatutClient statut={c.statut} /></td>
               </tr>
             ))}
           </tbody>
@@ -107,7 +108,7 @@ export function ClientFiche() {
       <div className="entete-page">
         <div>
           <h1 className="titre-page">{nomComplet(client)}</h1>
-          <p className="aide">{client.statut === 'ACTIF' ? <BadgeStatut statut="ACTIF" /> : <span className="badge annule">Bloqué</span>} · inscrit le {dateCourte(client.inscritLe)}</p>
+          <p className="aide"><StatutClient statut={client.statut} /> · inscrit le {dateCourte(client.inscritLe)}</p>
         </div>
         {client.statut === 'ACTIF' && !blocage && <button type="button" className="bouton danger" onClick={() => setBlocage(true)}>Bloquer ce client</button>}
         {client.statut === 'INACTIF' && <button type="button" className="bouton secondaire" onClick={() => void debloquer()}>Débloquer</button>}
@@ -152,4 +153,10 @@ export function ClientFiche() {
       </section>
     </>
   );
+}
+
+/** Actif, bloqué par le back office, ou supprimé par le client depuis l'application (contrats archivés). */
+function StatutClient({ statut }: { statut: 'ACTIF' | 'INACTIF' | 'SUPPRIME' }) {
+  if (statut === 'ACTIF') return <BadgeStatut statut="ACTIF" />;
+  return <span className="badge annule">{statut === 'SUPPRIME' ? 'Compte supprimé' : 'Bloqué'}</span>;
 }

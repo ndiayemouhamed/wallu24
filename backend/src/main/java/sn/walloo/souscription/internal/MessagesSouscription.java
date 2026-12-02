@@ -79,7 +79,9 @@ final class MessagesSouscription {
             LocalDate dateDebut, LocalDate dateFin, long totalPaye, Assure assure,
             @JsonInclude(JsonInclude.Include.ALWAYS) ReseauVendeur reseau, boolean attestationDisponible, Instant creeLe,
             @JsonInclude(JsonInclude.Include.ALWAYS) PaiementContrat paiement, long primeTtc, long fraisOperation,
-            @JsonInclude(JsonInclude.Include.ALWAYS) Annulation annulation) {}
+            @JsonInclude(JsonInclude.Include.ALWAYS) Annulation annulation,
+            /** Compte du client supprimé : contrat archivé, visible au back office seulement. */
+            @JsonInclude(JsonInclude.Include.NON_NULL) Instant archiveLe) {}
 
     /** Chiffres de la période pour le back office (contrats payés : actifs ou expirés). */
     record SyntheseContrats(long actifs, long primesTtc, long fraisOperation, long enAttentePaiement) {}

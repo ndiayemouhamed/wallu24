@@ -50,6 +50,7 @@ class ServiceAuthentification {
     static final String ACTION_BLOCAGE = "IAM.COMPTE_BLOQUE";
     static final String ACTION_REUTILISATION = "IAM.REFRESH_TOKEN_REUTILISE";
     static final String ACTION_DECONNEXION = "IAM.DECONNEXION";
+    static final String CLAIM_SESSION = "ses";
 
     private static final String MESSAGE_IDENTIFIANTS = "Identifiants incorrects, ou compte temporairement bloqué "
             + "après plusieurs tentatives. Réessayez plus tard.";
@@ -196,7 +197,9 @@ class ServiceAuthentification {
                 .issuedAt(maintenant)
                 .expiresAt(maintenant.plus(proprietes.dureeAccessToken()))
                 .id(UUID.randomUUID().toString())
-                .claim("profils", comptes.profils(compte.id()));
+                .claim("profils", comptes.profils(compte.id()))
+                // Connexion (famille de refresh tokens) : « cet appareil » dans la liste des appareils connectés.
+                .claim(CLAIM_SESSION, famille.toString());
         if (compte.operateurId() != null) {
             claims.claim("operateur", compte.operateurId().toString());
         }
