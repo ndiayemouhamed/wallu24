@@ -10,6 +10,7 @@ import { aujourdhui, dateCourte } from '../simulation/offres';
 import { bientotFini, echeance, partEcoulee, reponsesDepuisVehicule } from '../souscription/outils';
 import { Icone, type NomIcone } from '../ui/Icone';
 import { Texte } from '../ui/composants';
+import { Logo } from '../ui/Logo';
 import { C, F } from '../ui/theme';
 import { Badge, nomCourt, Periode, Plaque, V3 } from '../ui/v3';
 
@@ -64,7 +65,7 @@ function AccueilInvite() {
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={[s.bandeau, { paddingTop: marges.top + 16, paddingBottom: 96, gap: 26 }]}>
           <View style={s.ligneEntre}>
-            <Marque />
+            <Logo taille={20} sombre />
             <Pressable testID="compte" accessibilityRole="button" onPress={() => router.push({ pathname: '/compte/connexion', params: { suite: '/' } })}
               style={({ pressed }) => [s.connexion, pressed && { opacity: 0.8 }]}>
               <Icone nom="personne" taille={18} couleur={C.blanc} epaisseur={1.8} />
@@ -282,15 +283,6 @@ function CarteContrat({ contrat: c, surRenouveler }: { contrat: Contrat; surReno
           </Pressable>
         )}
       </View>
-    </View>
-  );
-}
-
-function Marque() {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={[s.carreIcone, { width: 36, height: 36, borderRadius: 11, backgroundColor: C.orange }]}><Icone nom="bouclier" taille={20} couleur={C.blanc} epaisseur={2.2} /></View>
-      <Texte accessibilityRole="header" style={{ color: C.blanc, fontFamily: F.tresGras, fontSize: 20 }}>Walloo24</Texte>
     </View>
   );
 }

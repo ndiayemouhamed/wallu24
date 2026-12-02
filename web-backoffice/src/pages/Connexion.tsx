@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { messageErreur } from '../api/erreurs';
 import { useSession } from '../auth/SessionContexte';
 import { Icone } from '../cadre/icones';
+import { Marque } from '../cadre/Marque';
 
 export function Connexion() {
   const { etat, connecter } = useSession();
@@ -34,7 +35,7 @@ export function Connexion() {
   return (
     <div className="connexion">
       <section className="connexion-marque">
-        <div className="logo logo-clair">Walloo<span>24</span></div>
+        <Marque clair />
         <div>
           <h1>Le back office des opérateurs et de leurs réseaux</h1>
           <p>Gérez vos opérateurs, vos réseaux de distribution et, bientôt, les offres des compagnies d'assurance.</p>

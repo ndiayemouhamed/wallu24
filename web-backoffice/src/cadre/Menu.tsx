@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import type { Moi } from '../api/client';
 import { Icone } from './icones';
+import { Marque } from './Marque';
 import { menuPour, type Groupe } from './menu';
 
 const actif = (g: Groupe, chemin: string) => g.entrees.some((e) => e.route && (chemin === e.route || chemin.startsWith(e.route + '/')));
@@ -19,7 +20,7 @@ export function Menu({ moi, surNavigation }: { moi: Moi; surNavigation?: () => v
   return (
     <nav className="menu" aria-label="Menu principal">
       <div className="menu-marque">
-        <span className="logo" aria-label="Walloo24">Walloo<span>24</span></span>
+        <Marque />
         <span className="menu-espace">Back office</span>
       </div>
       <div className="menu-defilement">
