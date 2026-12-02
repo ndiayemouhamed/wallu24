@@ -7,7 +7,7 @@ import { V3 } from './v3';
 
 /** Ce que le client saisit pour identifier son véhicule, selon qu'il a une plaque ou non. */
 export const IDENTIFIANT = {
-  plaque: { libelle: "N° d'immatriculation", exemple: 'DK 123 AB', longueur: 9, aide: 'Sur la plaque : 2 lettres, 3 chiffres, 2 lettres.' },
+  plaque: { libelle: "N° d'immatriculation", exemple: 'AB 123 YZ', longueur: 10, aide: 'Sur la plaque : 2 lettres, 3 chiffres (4 sur les anciennes), 2 lettres.' },
   chassis: { libelle: 'N° de châssis', exemple: 'VF1RFB00X12345678', longueur: 17, aide: '17 lettres et chiffres, sur la carte grise (n° de série).' },
 } as const;
 

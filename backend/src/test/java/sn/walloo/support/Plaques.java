@@ -17,6 +17,13 @@ public final class Plaques {
                 LETTRES.charAt(r.nextInt(LETTRES.length())));
     }
 
+    /** Ancien format « KL 4271 MX » : code de ville donné, 4 chiffres et série tirés au hasard. */
+    public static String ancienne(String ville) {
+        var r = ThreadLocalRandom.current();
+        return "%s %04d %c%c".formatted(ville, r.nextInt(10_000), LETTRES.charAt(r.nextInt(LETTRES.length())),
+                LETTRES.charAt(r.nextInt(LETTRES.length())));
+    }
+
     public static String aleatoire() {
         return aleatoire("DK");
     }

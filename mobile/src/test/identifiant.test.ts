@@ -2,7 +2,7 @@ import {
   chassisValide, erreurIdentifiant, identifiantRepris, formaterChassis, formaterPlaque, immatriculationValide, normaliserImmatriculation, plaqueValide, typeIdentifiant,
 } from '../souscription/outils';
 
-describe('plaque « DK 123 AB »', () => {
+describe('plaque « AB 123 YZ » ou « DK 1234 AB »', () => {
   it('se met en forme pendant la frappe', () => {
     expect(formaterPlaque('d')).toBe('D');
     expect(formaterPlaque('dk')).toBe('DK');
@@ -13,20 +13,25 @@ describe('plaque « DK 123 AB »', () => {
     // Un caractère au mauvais endroit est ignoré.
     expect(formaterPlaque('1dk')).toBe('DK');
     expect(formaterPlaque('dka12')).toBe('DK 12');
-    expect(formaterPlaque('dk1234ab')).toBe('DK 123 AB');
+    expect(formaterPlaque('dk1234ab')).toBe('DK 1234 AB');
+    expect(formaterPlaque('ab123yz')).toBe('AB 123 YZ');
+    expect(formaterPlaque('dk12345ab')).toBe('DK 1234 AB');
   });
-  it("n'accepte que 2 lettres, 3 chiffres, 2 lettres", () => {
-    expect(plaqueValide('DK 123 AB')).toBe(true);
-    for (const p of ['DK-123-AB', 'DK123AB', 'DK 1234 AB', 'D 123 AB', 'DK 123 A']) expect(plaqueValide(p)).toBe(false);
+  it('accepte le nouveau format (3 chiffres) et l\'ancien (4 chiffres)', () => {
+    for (const p of ['AB 123 YZ', 'DK 123 AB', 'DK 1234 AB', 'KL 0042 BC']) expect(plaqueValide(p)).toBe(true);
+    for (const p of ['DK-123-AB', 'DK123AB', 'DK 12 AB', 'DK 12345 AB', 'D 123 AB', 'DK 123 A']) expect(plaqueValide(p)).toBe(false);
   });
   it("normalise l'ancien format avec tirets", () => {
     expect(normaliserImmatriculation('dk-482-bc')).toBe('DK 482 BC');
     expect(immatriculationValide('DK-482-BC')).toBe(true);
-    expect(immatriculationValide('DK-4821-BC')).toBe(false);
+    expect(normaliserImmatriculation('dk-4821-bc')).toBe('DK 4821 BC');
+    expect(immatriculationValide('DK-4821-BC')).toBe(true);
+    expect(immatriculationValide('DK-48210-BC')).toBe(false);
   });
   it("vide une ancienne plaque qui n'entre plus dans le format (à ressaisir)", () => {
     expect(identifiantRepris('DK-482-BC')).toBe('DK 482 BC');
-    expect(identifiantRepris('DK-4821-BC')).toBe('');
+    expect(identifiantRepris('DK-4821-BC')).toBe('DK 4821 BC');
+    expect(identifiantRepris('DK-48-BC')).toBe('');
     expect(identifiantRepris('VF1RFB00X12345678')).toBe('VF1RFB00X12345678');
   });
 });
@@ -45,6 +50,6 @@ describe('numéro de châssis', () => {
     expect(typeIdentifiant('')).toBe('plaque');
     expect(erreurIdentifiant('chassis', 'VF1RFB00O12345678')).toMatch(/I, O ou Q/);
     expect(erreurIdentifiant('chassis', 'VF1')).toMatch(/3 saisis/);
-    expect(erreurIdentifiant('plaque', 'DK')).toMatch(/DK 123 AB/);
+    expect(erreurIdentifiant('plaque', 'DK')).toMatch(/AB 123 YZ ou DK 1234 AB/);
   });
 });

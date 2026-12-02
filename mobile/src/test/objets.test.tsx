@@ -83,7 +83,7 @@ it('ajoute un véhicule à la main', async () => {
   await waitFor(() => expect(r.getPathname()).toBe('/objets/ajout'));
 
   await fireEvent.press(screen.getByTestId('enregistrer'));
-  expect(await screen.findByText('Écrivez la plaque comme ceci : DK 123 AB')).toBeTruthy();
+  expect(await screen.findByText('Écrivez la plaque comme ceci : AB 123 YZ ou DK 1234 AB')).toBeTruthy();
   expect(appels.some((a) => a.chemin === '/objets' && a.methode === 'POST')).toBe(false);
 
   await fireEvent.changeText(screen.getByTestId('champ-immatriculation'), 'th-129-ab');

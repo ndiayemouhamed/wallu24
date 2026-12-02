@@ -32,6 +32,8 @@ type Ecran = {
   url: string;
   nom?: string;
   connecte?: boolean;
+  /** Réponses de simulation propres à l'écran (par défaut VOITURE). */
+  voiture?: Record<string, unknown>;
   simulation?: boolean;
   /** Gestes avant le contrôle (ex. passer à l'étape 2). */
   preparer?: (page: Page) => Promise<void>;
@@ -74,7 +76,8 @@ const ECRANS: Ecran[] = [
   { fichier: 'simulation/garanties', url: '/simulation/garanties', simulation: true },
   { fichier: 'simulation/aucune-offre', url: '/simulation/aucune-offre', simulation: true },
   { fichier: 'simulations', url: '/simulations', connecte: true },
-  { fichier: 'souscription/nouveau', url: '/souscription/nouveau?compagnie=AXA', connecte: true, simulation: true },
+  // Sans plaque : avec une plaque valide, l'écran demande le devis tout de suite et n'affiche pas le formulaire.
+  { fichier: 'souscription/nouveau', url: '/souscription/nouveau?compagnie=AXA', connecte: true, simulation: true, voiture: { ...VOITURE, immatriculation: '' } },
   { fichier: 'souscription/devis/[id]', url: '/souscription/devis/devis-1', connecte: true },
   { fichier: 'souscription/pieces/[id]', url: '/souscription/pieces/devis-1', connecte: true },
   { fichier: 'souscription/paiement/[id]', url: '/souscription/paiement/devis-1', connecte: true },
@@ -118,7 +121,7 @@ async function preparer(page: Page, ecran: Ecran, inconnues: string[]) {
   await page.addInitScript(({ connecte, simulation, voiture, refresh }) => {
     if (connecte) localStorage.setItem('walloo24.refresh', refresh); else localStorage.removeItem('walloo24.refresh');
     if (simulation) (globalThis as Record<string, unknown>).__WALLOO24_REPONSES__ = voiture;
-  }, { connecte: !!ecran.connecte, simulation: !!ecran.simulation, voiture: VOITURE, refresh: JETONS.refreshToken });
+  }, { connecte: !!ecran.connecte, simulation: !!ecran.simulation, voiture: ecran.voiture ?? VOITURE, refresh: JETONS.refreshToken });
 }
 
 /**
