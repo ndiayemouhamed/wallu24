@@ -2,10 +2,10 @@
    Rouge et vert foncés pour le texte : les teintes du système (#FF0F00, #61FF00)
    ne passent pas le contraste 4.5:1 sur fond blanc. */
 :root {
-  --bleu: #000091;
-  --bleu-survol: #3b3bec;
-  --bleu-pale: #eeeeff;
-  --orange: #f15a24;
+  --bleu: #141c6b;
+  --bleu-survol: #2f3a99;
+  --bleu-pale: #e6e9ff;
+  --orange: #f35a12;
   --orange-pale: #fae6df;
   --encre: #1a1e1d;
   --gris-texte: #4d504f;
@@ -74,7 +74,7 @@ h1, h2 { margin: 0; }
   display: flex; flex-direction: column; justify-content: space-between; gap: 48px;
 }
 .connexion-marque h1 { font-size: 40px; line-height: 1.15; max-width: 460px; }
-.connexion-marque p { color: #c9c9ff; max-width: 460px; }
+.connexion-marque p { color: #c9cdea; max-width: 460px; }
 .connexion-pied { font-size: 13px; }
 .connexion-formulaire { flex: 1 1 480px; display: flex; align-items: center; justify-content: center; padding: 56px 24px; background: var(--fond); }
 .connexion-formulaire form { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 22px; }
@@ -188,7 +188,7 @@ h1, h2 { margin: 0; }
 .double { display: inline-flex; flex-direction: column; }
 .double small { font-size: 12px; color: var(--gris-texte); font-weight: 400; }
 .code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
-.initiales { width: 40px; height: 40px; flex: none; border-radius: 10px; background: #c9c9ff; color: var(--bleu); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+.initiales { width: 40px; height: 40px; flex: none; border-radius: 10px; background: #c9cdea; color: var(--bleu); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
 .vide { margin: 0; padding: 40px 20px; text-align: center; color: var(--gris-texte); }
 .badge { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
 .badge.actif { background: var(--vert-fond); color: var(--vert-texte); }
@@ -214,7 +214,7 @@ h1, h2 { margin: 0; }
 .logo-apercu img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .logo-actions { flex: 1 1 260px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 .depot {
-  width: 100%; min-height: 110px; border: 1.5px dashed #6868ff; border-radius: 16px; background: #f4f4ff; color: var(--bleu);
+  width: 100%; min-height: 110px; border: 1.5px dashed #8f95c7; border-radius: 16px; background: #f4f6ff; color: var(--bleu);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; text-align: center; cursor: pointer;
 }
 .depot:focus-within { outline: 2px solid var(--bleu-survol); outline-offset: 2px; }
