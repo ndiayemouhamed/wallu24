@@ -13,7 +13,7 @@ import { Icone } from '../../../ui/Icone';
 import { BoutonPrincipal, MessageErreur, Texte } from '../../../ui/composants';
 import { Chargement } from '../../../ui/souscription';
 import { C, F } from '../../../ui/theme';
-import { CodeQr, Note, Protections } from '../../../ui/v3';
+import { CodeQr, Note, Protections, useEtroit } from '../../../ui/v3';
 import { useJournal } from '../../../suivi/ContexteJournal';
 
 const STATUTS: Record<Contrat['statut'], string> = { ACTIF: 'Active', EXPIRE: 'Terminée', ANNULE: 'Annulée', EN_ATTENTE_PAIEMENT: 'En attente' };
@@ -23,6 +23,7 @@ const STATUTS: Record<Contrat['statut'], string> = { ACTIF: 'Active', EXPIRE: 'T
  * du PDF. « nouveau » : on arrive du paiement (« Vous êtes assuré »).
  */
 export default function Attestation() {
+  const etroit = useEtroit();
   const { id, nouveau } = useLocalSearchParams<{ id: string; nouveau?: string }>();
   const api = useApiComplete();
   const noter = useJournal();
@@ -79,8 +80,8 @@ export default function Attestation() {
             <View style={s.statut}><Texte style={{ fontSize: 12, fontFamily: F.gras, color: C.blanc }}>{STATUTS[contrat.statut]}</Texte></View>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <View style={s.qr}><CodeQr valeur={contrat.numero} taille={150} /></View>
-            <View style={{ flex: 1, gap: 8 }}>
+            <View style={s.qr}><CodeQr valeur={contrat.numero} taille={etroit ? 118 : 150} /></View>
+            <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
               <Info libelle="Véhicule" valeur={contrat.vehicule.immatriculation} grand />
               <Info libelle="Assureur" valeur={contrat.compagnie.nom} />
               <Info libelle="Valable" valeur={`${dateCourte(contrat.dateDebut)} → ${dateCourte(contrat.dateFin)}`} />
@@ -116,7 +117,7 @@ function Info({ libelle, valeur, grand }: { libelle: string; valeur: string; gra
   return (
     <View>
       <Texte style={{ fontSize: 12, color: '#B7BCD8' }}>{libelle}</Texte>
-      <Texte style={{ fontSize: grand ? 15 : 12, fontFamily: F.gras, color: C.blanc }}>{valeur}</Texte>
+      <Texte numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: grand ? 15 : 12, fontFamily: F.gras, color: C.blanc }}>{valeur}</Texte>
     </View>
   );
 }

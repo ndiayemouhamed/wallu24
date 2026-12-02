@@ -18,7 +18,7 @@ const cree = (corps: Record<string, unknown>) => json({
 }, 201);
 
 async function remplirEtape1() {
-  expect(await screen.findByText(/Déjà rempli : vous, la voiture, le contrat W24-AUTO-2026-000413/)).toBeTruthy();
+  expect(await screen.findByLabelText('Déjà rempli : vous, la voiture, le contrat W24-AUTO-2026-000413')).toBeTruthy();
   expect(screen.getByTestId('champ-date').props.value).toBe(dateCourte(jour));
   await fireEvent.press(screen.getByTestId('suivant'));
   expect(screen.getByText("Choisissez ce qui s'est passé")).toBeTruthy();

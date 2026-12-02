@@ -93,8 +93,8 @@ it("montre l'appel à l'assureur et les déclarations, puis ouvre la déclaratio
   const r = await rendreApp(fetchFn, '/sinistres', undefined, 'r'.repeat(40));
   expect(await screen.findByText('Un accident ? Un vol ?')).toBeTruthy();
   expect(await screen.findByLabelText('Appeler AXA, DK-482-BC')).toBeTruthy();
-  expect(screen.getByText('Accident · DK-482-BC')).toBeTruthy();
-  expect(screen.getByText('28/11/2026 · SIN-2026-000027')).toBeTruthy();
+  expect(screen.getByLabelText('Accident · DK-482-BC')).toBeTruthy();
+  expect(screen.getByLabelText('28/11/2026 · SIN-2026-000027')).toBeTruthy();
   expect(screen.getByText('En cours')).toBeTruthy();
   expect(screen.getByText('AXA : Un expert passera mardi.')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('declarer'));

@@ -69,6 +69,6 @@ const s = StyleSheet.create({
   contenu: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
   titre: { fontSize: 24, fontFamily: F.tresGras, color: C.bleu },
   champ: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 16, borderRadius: 16, backgroundColor: C.doux },
-  saisie: { flex: 1, fontSize: 18, fontFamily: F.gras, color: C.encre, paddingVertical: 12 },
+  saisie: { flex: 1, minWidth: 0, fontSize: 18, fontFamily: F.gras, color: C.encre, paddingVertical: 12 },
   lien: { fontSize: 14, fontFamily: F.gras, color: C.bleu, textDecorationLine: 'underline', textAlign: 'center' },
 });

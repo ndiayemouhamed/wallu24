@@ -8,7 +8,7 @@ import { aujourdhui, dateCourte } from '../../simulation/offres';
 import { contratsDeclarables, dernierMessage, libelleType, STATUTS, TYPES, type Sinistre } from '../../sinistres/outils';
 import { EcranPanne } from '../../ui/EcranPanne';
 import { Icone } from '../../ui/Icone';
-import { Texte } from '../../ui/composants';
+import { Morceaux, Texte } from '../../ui/composants';
 import { Chargement } from '../../ui/souscription';
 import { C, F } from '../../ui/theme';
 import { EcranCarte, LogoCompagnie, nomCourt, Plaque, V3 } from '../../ui/v3';
@@ -108,9 +108,9 @@ export default function Sinistres() {
             return (
               <View key={x.id} testID={`sinistre-${x.numero}`} style={s.declaration}>
                 <View style={[s.carre, { backgroundColor: t.couleur }]}><Icone nom={t.icone} taille={22} couleur={C.blanc} epaisseur={2} /></View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Texte style={{ fontSize: 14, fontFamily: F.tresGras }}>{`${libelleType(x.type)} · ${x.contrat.immatriculation}`}</Texte>
-                  <Texte style={{ fontSize: 12, color: C.gris }}>{`${dateCourte(x.date)} · ${x.numero}`}</Texte>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Morceaux parties={[libelleType(x.type), x.contrat.immatriculation]} style={{ fontSize: 14, fontFamily: F.tresGras }} />
+                  <Morceaux parties={[dateCourte(x.date), x.numero]} style={{ fontSize: 12, color: C.gris }} />
                   {message && (
                     <View style={s.message}>
                       <Icone nom="message" taille={16} couleur={V3.bleu} epaisseur={2} />
