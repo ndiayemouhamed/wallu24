@@ -65,7 +65,11 @@ final class MessagesSouscription {
             LocalDate dateDebut, LocalDate dateFin, long primeNette, JsonNode frais, long totalFrais, long primeTtc,
             FraisOperationDevis fraisOperation, long totalAPayer, Instant valideJusquA, List<TypePiece> piecesRequises,
             List<TypePiece> piecesDeposees, @JsonInclude(JsonInclude.Include.ALWAYS) ReseauVendeur reseau,
-            @JsonInclude(JsonInclude.Include.ALWAYS) UUID contratId, Instant creeLe) {}
+            @JsonInclude(JsonInclude.Include.ALWAYS) UUID contratId, Instant creeLe,
+            /** Code promo appliqué aux frais d'opération ; null sans code. */
+            @JsonInclude(JsonInclude.Include.ALWAYS) RemiseDevis remise) {}
+
+    record RemiseDevis(String code, int pourcentage, long montant) {}
 
     enum StatutContrat { EN_ATTENTE_PAIEMENT, ACTIF, EXPIRE, ANNULE }
 

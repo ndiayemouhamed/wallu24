@@ -234,6 +234,174 @@ paths:
         '403': { $ref: '#/components/responses/AccesRefuse' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  /me/codes-promo:
+    get:
+      tags: [Souscription]
+      operationId: listerMesCodesPromo
+      summary: Mes codes promo
+      description: Codes ajoutés par le client, disponibles d'abord. Le meilleur code disponible s'applique au prochain devis.
+      responses:
+        '200':
+          description: Codes du client
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CodePromoClient' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Souscription]
+      operationId: ajouterCodePromo
+      summary: Ajouter un code promo ou un code de parrainage
+      description: |
+        Code promo : un pourcentage des frais d'opération de Walloo24 (pas de la prime), une utilisation par
+        client, pas de cumul (un seul code par devis). Refusé (`422 CODE_PROMO_INVALIDE`) s'il est inconnu,
+        expiré, pas encore valable ou épuisé ; `409 VALEUR_DEJA_UTILISEE` s'il est déjà ajouté.
+        Code de parrainage d'un autre client : le client devient son filleul (s'il n'a encore rien payé et
+        n'a pas déjà de parrain) ; le parrain est récompensé à la première souscription payée du filleul.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, maxLength: 40, description: Majuscules et espaces ignorés. }
+      responses:
+        '201':
+          description: Code accepté
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AjoutCodePromo' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '422': { $ref: '#/components/responses/CodePromoInvalide' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /me/parrainage:
+    get:
+      tags: [Souscription]
+      operationId: lireMonParrainage
+      summary: Mon code de parrainage et mes filleuls
+      description: Le code est créé à la première demande (prénom + chiffres, ex. KARIM24).
+      responses:
+        '200':
+          description: Parrainage
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Parrainage' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contenus/codes-promo:
+    get:
+      tags: [Contenus]
+      operationId: listerCodesPromo
+      summary: Codes promo (back office)
+      description: Permission 42gp « Gérer les promotions », ou la plateforme. Sans les récompenses de parrainage.
+      responses:
+        '200':
+          description: Codes promo
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CodePromo' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Contenus]
+      operationId: creerCodePromo
+      summary: Créer un code promo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CodePromoSaisie' }
+      responses:
+        '201':
+          description: Code créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodePromo' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contenus/codes-promo/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Contenus]
+      operationId: modifierCodePromo
+      summary: Modifier un code promo
+      description: Le code lui-même ne change pas ; `version` est obligatoire (409 CONFLIT_VERSION si périmée).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CodePromoSaisie' }
+      responses:
+        '200':
+          description: Code modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodePromo' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /contenus/parrainage:
+    get:
+      tags: [Contenus]
+      operationId: lireReglagesParrainage
+      summary: Récompense du parrainage
+      description: Permission 42gp, ou la plateforme. Par défaut 50 % des frais d'opération, valable 90 jours.
+      responses:
+        '200':
+          description: Réglages
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReglagesParrainage' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Contenus]
+      operationId: modifierReglagesParrainage
+      summary: Régler la récompense du parrainage
+      description: S'applique aux récompenses données ensuite.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReglagesParrainage' }
+      responses:
+        '200':
+          description: Réglages enregistrés
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReglagesParrainage' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
   /me/appareils:
     get:
       tags: [Authentification]
@@ -2796,6 +2964,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Probleme' }
+    CodePromoInvalide:
+      description: Code promo ou de parrainage refusé (`CODE_PROMO_INVALIDE`) ; la raison est dans `detail`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
     CodeSecretIncorrect:
       description: Code secret faux (`CODE_SECRET_INCORRECT`) ; au 3ᵉ, le compte est bloqué 15 minutes.
       content:
@@ -2905,6 +3078,7 @@ components:
         - PIECE_MANQUANTE
         - MOYEN_PAIEMENT_NON_AUTORISE
         - CODE_VENDEUR_INVALIDE
+        - CODE_PROMO_INVALIDE
         - VEHICULE_DEJA_ASSURE
         - PAIEMENT_DEJA_CONFIRME
         - SIGNATURE_INVALIDE
@@ -3005,6 +3179,79 @@ components:
         expireDans: { type: integer, description: "Durée de validité de l'access token, en secondes (900)." }
         refreshToken: { type: string }
         refreshExpireDans: { type: integer, description: "Durée de validité du refresh token, en secondes (604800)." }
+    StatutCodePromo:
+      type: string
+      enum: [DISPONIBLE, UTILISE, EXPIRE, A_VENIR, EPUISE]
+    CodePromoClient:
+      type: object
+      required: [code, libelle, pourcentage, debut, fin, statut]
+      properties:
+        code: { type: string }
+        libelle: { type: string }
+        pourcentage: { type: integer, minimum: 1, maximum: 100 }
+        debut: { type: string, format: date }
+        fin: { type: string, format: date }
+        statut: { $ref: '#/components/schemas/StatutCodePromo' }
+        utiliseLe: { type: [string, 'null'], format: date-time }
+    AjoutCodePromo:
+      type: object
+      required: [type, message]
+      properties:
+        type: { type: string, enum: [PROMO, PARRAINAGE] }
+        message: { type: string, description: Phrase à montrer au client. }
+        code: { $ref: '#/components/schemas/CodePromoClient' }
+    Filleul:
+      type: object
+      required: [statut, le]
+      properties:
+        prenom: { type: string }
+        initiale: { type: string, description: "Initiale du nom, ex. « S. »." }
+        statut: { type: string, enum: [INSCRIT, RECOMPENSE], description: "RECOMPENSE : le filleul a payé, le parrain a reçu son code." }
+        le: { type: string, format: date-time }
+    Parrainage:
+      type: object
+      required: [code, pourcentage, validiteJours, filleuls]
+      properties:
+        code: { type: string }
+        pourcentage: { type: integer, description: "Récompense du parrain, en % des frais d'opération." }
+        validiteJours: { type: integer }
+        filleuls:
+          type: array
+          items: { $ref: '#/components/schemas/Filleul' }
+    CodePromo:
+      type: object
+      required: [code, libelle, pourcentage, debut, fin, actif, origine, ajouts, utilisations, version, creeLe]
+      properties:
+        code: { type: string }
+        libelle: { type: string }
+        pourcentage: { type: integer }
+        debut: { type: string, format: date }
+        fin: { type: string, format: date }
+        maxUtilisations: { type: [integer, 'null'], description: Plafond total ; null sans plafond. }
+        actif: { type: boolean }
+        origine: { type: string, enum: [PROMO, PARRAINAGE] }
+        ajouts: { type: integer, description: Clients qui l'ont ajouté. }
+        utilisations: { type: integer, description: Paiements faits avec. }
+        version: { type: integer }
+        creeLe: { type: string, format: date-time }
+    CodePromoSaisie:
+      type: object
+      required: [code, libelle, pourcentage, debut, fin, actif]
+      properties:
+        code: { type: string, pattern: '^[A-Za-z0-9-]{3,30}$', description: Mis en majuscules. }
+        libelle: { type: string, maxLength: 80 }
+        pourcentage: { type: integer, minimum: 1, maximum: 100 }
+        debut: { type: string, format: date }
+        fin: { type: string, format: date }
+        maxUtilisations: { type: [integer, 'null'], minimum: 1 }
+        actif: { type: boolean }
+        version: { type: integer, minimum: 0, description: Obligatoire pour modifier. }
+    ReglagesParrainage:
+      type: object
+      required: [pourcentage, validiteJours]
+      properties:
+        pourcentage: { type: integer, minimum: 1, maximum: 100 }
+        validiteJours: { type: integer, minimum: 1, maximum: 365 }
     Assistance:
       type: object
       properties:
@@ -3446,6 +3693,20 @@ components:
             - type: 'null'
         contratId: { type: [string, 'null'], format: uuid }
         creeLe: { type: string, format: date-time }
+        remise:
+          description: |
+            Code promo appliqué aux frais d'opération (pas à la prime) ; null sans code.
+            `totalAPayer` = `primeTtc` + `fraisOperation.montant` − `remise.montant`.
+          oneOf:
+            - $ref: '#/components/schemas/RemiseDevis'
+            - type: 'null'
+    RemiseDevis:
+      type: object
+      required: [code, pourcentage, montant]
+      properties:
+        code: { type: string }
+        pourcentage: { type: integer, minimum: 1, maximum: 100 }
+        montant: { type: integer, format: int64, minimum: 0, description: Réduction en F CFA. }
     CodeVendeur:
       type: object
       required: [code]

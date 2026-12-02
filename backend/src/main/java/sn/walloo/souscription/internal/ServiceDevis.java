@@ -51,11 +51,14 @@ class ServiceDevis {
     private final JsonMapper json;
     private final org.springframework.jdbc.core.simple.JdbcClient jdbcClient;
     private final sn.walloo.common.api.Parametres parametres;
+    private final ServiceCodesPromo codesPromo;
 
     ServiceDevis(SimulateurAuto simulateur, FraisOperation fraisOperation, Reseaux reseaux, DevisJdbc jdbc,
                  UtilisateurCourant utilisateurs, Horloge horloge, JournalAudit journal, JsonMapper json,
-                 org.springframework.jdbc.core.simple.JdbcClient jdbcClient, sn.walloo.common.api.Parametres parametres) {
+                 org.springframework.jdbc.core.simple.JdbcClient jdbcClient, sn.walloo.common.api.Parametres parametres,
+                 ServiceCodesPromo codesPromo) {
         this.parametres = parametres;
+        this.codesPromo = codesPromo;
         this.simulateur = simulateur;
         this.fraisOperation = fraisOperation;
         this.reseaux = reseaux;
@@ -101,6 +104,9 @@ class ServiceDevis {
 
         var taux = fraisOperation.tauxPour(reseau == null ? null : reseau.operateurId());
         var montantFrais = FraisOperation.montant(offre.totalGaranties(), taux);
+        // Code promo du client : réduit seulement les frais d'opération (décision du 02/12/2026).
+        var remise = codesPromo.remisePour(client.compteId(), montantFrais).orElse(null);
+        var montantRemise = remise == null ? 0 : remise.montant();
         var lignes = offre.lignes().stream().map(l -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("garantie", Map.of("code", l.code(), "libelle", l.libelle()));
@@ -111,9 +117,10 @@ class ServiceDevis {
         var ligne = new DevisJdbc.Ligne(UUID.randomUUID(), client.compteId(), offre.compagnieCode(), offre.compagnieNom(),
                 json.writeValueAsString(v), cle, json.writeValueAsString(lignes), json.writeValueAsString(offre.frais()),
                 d.dureeMois(), d.dateDebut(), dateFin, offre.totalGaranties(), offre.totalFrais(), offre.total(),
-                taux, montantFrais, offre.total() + montantFrais,
+                taux, montantFrais, offre.total() + montantFrais - montantRemise,
                 reseau == null ? null : reseau.id(), reseau == null ? null : reseau.code(), reseau == null ? null : reseau.nom(),
-                reseau == null ? null : reseau.operateurId(), maintenant.plus(validite()), null, maintenant);
+                reseau == null ? null : reseau.operateurId(), maintenant.plus(validite()), null, maintenant,
+                remise == null ? null : remise.code(), remise == null ? null : remise.pourcentage(), montantRemise);
         jdbc.inserer(ligne);
         journal.enregistrer(EvenementAudit.succes("SOUSCRIPTION.DEVIS_CREE").parActeur(client.compteId(), null)
                 .surCible("devis", ligne.id().toString())
@@ -189,6 +196,7 @@ class ServiceDevis {
                 json.readTree(l.lignes()), l.dureeMois(), l.dateDebut(), l.dateFin(), l.primeNette(), json.readTree(l.frais()),
                 l.totalFrais(), l.primeTtc(), new FraisOperationDevis(l.tauxFraisOperation(), l.fraisOperation()),
                 l.totalAPayer(), l.valideJusquA(), piecesRequises(l.compagnieCode()), piecesDeposees(l.id()),
-                l.reseauCode() == null ? null : new ReseauVendeur(l.reseauCode(), l.reseauNom()), l.contratId(), l.creeLe());
+                l.reseauCode() == null ? null : new ReseauVendeur(l.reseauCode(), l.reseauNom()), l.contratId(), l.creeLe(),
+                l.remiseCode() == null ? null : new MessagesSouscription.RemiseDevis(l.remiseCode(), l.remisePourcentage(), l.remiseMontant()));
     }
 }

@@ -22,7 +22,7 @@ class DevisJdbc {
                  String lignes, String frais, int dureeMois, LocalDate dateDebut, LocalDate dateFin, long primeNette,
                  long totalFrais, long primeTtc, BigDecimal tauxFraisOperation, long fraisOperation, long totalAPayer,
                  UUID reseauId, String reseauCode, String reseauNom, UUID operateurId, Instant valideJusquA,
-                 UUID contratId, Instant creeLe) {}
+                 UUID contratId, Instant creeLe, String remiseCode, Integer remisePourcentage, long remiseMontant) {}
 
     private final JdbcClient jdbc;
 
@@ -35,9 +35,10 @@ class DevisJdbc {
                 INSERT INTO souscription.devis (id, client_id, compagnie_code, compagnie_nom, vehicule, immatriculation_cle,
                     lignes, frais, duree_mois, date_debut, date_fin, prime_nette, total_frais, prime_ttc,
                     taux_frais_operation, frais_operation, total_a_payer, reseau_id, reseau_code, reseau_nom, operateur_id,
-                    valide_jusqua, cree_le)
+                    valide_jusqua, cree_le, remise_code, remise_pourcentage, remise_montant)
                 VALUES (:id, :client, :cc, :cn, CAST(:vehicule AS jsonb), :immat, CAST(:lignes AS jsonb), CAST(:frais AS jsonb),
-                    :duree, :debut, :fin, :nette, :tfrais, :ttc, :taux, :fop, :total, :rid, :rcode, :rnom, :op, :valide, :cree)
+                    :duree, :debut, :fin, :nette, :tfrais, :ttc, :taux, :fop, :total, :rid, :rcode, :rnom, :op, :valide, :cree,
+                    :remCode, :remPct, :remMontant)
                 """)
                 .param("id", d.id()).param("client", d.clientId()).param("cc", d.compagnieCode()).param("cn", d.compagnieNom())
                 .param("vehicule", d.vehicule()).param("immat", d.immatriculationCle()).param("lignes", d.lignes())
@@ -45,7 +46,8 @@ class DevisJdbc {
                 .param("nette", d.primeNette()).param("tfrais", d.totalFrais()).param("ttc", d.primeTtc())
                 .param("taux", d.tauxFraisOperation()).param("fop", d.fraisOperation()).param("total", d.totalAPayer())
                 .param("rid", d.reseauId()).param("rcode", d.reseauCode()).param("rnom", d.reseauNom()).param("op", d.operateurId())
-                .param("valide", utc(d.valideJusquA())).param("cree", utc(d.creeLe())).update();
+                .param("valide", utc(d.valideJusquA())).param("cree", utc(d.creeLe()))
+                .param("remCode", d.remiseCode()).param("remPct", d.remisePourcentage()).param("remMontant", d.remiseMontant()).update();
     }
 
     Optional<Ligne> duClient(UUID id, UUID client) {
@@ -81,7 +83,7 @@ class DevisJdbc {
                 rs.getBigDecimal("taux_frais_operation"), rs.getLong("frais_operation"), rs.getLong("total_a_payer"),
                 rs.getObject("reseau_id", UUID.class), rs.getString("reseau_code"), rs.getString("reseau_nom"),
                 rs.getObject("operateur_id", UUID.class), instant(rs, "valide_jusqua"), rs.getObject("contrat_id", UUID.class),
-                instant(rs, "cree_le"));
+                instant(rs, "cree_le"), rs.getString("remise_code"), (Integer) rs.getObject("remise_pourcentage"), rs.getLong("remise_montant"));
     }
 
     private static Instant instant(ResultSet rs, String colonne) throws SQLException {
