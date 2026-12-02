@@ -13,7 +13,7 @@ import { MessageErreur, Texte } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
 import { BoutonPilule, V3 } from '../../ui/v3';
 
-const PERTES = ['vos simulations et devis enregistrés', 'vos véhicules enregistrés', "l'accès à vos contrats et attestations dans l'application"];
+const PERTES = ['vos simulations et devis enregistrés', 'vos véhicules enregistrés', 'vos codes promo et votre code de parrainage', "l'accès à vos contrats et attestations dans l'application"];
 
 /**
  * Supprimer le compte : ce qui est perdu, case « je comprends », puis le code secret (POST /me/suppression).

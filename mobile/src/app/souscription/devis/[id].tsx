@@ -117,6 +117,15 @@ export default function DetailDevis() {
       </View>
       {devis.totalFrais > 0 && <Ligne libelle="Coût de police, taxes, FGA" valeur={`${formaterMontant(devis.totalFrais)} F`} />}
       <Ligne libelle="Frais d'opération" valeur={`${formaterMontant(devis.fraisOperation.montant)} F`} />
+      {devis.remise && (
+        <View testID="remise" style={s.ligne}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Icone nom="etiquette" taille={18} couleur={C.vert} epaisseur={2} />
+            <Texte style={{ flexShrink: 1, fontSize: 14, fontFamily: F.gras, color: C.vert }}>{`Code ${devis.remise.code} (-${devis.remise.pourcentage} %)`}</Texte>
+          </View>
+          <Texte style={{ fontSize: 14, fontFamily: F.tresGras, color: C.vert }}>{`-${formaterMontant(devis.remise.montant)} F`}</Texte>
+        </View>
+      )}
       <View style={s.trait} />
       <View style={[s.ligne, { alignItems: 'flex-start' }]}>
         <Texte style={{ fontSize: 18, fontFamily: F.tresGras, marginTop: 6 }}>À payer</Texte>

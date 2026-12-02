@@ -23,3 +23,9 @@ export function messagePanne(p: Panne): string {
 export function lienWhatsapp(numero: string, message: string): string {
   return `https://wa.me/${numero.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
 }
+
+/** Message envoyé aux proches, avec le code à saisir dans Paramètres › Code promo. */
+export function messageInvitation(code: string): string {
+  return `J'assure ma voiture avec Walloo24 : on compare les prix des assureurs et on paie par Wave ou Orange Money. `
+    + `Inscris-toi et entre mon code ${code} dans Paramètres › Code promo.`;
+}

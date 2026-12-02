@@ -124,15 +124,6 @@ it('FAQ : recherche sans accents, réponse dépliée', async () => {
   expect(screen.getByTestId('aucune-question')).toBeTruthy();
 });
 
-it("code promo : rien n'est envoyé tant que l'API n'existe pas", async () => {
-  const { appels } = await connecte('/compte/code-promo');
-  await fireEvent.changeText(await screen.findByTestId('champ-code-promo'), 'bien venue');
-  expect(screen.getByDisplayValue('BIENVENUE')).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('appliquer'));
-  expect(screen.getByTestId('avis-bientot')).toBeTruthy();
-  expect(appels.filter((a) => a.methode !== 'GET' && a.chemin !== '/auth/refresh')).toEqual([]);
-});
-
 it("supprimer : case à cocher, code secret, puis retour à l'accueil sans compte", async () => {
   const { r, appels } = await connecte('/compte/supprimer', {
     'POST /me/suppression': () => new Response(null, { status: 204 }),
