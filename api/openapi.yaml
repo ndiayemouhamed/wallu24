@@ -139,6 +139,96 @@ paths:
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  /me/code-secret:
+    put:
+      tags: [Authentification]
+      operationId: changerCodeSecret
+      summary: Changer son code secret (application mobile)
+      description: |
+        Code actuel exigé. Un code actuel faux compte comme un échec de connexion : au 3ᵉ, le compte
+        est bloqué 15 minutes et toutes ses connexions sont fermées (A2). Le nouveau code doit
+        différer de l'actuel et ne pas être trop simple (chiffres identiques ou qui se suivent).
+        Les autres appareils sont déconnectés ; celui qui fait la demande reste connecté.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangementCodeSecret' }
+      responses:
+        '204': { description: Code secret changé }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '422': { $ref: '#/components/responses/CodeSecretIncorrect' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /me/appareils:
+    get:
+      tags: [Authentification]
+      operationId: listerAppareils
+      summary: Appareils connectés au compte
+      description: Une ligne par connexion encore ouverte, la plus récente d'abord ; `actuel` marque celle de la requête.
+      responses:
+        '200':
+          description: Appareils connectés
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AppareilConnecte' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /me/appareils/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      tags: [Authentification]
+      operationId: deconnecterAppareil
+      summary: Déconnecter un appareil
+      responses:
+        '204': { description: Appareil déconnecté }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /me/appareils/deconnexion-autres:
+    post:
+      tags: [Authentification]
+      operationId: deconnecterAutresAppareils
+      summary: Déconnecter tous les autres appareils
+      responses:
+        '200':
+          description: Nombre d'appareils déconnectés
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deconnexions' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /me/suppression:
+    post:
+      tags: [Authentification]
+      operationId: supprimerMonCompte
+      summary: Supprimer son compte client
+      description: |
+        Code secret exigé (mêmes règles d'échec que `/me/code-secret`). Le compte passe au statut
+        `SUPPRIME` : numéro libéré (le client peut se réinscrire), code effacé, toutes les connexions
+        fermées. Ses véhicules enregistrés sont effacés ; ses contrats sont archivés (`archiveLe`) et
+        restent visibles au back office.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmationCodeSecret' }
+      responses:
+        '204': { description: Compte supprimé }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '422': { $ref: '#/components/responses/CodeSecretIncorrect' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
   /inscriptions:
     post:
       tags: [Inscription]
@@ -2095,7 +2185,7 @@ paths:
           schema: { type: string, maxLength: 80 }
         - name: statut
           in: query
-          schema: { type: string, enum: [ACTIF, INACTIF] }
+          schema: { type: string, enum: [ACTIF, INACTIF, SUPPRIME] }
       responses:
         '200':
           description: Clients, plus récents d'abord
@@ -2634,6 +2724,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Probleme' }
+    CodeSecretIncorrect:
+      description: Code secret faux (`CODE_SECRET_INCORRECT`) ; au 3ᵉ, le compte est bloqué 15 minutes.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
     AccesRefuse:
       description: Le compte n'a pas la permission requise (`ACCES_REFUSE`).
       content:
@@ -2730,6 +2825,7 @@ components:
         - GARANTIE_RC_OBLIGATOIRE
         - COMPAGNIE_INCONNUE
         - CODE_SMS_INVALIDE
+        - CODE_SECRET_INCORRECT
         - INSCRIPTION_EXPIREE
         - INSCRIPTION_NON_VERIFIEE
         - OFFRE_INCOMPLETE
@@ -2837,6 +2933,31 @@ components:
         expireDans: { type: integer, description: "Durée de validité de l'access token, en secondes (900)." }
         refreshToken: { type: string }
         refreshExpireDans: { type: integer, description: "Durée de validité du refresh token, en secondes (604800)." }
+    ChangementCodeSecret:
+      type: object
+      required: [pinActuel, nouveauPin]
+      properties:
+        pinActuel: { type: string, pattern: '^[0-9]{6}$' }
+        nouveauPin: { type: string, pattern: '^[0-9]{6}$' }
+    ConfirmationCodeSecret:
+      type: object
+      required: [pin]
+      properties:
+        pin: { type: string, pattern: '^[0-9]{6}$' }
+    AppareilConnecte:
+      type: object
+      required: [id, connecteLe, derniereActivite, actuel]
+      properties:
+        id: { type: string, format: uuid, description: Connexion (famille de refresh tokens). }
+        appareil: { type: string, description: "Appareil déclaré à la connexion, ex. « Samsung SM-A155F · Android 14 »." }
+        connecteLe: { type: string, format: date-time }
+        derniereActivite: { type: string, format: date-time }
+        actuel: { type: boolean, description: Connexion de la requête en cours. }
+    Deconnexions:
+      type: object
+      required: [appareilsDeconnectes]
+      properties:
+        appareilsDeconnectes: { type: integer, minimum: 0 }
     Moi:
       type: object
       required: [id, profils, permissions]
@@ -3325,6 +3446,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Annulation'
             - type: 'null'
+        archiveLe:
+          type: string
+          format: date-time
+          description: Le client a supprimé son compte ; contrat archivé, visible au back office seulement. Absent sinon.
     PaiementContrat:
       type: object
       required: [moyen, payeLe]
@@ -4002,7 +4127,7 @@ components:
         telephone: { type: string }
         prenom: { type: [string, 'null'] }
         nom: { type: [string, 'null'] }
-        statut: { type: string, enum: [ACTIF, INACTIF] }
+        statut: { type: string, enum: [ACTIF, INACTIF, SUPPRIME], description: "SUPPRIME : compte supprimé par le client (numéro d'origine affiché)." }
         inscritLe: { type: string, format: date-time }
     PageClients:
       type: object
@@ -4024,7 +4149,7 @@ components:
         nom: { type: [string, 'null'] }
         email: { type: [string, 'null'] }
         type: { type: [string, 'null'] }
-        statut: { type: string, enum: [ACTIF, INACTIF] }
+        statut: { type: string, enum: [ACTIF, INACTIF, SUPPRIME] }
         inscritLe: { type: string, format: date-time }
         blocage:
           oneOf:

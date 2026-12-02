@@ -84,15 +84,15 @@ class ControleurClientsBackOffice {
         var where = new StringBuilder(" WHERE true");
         var params = new HashMap<String, Object>();
         if (statut != null && !statut.isBlank()) {
-            if (!List.of("ACTIF", "INACTIF").contains(statut)) {
-                throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE, "Statut inconnu.", "statut", "ACTIF ou INACTIF");
+            if (!List.of("ACTIF", "INACTIF", "SUPPRIME").contains(statut)) {
+                throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE, "Statut inconnu.", "statut", "ACTIF, INACTIF ou SUPPRIME");
             }
             where.append(" AND a.statut = :s");
             params.put("s", statut);
         }
         if (q != null && !q.isBlank()) {
             var chiffres = q.replaceAll("[^0-9]", "");
-            where.append(" AND (lower(c.nom) LIKE :q OR lower(c.prenom) LIKE :q").append(chiffres.length() >= 4 ? " OR a.telephone LIKE :tel" : "").append(")");
+            where.append(" AND (lower(c.nom) LIKE :q OR lower(c.prenom) LIKE :q").append(chiffres.length() >= 4 ? " OR coalesce(a.telephone, a.telephone_archive) LIKE :tel" : "").append(")");
             params.put("q", "%" + q.strip().toLowerCase().replace("%", "").replace("_", "") + "%");
             if (chiffres.length() >= 4) {
                 params.put("tel", "%" + chiffres + "%");
@@ -101,7 +101,7 @@ class ControleurClientsBackOffice {
         var total = jdbc.sql("SELECT count(*) " + DE + where).params(params).query(Long.class).single();
         params.put("limite", t);
         params.put("decalage", (long) p * t);
-        var contenu = jdbc.sql("SELECT a.id, a.telephone, c.prenom, c.nom, a.statut, coalesce(c.cree_le, a.cree_le) AS inscrit " + DE + where
+        var contenu = jdbc.sql("SELECT a.id, coalesce(a.telephone, a.telephone_archive) AS telephone, c.prenom, c.nom, a.statut, coalesce(c.cree_le, a.cree_le) AS inscrit " + DE + where
                 + " ORDER BY coalesce(c.cree_le, a.cree_le) DESC LIMIT :limite OFFSET :decalage").params(params)
                 .query((rs, n) -> new ClientResume(rs.getObject("id", UUID.class), rs.getString("telephone"), rs.getString("prenom"),
                         rs.getString("nom"), rs.getString("statut"), rs.getObject("inscrit", OffsetDateTime.class).toInstant())).list();
@@ -122,7 +122,7 @@ class ControleurClientsBackOffice {
         fiche(id);
         jdbc.sql("""
                 UPDATE iam.account SET statut = 'INACTIF', desactive_le = :m, desactive_par = :a, motif_desactivation = :motif, modifie_le = :m
-                WHERE id = :id
+                WHERE id = :id AND statut <> 'SUPPRIME'
                 """).param("m", ServiceAdministrationComptes.utc(horloge.maintenant())).param("a", u.compteId())
                 .param("motif", saisie.motif().strip()).param("id", id).update();
         var sessions = comptesAdmin.revoquerSessions(id);
@@ -138,7 +138,7 @@ class ControleurClientsBackOffice {
         fiche(id);
         jdbc.sql("""
                 UPDATE iam.account SET statut = 'ACTIF', desactive_le = NULL, desactive_par = NULL, motif_desactivation = NULL,
-                       echecs_consecutifs = 0, bloque_jusqu_a = NULL, modifie_le = :m WHERE id = :id
+                       echecs_consecutifs = 0, bloque_jusqu_a = NULL, modifie_le = :m WHERE id = :id AND statut <> 'SUPPRIME'
                 """).param("m", ServiceAdministrationComptes.utc(horloge.maintenant())).param("id", id).update();
         journal.enregistrer(EvenementAudit.succes("IAM.CLIENT_DEBLOQUE").parActeur(u.compteId(), null).surCible("compte", id.toString()));
         return ResponseEntity.ok(fiche(id));
@@ -146,7 +146,7 @@ class ControleurClientsBackOffice {
 
     private ClientFiche fiche(UUID id) {
         return jdbc.sql("""
-                SELECT a.id, a.telephone, c.civilite, c.prenom, c.nom, c.email, c.type, a.statut, coalesce(c.cree_le, a.cree_le) AS inscrit,
+                SELECT a.id, coalesce(a.telephone, a.telephone_archive) AS telephone, c.civilite, c.prenom, c.nom, c.email, c.type, a.statut, coalesce(c.cree_le, a.cree_le) AS inscrit,
                        a.desactive_le, a.desactive_par, a.motif_desactivation,
                        (SELECT count(*) FROM iam.refresh_token t WHERE t.account_id = a.id AND t.revoque_le IS NULL AND t.expire_le > now()) AS sessions
                 """ + DE + " WHERE a.id = :id").param("id", id).query((rs, n) -> {

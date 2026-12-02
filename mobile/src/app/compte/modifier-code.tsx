@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
-import { AvisBientot, EcranCompte } from '../../compte/composants';
-import { codeTropSimple } from '../../compte/outils';
+import { ActivityIndicator, View } from 'react-native';
+import { appeler } from '../../api/client';
+import { useApi } from '../../api/ContexteApi';
+import { EcranCompte, Heros } from '../../compte/composants';
+import { codeTropSimple, messagePanne } from '../../compte/outils';
 import { CasesCode, Clavier } from '../../ui/Clavier';
 import { MessageErreur, Texte } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
@@ -12,54 +14,74 @@ const ETAPES = ['Code actuel', 'Nouveau', 'Confirmer'] as const;
 const TITRES = ['Tapez votre code actuel', 'Choisissez un nouveau code', 'Retapez le nouveau code'] as const;
 
 /**
- * Modifier le code secret : code actuel, nouveau code, confirmation.
- * L'enregistrement par l'API arrive à la prochaine PR : à la fin, l'écran dit que le code n'a pas changé.
+ * Modifier le code secret : code actuel, nouveau code, confirmation, puis PUT /me/code-secret.
+ * Le serveur vérifie le code actuel (3 erreurs : compte bloqué 15 minutes) et déconnecte les autres appareils.
  */
 export default function ModifierCode() {
-  const [etape, setEtape] = useState<0 | 1 | 2 | 3>(0);
-  const [codes, setCodes] = useState<string[]>([]);
+  const api = useApi();
+  const [etape, setEtape] = useState<0 | 1 | 2>(0);
+  const [actuel, setActuel] = useState('');
+  const [nouveau, setNouveau] = useState('');
   const [code, setCode] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [fini, setFini] = useState(false);
+
+  const enregistrer = async (pinActuel: string, nouveauPin: string) => {
+    setEnvoi(true);
+    const r = await appeler(() => api.PUT('/me/code-secret', { body: { pinActuel, nouveauPin } }));
+    setEnvoi(false);
+    if (r.ok) { setFini(true); return; }
+    const p = r.panne;
+    // Code actuel faux : on recommence depuis le début ; nouveau code refusé : on le rechoisit.
+    if (p.type === 'saisie' && p.probleme.code === 'CODE_SECRET_INCORRECT') { setActuel(''); setNouveau(''); setEtape(0); }
+    else if (p.type === 'saisie') { setNouveau(''); setEtape(1); }
+    setErreur(messagePanne(p));
+  };
 
   const taper = (c: string) => {
-    if (etape > 2 || code.length >= 6) return;
+    if (envoi || code.length >= 6) return;
     const suite = code + c;
     setCode(suite);
     setErreur(null);
     if (suite.length < 6) return;
     setCode('');
-    if (etape === 1 && suite === codes[0]) { setErreur("Choisissez un code différent de l'actuel."); return; }
-    if (etape === 1 && codeTropSimple(suite)) { setErreur('Code trop simple : évitez les chiffres identiques ou qui se suivent.'); return; }
-    if (etape === 2 && suite !== codes[1]) { setErreur('Les deux codes sont différents. Recommencez.'); setCodes(codes.slice(0, 1)); setEtape(1); return; }
-    setCodes([...codes, suite]);
-    setEtape((etape + 1) as 1 | 2 | 3);
+    if (etape === 0) { setActuel(suite); setEtape(1); return; }
+    if (etape === 1) {
+      if (suite === actuel) { setErreur("Choisissez un code différent de l'actuel."); return; }
+      if (codeTropSimple(suite)) { setErreur('Code trop simple : évitez les chiffres identiques ou qui se suivent.'); return; }
+      setNouveau(suite); setEtape(2); return;
+    }
+    if (suite !== nouveau) { setErreur('Les deux codes sont différents. Recommencez.'); setNouveau(''); setEtape(1); return; }
+    enregistrer(actuel, suite);
   };
 
-  const active = Math.min(etape, 2);
+  if (fini) {
+    return (
+      <EcranCompte titre="Modifier le code secret">
+        <Heros icone="coche" teinte="vert" titre="Code secret changé" texte="Utilisez-le à votre prochaine connexion. Vos autres appareils ont été déconnectés." />
+        <View style={{ flexDirection: 'row' }}><BoutonPilule testID="terminer" libelle="RETOUR AUX PARAMÈTRES" ton="bleu" surAppui={() => router.back()} /></View>
+      </EcranCompte>
+    );
+  }
+
   return (
     <EcranCompte titre="Modifier le code secret">
-      <View accessibilityLabel={`Étape ${active + 1} sur 3 : ${ETAPES[active]}`} style={{ flexDirection: 'row', gap: 8 }}>
+      <View accessibilityLabel={`Étape ${etape + 1} sur 3 : ${ETAPES[etape]}`} style={{ flexDirection: 'row', gap: 8 }}>
         {ETAPES.map((e, i) => (
-          <View key={e} style={{ flex: 1, paddingBottom: 8, borderBottomWidth: 3, borderBottomColor: i < active || etape === 3 ? V3.bleu : i === active ? C.orange : V3.gris }}>
-            <Texte style={{ fontSize: 12, textAlign: 'center', fontFamily: i === active && etape < 3 ? F.tresGras : F.demi, color: i <= active ? C.encre : C.gris }}>{`${i + 1}. ${e}`}</Texte>
+          <View key={e} style={{ flex: 1, paddingBottom: 8, borderBottomWidth: 3, borderBottomColor: i < etape ? V3.bleu : i === etape ? C.orange : V3.gris }}>
+            <Texte style={{ fontSize: 12, textAlign: 'center', fontFamily: i === etape ? F.tresGras : F.demi, color: i <= etape ? C.encre : C.gris }}>{`${i + 1}. ${e}`}</Texte>
           </View>
         ))}
       </View>
-      {etape < 3 ? (
-        <>
-          <View style={{ alignItems: 'center', gap: 14 }}>
-            <Texte testID="titre-etape" accessibilityRole="header" style={{ fontSize: 18, fontFamily: F.tresGras, color: V3.bleu, textAlign: 'center' }}>{TITRES[active]}</Texte>
-            <CasesCode valeur={code} masque erreur={!!erreur} />
-            {erreur ? <MessageErreur>{erreur}</MessageErreur> : <Texte style={{ fontSize: 12, color: C.gris, textAlign: 'center' }}>6 chiffres, à garder secret</Texte>}
-          </View>
-          <Clavier surChiffre={taper} surEffacer={() => setCode((c) => c.slice(0, -1))} />
-        </>
-      ) : (
-        <>
-          <AvisBientot testID="avis-bientot">Le changement du code secret arrive dans une prochaine version. Votre code n'a pas été modifié.</AvisBientot>
-          <View style={{ flexDirection: 'row' }}><BoutonPilule testID="terminer" libelle="RETOUR AUX PARAMÈTRES" ton="bleu" surAppui={() => router.back()} /></View>
-        </>
-      )}
+      <View style={{ alignItems: 'center', gap: 14 }}>
+        <Texte testID="titre-etape" accessibilityRole="header" style={{ fontSize: 18, fontFamily: F.tresGras, color: V3.bleu, textAlign: 'center' }}>{TITRES[etape]}</Texte>
+        <CasesCode valeur={code} masque erreur={!!erreur} />
+        {envoi ? <ActivityIndicator color={V3.bleu} accessibilityLabel="Enregistrement" />
+          : erreur ? <MessageErreur>{erreur}</MessageErreur>
+          : <Texte style={{ fontSize: 12, color: C.gris, textAlign: 'center' }}>6 chiffres, à garder secret</Texte>}
+      </View>
+      <Clavier surChiffre={taper} surEffacer={() => setCode((c) => c.slice(0, -1))} desactive={envoi} />
     </EcranCompte>
   );
 }

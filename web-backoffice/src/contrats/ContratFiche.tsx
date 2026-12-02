@@ -62,6 +62,7 @@ export function ContratFiche() {
       </div>
       {erreur && <Alerte>{erreur}</Alerte>}
       {message && <Alerte type="succes">{message}</Alerte>}
+      {c.archiveLe && <Alerte>Contrat archivé : le client a supprimé son compte le {horodatage(c.archiveLe)}.</Alerte>}
       {c.annulation && <Alerte>Contrat annulé le {horodatage(c.annulation.le)} : {c.annulation.motif}</Alerte>}
       {!c.attestationDisponible && c.statut !== 'ANNULE' && <p className="aide">L'attestation et la note d'opération seront disponibles une fois le contrat payé.</p>}
       <div className="colonnes">

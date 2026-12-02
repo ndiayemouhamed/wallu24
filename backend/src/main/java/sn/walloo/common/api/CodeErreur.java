@@ -29,6 +29,7 @@ public enum CodeErreur {
     GARANTIE_RC_OBLIGATOIRE(422, "Responsabilité civile obligatoire"),
     COMPAGNIE_INCONNUE(422, "Compagnie inconnue"),
     CODE_SMS_INVALIDE(422, "Code incorrect"),
+    CODE_SECRET_INCORRECT(422, "Code secret incorrect"),
     INSCRIPTION_EXPIREE(422, "Inscription expirée"),
     INSCRIPTION_NON_VERIFIEE(422, "Numéro non vérifié"),
     OFFRE_INCOMPLETE(422, "Offre incomplète"),

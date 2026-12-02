@@ -85,6 +85,10 @@ type Reponse = { status?: number; corps: unknown };
 export const ROUTES: Record<string, (corps: unknown) => Reponse> = {
   'POST /auth/refresh': () => ({ corps: JETONS }),
   'GET /me': () => ({ corps: MOI }),
+  'GET /me/appareils': () => ({ corps: [
+    { id: 'app-1', appareil: 'Samsung Galaxy A15 · Android 14', connecteLe: '2026-11-02T08:00:00Z', derniereActivite: '2026-12-02T09:30:00Z', actuel: true },
+    { id: 'app-2', appareil: 'Tecno Spark 20 Pro+ · Android 13', connecteLe: '2026-10-11T18:42:00Z', derniereActivite: '2026-11-28T18:42:00Z', actuel: false },
+  ] }),
   'POST /evenements': () => ({ status: 204, corps: null }),
   'GET /branches': () => ({ corps: [{ id: 1, type: 'AUTO', libelle: 'Automobile' }] }),
   'GET /branches/1/garanties': () => ({ corps: GARANTIES }),

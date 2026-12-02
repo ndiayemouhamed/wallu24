@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 class CompteJdbc {
 
-    enum Statut { ACTIF, INACTIF }
+    enum Statut { ACTIF, INACTIF, SUPPRIME }
 
     record Compte(UUID id, UUID operateurId, String telephone, String pinHash, String login, String passwordHash,
                   Statut statut, int echecsConsecutifs, Instant bloqueJusquA) {
@@ -45,6 +45,12 @@ class CompteJdbc {
     Optional<Compte> parLoginPourMiseAJour(String login) {
         return jdbc.sql("SELECT " + COLONNES + " FROM iam.account WHERE lower(login) = lower(:l) FOR UPDATE")
                 .param("l", login).query(CompteJdbc::compte).optional();
+    }
+
+    /** Verrouille la ligne jusqu'à la fin de la transaction (compteur d'échecs). */
+    Optional<Compte> parIdPourMiseAJour(UUID id) {
+        return jdbc.sql("SELECT " + COLONNES + " FROM iam.account WHERE id = :id FOR UPDATE")
+                .param("id", id).query(CompteJdbc::compte).optional();
     }
 
     Optional<Compte> parId(UUID id) {
@@ -79,6 +85,32 @@ class CompteJdbc {
                 UPDATE iam.account SET echecs_consecutifs = 0, bloque_jusqu_a = NULL, modifie_le = :m
                 WHERE id = :id AND (echecs_consecutifs <> 0 OR bloque_jusqu_a IS NOT NULL)
                 """).param("m", utc(maintenant)).param("id", id).update();
+    }
+
+    /** Nouveau code secret (déjà haché) ; remet à zéro le compteur d'échecs. */
+    void changerPin(UUID id, String pinHash, Instant maintenant) {
+        jdbc.sql("""
+                UPDATE iam.account SET pin_hash = :p, echecs_consecutifs = 0, bloque_jusqu_a = NULL, modifie_le = :m
+                WHERE id = :id AND telephone IS NOT NULL
+                """).param("p", pinHash).param("m", utc(maintenant)).param("id", id).update();
+    }
+
+    /**
+     * Compte supprimé par son titulaire : numéro libéré (gardé à part pour les contrats archivés),
+     * code secret effacé, statut SUPPRIME.
+     */
+    void supprimer(UUID id, Instant maintenant) {
+        jdbc.sql("""
+                UPDATE iam.account SET statut = 'SUPPRIME', supprime_le = :m, telephone_archive = telephone,
+                       telephone = NULL, pin_hash = NULL, echecs_consecutifs = 0, bloque_jusqu_a = NULL, modifie_le = :m
+                WHERE id = :id AND statut <> 'SUPPRIME'
+                """).param("m", utc(maintenant)).param("id", id).update();
+    }
+
+    /** Numéro du compte, ou celui qu'il avait avant sa suppression. */
+    Optional<String> telephoneOuArchive(UUID id) {
+        return jdbc.sql("SELECT coalesce(telephone, telephone_archive) FROM iam.account WHERE id = :id")
+                .param("id", id).query(String.class).optional();
     }
 
     /** Crée un compte ; les secrets doivent déjà être hachés. */

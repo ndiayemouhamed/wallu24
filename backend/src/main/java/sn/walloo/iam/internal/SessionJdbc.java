@@ -52,6 +52,43 @@ class SessionJdbc {
                 .param("q", utc(quand)).param("f", famille).update();
     }
 
+    /** Une connexion encore ouverte (une famille de refresh tokens). */
+    record Appareil(UUID famille, String appareil, Instant connecteLe, Instant derniereActivite) {}
+
+    /** Connexions ouvertes du compte : au moins un token de la famille ni révoqué ni expiré. */
+    java.util.List<Appareil> appareils(UUID compte, Instant maintenant) {
+        return jdbc.sql("""
+                SELECT famille, (array_agg(appareil ORDER BY emis_le DESC))[1] AS appareil,
+                       min(emis_le) AS connecte_le, max(emis_le) AS derniere_activite
+                FROM iam.refresh_token
+                WHERE account_id = :c
+                GROUP BY famille
+                HAVING bool_or(revoque_le IS NULL AND expire_le > :m)
+                ORDER BY max(emis_le) DESC
+                """).param("c", compte).param("m", utc(maintenant))
+                .query((rs, n) -> new Appareil(rs.getObject("famille", UUID.class), rs.getString("appareil"),
+                        rs.getObject("connecte_le", OffsetDateTime.class).toInstant(),
+                        rs.getObject("derniere_activite", OffsetDateTime.class).toInstant()))
+                .list();
+    }
+
+    /** Ferme une connexion du compte ; 0 si la famille n'est pas à lui ou déjà fermée. */
+    int revoquerFamilleDuCompte(UUID compte, UUID famille, Instant quand) {
+        return jdbc.sql("UPDATE iam.refresh_token SET revoque_le = :q WHERE account_id = :c AND famille = :f AND revoque_le IS NULL")
+                .param("q", utc(quand)).param("c", compte).param("f", famille).update();
+    }
+
+    /** Ferme toutes les connexions du compte sauf {@code garder} (peut être null : toutes) ; renvoie le nombre de familles fermées. */
+    int revoquerSauf(UUID compte, UUID garder, Instant quand) {
+        return jdbc.sql("""
+                WITH fermes AS (
+                    UPDATE iam.refresh_token SET revoque_le = :q
+                    WHERE account_id = :c AND revoque_le IS NULL AND (CAST(:g AS uuid) IS NULL OR famille <> CAST(:g AS uuid))
+                    RETURNING famille)
+                SELECT count(DISTINCT famille) FROM fermes
+                """).param("q", utc(quand)).param("c", compte).param("g", garder).query(Integer.class).single();
+    }
+
     private static Session session(ResultSet rs, int ligne) throws SQLException {
         var revoque = rs.getObject("revoque_le", OffsetDateTime.class);
         return new Session(

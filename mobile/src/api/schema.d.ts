@@ -88,6 +88,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/code-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changer son code secret (application mobile)
+         * @description Code actuel exigé. Un code actuel faux compte comme un échec de connexion : au 3ᵉ, le compte
+         *     est bloqué 15 minutes et toutes ses connexions sont fermées (A2). Le nouveau code doit
+         *     différer de l'actuel et ne pas être trop simple (chiffres identiques ou qui se suivent).
+         *     Les autres appareils sont déconnectés ; celui qui fait la demande reste connecté.
+         */
+        put: operations["changerCodeSecret"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/appareils": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Appareils connectés au compte
+         * @description Une ligne par connexion encore ouverte, la plus récente d'abord ; `actuel` marque celle de la requête.
+         */
+        get: operations["listerAppareils"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/appareils/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Déconnecter un appareil */
+        delete: operations["deconnecterAppareil"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/appareils/deconnexion-autres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Déconnecter tous les autres appareils */
+        post: operations["deconnecterAutresAppareils"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/suppression": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Supprimer son compte client
+         * @description Code secret exigé (mêmes règles d'échec que `/me/code-secret`). Le compte passe au statut
+         *     `SUPPRIME` : numéro libéré (le client peut se réinscrire), code effacé, toutes les connexions
+         *     fermées. Ses véhicules enregistrés sont effacés ; ses contrats sont archivés (`archiveLe`) et
+         *     restent visibles au back office.
+         */
+        post: operations["supprimerMonCompte"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inscriptions": {
         parameters: {
             query?: never;
@@ -1884,7 +1986,7 @@ export interface components {
          * @description Code d'erreur stable. Statut HTTP associé dans api/codes-erreur.md.
          * @enum {string}
          */
-        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "CONTROLE_TARIF_REQUIS" | "CONTRAT_NON_ANNULABLE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "CODE_SECRET_INCORRECT" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "CONTROLE_TARIF_REQUIS" | "CONTRAT_NON_ANNULABLE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
         /** @description Écran « Nouveau compte » (V3). */
         InscriptionRequete: {
             /** @enum {string} */
@@ -1966,6 +2068,31 @@ export interface components {
             refreshToken: string;
             /** @description Durée de validité du refresh token, en secondes (604800). */
             refreshExpireDans: number;
+        };
+        ChangementCodeSecret: {
+            pinActuel: string;
+            nouveauPin: string;
+        };
+        ConfirmationCodeSecret: {
+            pin: string;
+        };
+        AppareilConnecte: {
+            /**
+             * Format: uuid
+             * @description Connexion (famille de refresh tokens).
+             */
+            id: string;
+            /** @description Appareil déclaré à la connexion, ex. « Samsung SM-A155F · Android 14 ». */
+            appareil?: string;
+            /** Format: date-time */
+            connecteLe: string;
+            /** Format: date-time */
+            derniereActivite: string;
+            /** @description Connexion de la requête en cours. */
+            actuel: boolean;
+        };
+        Deconnexions: {
+            appareilsDeconnectes: number;
         };
         Moi: {
             /** Format: uuid */
@@ -2400,6 +2527,11 @@ export interface components {
             fraisOperation: number;
             /** @description Annulation par le back office (BO-T8) ; null sinon. */
             annulation?: components["schemas"]["Annulation"] | null;
+            /**
+             * Format: date-time
+             * @description Le client a supprimé son compte ; contrat archivé, visible au back office seulement. Absent sinon.
+             */
+            archiveLe?: string;
         };
         PaiementContrat: {
             moyen: components["schemas"]["MoyenPaiement"];
@@ -2930,8 +3062,11 @@ export interface components {
             telephone: string;
             prenom?: string | null;
             nom?: string | null;
-            /** @enum {string} */
-            statut: "ACTIF" | "INACTIF";
+            /**
+             * @description SUPPRIME : compte supprimé par le client (numéro d'origine affiché).
+             * @enum {string}
+             */
+            statut: "ACTIF" | "INACTIF" | "SUPPRIME";
             /** Format: date-time */
             inscritLe: string;
         };
@@ -2952,7 +3087,7 @@ export interface components {
             email?: string | null;
             type?: string | null;
             /** @enum {string} */
-            statut: "ACTIF" | "INACTIF";
+            statut: "ACTIF" | "INACTIF" | "SUPPRIME";
             /** Format: date-time */
             inscritLe: string;
             blocage?: {
@@ -3284,6 +3419,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Probleme"];
             };
         };
+        /** @description Code secret faux (`CODE_SECRET_INCORRECT`) ; au 3ᵉ, le compte est bloqué 15 minutes. */
+        CodeSecretIncorrect: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Probleme"];
+            };
+        };
         /** @description Le compte n'a pas la permission requise (`ACCES_REFUSE`). */
         AccesRefuse: {
             headers: {
@@ -3503,6 +3647,127 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    changerCodeSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangementCodeSecret"];
+            };
+        };
+        responses: {
+            /** @description Code secret changé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            422: components["responses"]["CodeSecretIncorrect"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerAppareils: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Appareils connectés */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppareilConnecte"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    deconnecterAppareil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Appareil déconnecté */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    deconnecterAutresAppareils: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nombre d'appareils déconnectés */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deconnexions"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    supprimerMonCompte: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmationCodeSecret"];
+            };
+        };
+        responses: {
+            /** @description Compte supprimé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            422: components["responses"]["CodeSecretIncorrect"];
             default: components["responses"]["ErreurInterne"];
         };
     };
@@ -5935,7 +6200,7 @@ export interface operations {
                 page?: components["parameters"]["Page"];
                 taille?: components["parameters"]["Taille"];
                 q?: string;
-                statut?: "ACTIF" | "INACTIF";
+                statut?: "ACTIF" | "INACTIF" | "SUPPRIME";
             };
             header?: never;
             path?: never;
