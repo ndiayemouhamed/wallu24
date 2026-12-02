@@ -19,7 +19,15 @@ import Inscription from '../app/compte/inscription';
 import CodeRecu from '../app/compte/code';
 import CodeSecret from '../app/compte/code-secret';
 import Connexion from '../app/compte/connexion';
-import MonCompte from '../app/compte/index';
+import Parametres from '../app/compte/index';
+import Parrainage from '../app/compte/parrainage';
+import CodePromo from '../app/compte/code-promo';
+import ServiceClient from '../app/compte/service-client';
+import Faq from '../app/compte/faq';
+import ModifierCode from '../app/compte/modifier-code';
+import Appareils from '../app/compte/appareils';
+import Deconnexion from '../app/compte/deconnexion';
+import Supprimer from '../app/compte/supprimer';
 import NouveauDevis from '../app/souscription/nouveau';
 import DetailDevis from '../app/souscription/devis/[id]';
 import Pieces from '../app/souscription/pieces/[id]';
@@ -73,7 +81,9 @@ export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Repo
   return renderRouter({
     _layout: Disposition, index: Accueil, bientot: Bientot,
     'simulation/branche': ChoixBranche, 'simulation/categorie': ChoixCategorie, 'simulation/vehicule': Vehicule, 'simulation/formules': Formules,
-    'compte/inscription': Inscription, 'compte/code': CodeRecu, 'compte/code-secret': CodeSecret, 'compte/connexion': Connexion, 'compte/index': MonCompte,
+    'compte/inscription': Inscription, 'compte/code': CodeRecu, 'compte/code-secret': CodeSecret, 'compte/connexion': Connexion, 'compte/index': Parametres,
+    'compte/parrainage': Parrainage, 'compte/code-promo': CodePromo, 'compte/service-client': ServiceClient, 'compte/faq': Faq,
+    'compte/modifier-code': ModifierCode, 'compte/appareils': Appareils, 'compte/deconnexion': Deconnexion, 'compte/supprimer': Supprimer,
     'simulation/offres': Offres, 'simulation/aucune-offre': AucuneOffre, 'simulation/garanties': ChoixGaranties,
     'souscription/nouveau': NouveauDevis, 'souscription/devis/[id]': DetailDevis, 'souscription/pieces/[id]': Pieces,
     'souscription/paiement/[id]': PaiementDevis, 'souscription/attente/[id]': AttentePaiement,
