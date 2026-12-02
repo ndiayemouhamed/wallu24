@@ -32,6 +32,8 @@ export default function Racine() {
             <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
               {/* Paiement : feuille posée sur le devis, qu'on voit derrière le voile (maquette V3). */}
               <Stack.Screen name="souscription/paiement/[id]" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }} />
+              {/* Déconnexion : feuille de confirmation posée sur les paramètres. */}
+              <Stack.Screen name="compte/deconnexion" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }} />
             </Stack>
           </View>
           </View>
