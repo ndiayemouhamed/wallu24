@@ -37,7 +37,8 @@ const MOI = { id: '00000000-0000-4000-8000-000000000001', telephone: '+221774120
 const devis = (c: Record<string, unknown> = {}) => ({
   id: 'devis-1', statut: 'VALIDE', compagnie: COMPAGNIES[0], vehicule: VEHICULE, lignes: LIGNES,
   dureeMois: 12, dateDebut: iso(1), dateFin: iso(365), primeNette: 108612, frais: [{ code: 'ACC', libelle: 'Accessoires', montant: 3000 }],
-  totalFrais: 3000, primeTtc: 136547, fraisOperation: { taux: 5, montant: 6827 }, totalAPayer: 143374,
+  totalFrais: 3000, primeTtc: 136547, fraisOperation: { taux: 5, montant: 6827 }, totalAPayer: 142009,
+  remise: { code: 'BIENVENUE-TABASKI', pourcentage: 20, montant: 1365 },
   valideJusquA: new Date(Date.now() + 25 * 60_000).toISOString(),
   piecesRequises: ['CARTE_GRISE_RECTO', 'CARTE_GRISE_VERSO', 'PIECE_IDENTITE_RECTO', 'PIECE_IDENTITE_VERSO'], piecesDeposees: ['CARTE_GRISE_RECTO'],
   reseau: null, contratId: null, creeLe: new Date().toISOString(), ...c,
@@ -86,6 +87,14 @@ export const ROUTES: Record<string, (corps: unknown) => Reponse> = {
   'POST /auth/refresh': () => ({ corps: JETONS }),
   'GET /me': () => ({ corps: MOI }),
   'GET /assistance': () => ({ corps: { telephone: '+221338001020', whatsapp: '+221771234567', horaires: 'du lundi au samedi, de 8 h à 20 h' } }),
+  'GET /me/codes-promo': () => ({ corps: [
+    { code: 'BIENVENUE-TABASKI', libelle: 'Bienvenue Tabaski', pourcentage: 20, debut: iso(-5), fin: iso(25), statut: 'DISPONIBLE' },
+    { code: 'PARR-7KD2QX', libelle: 'Parrainage Awa', pourcentage: 50, debut: iso(-40), fin: iso(50), statut: 'UTILISE', utiliseLe: '2026-11-20T10:00:00Z' },
+  ] }),
+  'GET /me/parrainage': () => ({ corps: { code: 'MAMEDI42', pourcentage: 50, validiteJours: 90, filleuls: [
+    { prenom: 'Awa', initiale: 'N.', statut: 'RECOMPENSE', le: '2026-11-20T10:00:00Z' },
+    { prenom: 'Moussa Abdoulaye', initiale: 'D.', statut: 'INSCRIT', le: '2026-11-28T18:42:00Z' },
+  ] } }),
   'GET /me/appareils': () => ({ corps: [
     { id: 'app-1', appareil: 'Samsung Galaxy A15 · Android 14', connecteLe: '2026-11-02T08:00:00Z', derniereActivite: '2026-12-02T09:30:00Z', actuel: true },
     { id: 'app-2', appareil: 'Tecno Spark 20 Pro+ · Android 13', connecteLe: '2026-10-11T18:42:00Z', derniereActivite: '2026-11-28T18:42:00Z', actuel: false },

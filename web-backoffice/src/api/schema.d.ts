@@ -176,6 +176,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/codes-promo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes codes promo
+         * @description Codes ajoutés par le client, disponibles d'abord. Le meilleur code disponible s'applique au prochain devis.
+         */
+        get: operations["listerMesCodesPromo"];
+        put?: never;
+        /**
+         * Ajouter un code promo ou un code de parrainage
+         * @description Code promo : un pourcentage des frais d'opération de Walloo24 (pas de la prime), une utilisation par
+         *     client, pas de cumul (un seul code par devis). Refusé (`422 CODE_PROMO_INVALIDE`) s'il est inconnu,
+         *     expiré, pas encore valable ou épuisé ; `409 VALEUR_DEJA_UTILISEE` s'il est déjà ajouté.
+         *     Code de parrainage d'un autre client : le client devient son filleul (s'il n'a encore rien payé et
+         *     n'a pas déjà de parrain) ; le parrain est récompensé à la première souscription payée du filleul.
+         */
+        post: operations["ajouterCodePromo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/parrainage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mon code de parrainage et mes filleuls
+         * @description Le code est créé à la première demande (prénom + chiffres, ex. KARIM24).
+         */
+        get: operations["lireMonParrainage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contenus/codes-promo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Codes promo (back office)
+         * @description Permission 42gp « Gérer les promotions », ou la plateforme. Sans les récompenses de parrainage.
+         */
+        get: operations["listerCodesPromo"];
+        put?: never;
+        /** Créer un code promo */
+        post: operations["creerCodePromo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contenus/codes-promo/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Modifier un code promo
+         * @description Le code lui-même ne change pas ; `version` est obligatoire (409 CONFLIT_VERSION si périmée).
+         */
+        put: operations["modifierCodePromo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contenus/parrainage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Récompense du parrainage
+         * @description Permission 42gp, ou la plateforme. Par défaut 50 % des frais d'opération, valable 90 jours.
+         */
+        get: operations["lireReglagesParrainage"];
+        /**
+         * Régler la récompense du parrainage
+         * @description S'applique aux récompenses données ensuite.
+         */
+        put: operations["modifierReglagesParrainage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/appareils": {
         parameters: {
             query?: never;
@@ -2051,7 +2166,7 @@ export interface components {
          * @description Code d'erreur stable. Statut HTTP associé dans api/codes-erreur.md.
          * @enum {string}
          */
-        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "CODE_SECRET_INCORRECT" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "CONTROLE_TARIF_REQUIS" | "CONTRAT_NON_ANNULABLE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "CODE_SECRET_INCORRECT" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "CODE_PROMO_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "CONTROLE_TARIF_REQUIS" | "CONTRAT_NON_ANNULABLE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
         /** @description Écran « Nouveau compte » (V3). */
         InscriptionRequete: {
             /** @enum {string} */
@@ -2133,6 +2248,85 @@ export interface components {
             refreshToken: string;
             /** @description Durée de validité du refresh token, en secondes (604800). */
             refreshExpireDans: number;
+        };
+        /** @enum {string} */
+        StatutCodePromo: "DISPONIBLE" | "UTILISE" | "EXPIRE" | "A_VENIR" | "EPUISE";
+        CodePromoClient: {
+            code: string;
+            libelle: string;
+            pourcentage: number;
+            /** Format: date */
+            debut: string;
+            /** Format: date */
+            fin: string;
+            statut: components["schemas"]["StatutCodePromo"];
+            /** Format: date-time */
+            utiliseLe?: string | null;
+        };
+        AjoutCodePromo: {
+            /** @enum {string} */
+            type: "PROMO" | "PARRAINAGE";
+            /** @description Phrase à montrer au client. */
+            message: string;
+            code?: components["schemas"]["CodePromoClient"];
+        };
+        Filleul: {
+            prenom?: string;
+            /** @description Initiale du nom, ex. « S. ». */
+            initiale?: string;
+            /**
+             * @description RECOMPENSE : le filleul a payé, le parrain a reçu son code.
+             * @enum {string}
+             */
+            statut: "INSCRIT" | "RECOMPENSE";
+            /** Format: date-time */
+            le: string;
+        };
+        Parrainage: {
+            code: string;
+            /** @description Récompense du parrain, en % des frais d'opération. */
+            pourcentage: number;
+            validiteJours: number;
+            filleuls: components["schemas"]["Filleul"][];
+        };
+        CodePromo: {
+            code: string;
+            libelle: string;
+            pourcentage: number;
+            /** Format: date */
+            debut: string;
+            /** Format: date */
+            fin: string;
+            /** @description Plafond total ; null sans plafond. */
+            maxUtilisations?: number | null;
+            actif: boolean;
+            /** @enum {string} */
+            origine: "PROMO" | "PARRAINAGE";
+            /** @description Clients qui l'ont ajouté. */
+            ajouts: number;
+            /** @description Paiements faits avec. */
+            utilisations: number;
+            version: number;
+            /** Format: date-time */
+            creeLe: string;
+        };
+        CodePromoSaisie: {
+            /** @description Mis en majuscules. */
+            code: string;
+            libelle: string;
+            pourcentage: number;
+            /** Format: date */
+            debut: string;
+            /** Format: date */
+            fin: string;
+            maxUtilisations?: number | null;
+            actif: boolean;
+            /** @description Obligatoire pour modifier. */
+            version?: number;
+        };
+        ReglagesParrainage: {
+            pourcentage: number;
+            validiteJours: number;
         };
         Assistance: {
             telephone?: components["schemas"]["Telephone"];
@@ -2530,6 +2724,20 @@ export interface components {
             contratId?: string | null;
             /** Format: date-time */
             creeLe: string;
+            /**
+             * @description Code promo appliqué aux frais d'opération (pas à la prime) ; null sans code.
+             *     `totalAPayer` = `primeTtc` + `fraisOperation.montant` − `remise.montant`.
+             */
+            remise?: components["schemas"]["RemiseDevis"] | null;
+        };
+        RemiseDevis: {
+            code: string;
+            pourcentage: number;
+            /**
+             * Format: int64
+             * @description Réduction en F CFA.
+             */
+            montant: number;
         };
         CodeVendeur: {
             code: string;
@@ -3501,6 +3709,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Probleme"];
             };
         };
+        /** @description Code promo ou de parrainage refusé (`CODE_PROMO_INVALIDE`) ; la raison est dans `detail`. */
+        CodePromoInvalide: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Probleme"];
+            };
+        };
         /** @description Code secret faux (`CODE_SECRET_INCORRECT`) ; au 3ᵉ, le compte est bloqué 15 minutes. */
         CodeSecretIncorrect: {
             headers: {
@@ -3850,6 +4067,220 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistanceBackOffice"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerMesCodesPromo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Codes du client */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodePromoClient"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    ajouterCodePromo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Majuscules et espaces ignorés. */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Code accepté */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjoutCodePromo"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            409: components["responses"]["Conflit"];
+            422: components["responses"]["CodePromoInvalide"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireMonParrainage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Parrainage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Parrainage"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerCodesPromo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Codes promo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodePromo"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    creerCodePromo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodePromoSaisie"];
+            };
+        };
+        responses: {
+            /** @description Code créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodePromo"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierCodePromo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodePromoSaisie"];
+            };
+        };
+        responses: {
+            /** @description Code modifié */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodePromo"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireReglagesParrainage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Réglages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReglagesParrainage"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierReglagesParrainage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReglagesParrainage"];
+            };
+        };
+        responses: {
+            /** @description Réglages enregistrés */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReglagesParrainage"];
                 };
             };
             400: components["responses"]["Validation"];

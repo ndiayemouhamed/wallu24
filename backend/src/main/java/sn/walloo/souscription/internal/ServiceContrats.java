@@ -141,7 +141,7 @@ class ServiceContrats {
         return jdbc.sql("""
                 SELECT count(*) FILTER (WHERE %1$s = 'ACTIF') AS actifs,
                        coalesce(sum(d.prime_ttc) FILTER (WHERE c.statut = 'ACTIF'), 0) AS primes,
-                       coalesce(sum(d.frais_operation) FILTER (WHERE c.statut = 'ACTIF'), 0) AS frais,
+                       coalesce(sum(d.frais_operation - d.remise_montant) FILTER (WHERE c.statut = 'ACTIF'), 0) AS frais,
                        count(*) FILTER (WHERE c.statut = 'EN_ATTENTE_PAIEMENT') AS attente""".formatted(STATUT) + FROM + clause)
                 .params(params)
                 .query((rs, n) -> new SyntheseContrats(rs.getLong("actifs"), rs.getLong("primes"), rs.getLong("frais"), rs.getLong("attente")))
@@ -270,7 +270,7 @@ class ServiceContrats {
 
     private static final String SELECT = """
             SELECT c.id, c.numero, %s AS statut_affiche, c.client_id, c.date_debut, c.date_fin, c.cree_le, c.moyen_paiement, c.paye_le,
-                   d.compagnie_code, d.compagnie_nom, d.vehicule, d.lignes, d.total_a_payer, d.prime_ttc, d.frais_operation, d.reseau_code, d.reseau_nom,
+                   d.compagnie_code, d.compagnie_nom, d.vehicule, d.lignes, d.total_a_payer, d.prime_ttc, d.frais_operation - d.remise_montant AS frais_operation, d.reseau_code, d.reseau_nom,
                    c.annule_le, c.motif_annulation, c.archive_le
             FROM souscription.contrat c JOIN souscription.devis d ON d.id = c.devis_id""".formatted(STATUT);
 

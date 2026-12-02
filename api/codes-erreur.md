@@ -34,6 +34,7 @@ Toute erreur est renvoyée au format RFC 9457 (`application/problem+json`) avec,
 | `PIECE_MANQUANTE` | 422 | Pièce manquante | Paiement demandé alors qu'une pièce exigée n'est pas déposée (P12) ; types manquants dans `erreurs` |
 | `MOYEN_PAIEMENT_NON_AUTORISE` | 422 | Moyen de paiement non autorisé | Moyen non proposé pour cette vente (P3) |
 | `CODE_VENDEUR_INVALIDE` | 422 | Code vendeur invalide | Code vendeur inconnu ou réseau inactif (P22) |
+| `CODE_PROMO_INVALIDE` | 422 | Code promo invalide | Code promo ou de parrainage inconnu, expiré, pas encore valable, épuisé, ou parrainage impossible (propre code, déjà un parrain, déjà client) ; la raison est dans le détail |
 | `VEHICULE_DEJA_ASSURE` | 409 | Véhicule déjà assuré | Le véhicule a déjà un contrat actif ou programmé sur une période qui chevauche (P5) |
 | `PAIEMENT_DEJA_CONFIRME` | 409 | Paiement déjà confirmé | Le devis est déjà payé : un contrat existe |
 | `SIGNATURE_INVALIDE` | 401 | Signature invalide | Notification de prestataire sans signature HMAC valide |
