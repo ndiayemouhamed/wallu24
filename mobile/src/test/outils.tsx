@@ -28,6 +28,9 @@ import ModifierCode from '../app/compte/modifier-code';
 import Appareils from '../app/compte/appareils';
 import Deconnexion from '../app/compte/deconnexion';
 import Supprimer from '../app/compte/supprimer';
+import Biometrie from '../app/compte/biometrie';
+import Conditions from '../app/compte/conditions';
+import Confidentialite from '../app/compte/confidentialite';
 import NouveauDevis from '../app/souscription/nouveau';
 import DetailDevis from '../app/souscription/devis/[id]';
 import Pieces from '../app/souscription/pieces/[id]';
@@ -84,6 +87,7 @@ export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Repo
     'compte/inscription': Inscription, 'compte/code': CodeRecu, 'compte/code-secret': CodeSecret, 'compte/connexion': Connexion, 'compte/index': Parametres,
     'compte/parrainage': Parrainage, 'compte/code-promo': CodePromo, 'compte/service-client': ServiceClient, 'compte/faq': Faq,
     'compte/modifier-code': ModifierCode, 'compte/appareils': Appareils, 'compte/deconnexion': Deconnexion, 'compte/supprimer': Supprimer,
+    'compte/biometrie': Biometrie, 'compte/conditions': Conditions, 'compte/confidentialite': Confidentialite,
     'simulation/offres': Offres, 'simulation/aucune-offre': AucuneOffre, 'simulation/garanties': ChoixGaranties,
     'souscription/nouveau': NouveauDevis, 'souscription/devis/[id]': DetailDevis, 'souscription/pieces/[id]': Pieces,
     'souscription/paiement/[id]': PaiementDevis, 'souscription/attente/[id]': AttentePaiement,

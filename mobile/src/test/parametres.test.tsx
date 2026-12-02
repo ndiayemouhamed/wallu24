@@ -16,11 +16,12 @@ it('paramètres : profil, groupes et liens vers chaque écran', async () => {
   for (const t of ['Partager', 'Assistance', 'Sécurité']) expect(screen.getByText(t)).toBeTruthy();
   // Retirés à la demande : moyens de paiement, langue, informations personnelles, rappels.
   for (const t of ['Moyens de paiement', 'Langue', 'Informations personnelles', "Rappels d'échéance"]) expect(screen.queryByText(t)).toBeNull();
-  expect(screen.getByLabelText('Face ID / empreinte, bientôt disponible')).toBeTruthy();
+  expect(await screen.findByLabelText('Face ID / empreinte, indisponible sur ce téléphone')).toBeTruthy();
 
   const cibles: [string, string][] = [
     ['ligne-parrainage', '/compte/parrainage'], ['ligne-code-promo', '/compte/code-promo'], ['ligne-service-client', '/compte/service-client'],
     ['ligne-faq', '/compte/faq'], ['ligne-modifier-code', '/compte/modifier-code'], ['ligne-appareils', '/compte/appareils'], ['lien-supprimer', '/compte/supprimer'],
+    ['lien-conditions', '/compte/conditions'], ['lien-confidentialite', '/compte/confidentialite'],
   ];
   for (const [id, chemin] of cibles) {
     await fireEvent.press(screen.getByTestId(id));
@@ -92,6 +93,24 @@ it("appareils : liste, déconnexion d'un appareil et des autres", async () => {
   await waitFor(() => expect(screen.queryByText('Galaxy Tab')).toBeNull());
   expect(screen.queryByTestId('deconnecter-autres')).toBeNull();
   expect(appels.filter((a) => a.methode !== 'GET').map((a) => `${a.methode} ${a.chemin}`)).toEqual(expect.arrayContaining(['DELETE /me/appareils/a2', 'POST /me/appareils/deconnexion-autres']));
+});
+
+it('service client : appel, WhatsApp et rappel avec les coordonnées du back office', async () => {
+  const ouvrir = jest.spyOn(require('react-native').Linking, 'openURL').mockResolvedValue(true);
+  await connecte('/compte/service-client', { 'GET /assistance': () => json({ telephone: '+221338001020', whatsapp: '+221771234567', horaires: 'du lundi au samedi, de 8 h à 20 h' }) });
+  expect(await screen.findByText('33 800 10 20')).toBeTruthy();
+  expect(screen.getByTestId('horaires')).toHaveTextContent('Ouvert du lundi au samedi, de 8 h à 20 h');
+  await fireEvent.press(screen.getByTestId('appeler'));
+  await fireEvent.press(screen.getByTestId('rappel'));
+  expect(ouvrir).toHaveBeenNthCalledWith(1, 'tel:+221338001020');
+  expect(ouvrir.mock.calls[1][0]).toBe(`https://wa.me/221771234567?text=${encodeURIComponent('Bonjour Walloo24, pouvez-vous me rappeler au 77 412 08 15 ? Merci.')}`);
+  ouvrir.mockRestore();
+});
+
+it('service client : rien de réglé, lignes inactives', async () => {
+  await connecte('/compte/service-client', { 'GET /assistance': () => json({}) });
+  expect(await screen.findByLabelText('Appeler, bientôt disponible')).toBeTruthy();
+  expect(screen.getByText('Le numéro du service client sera bientôt affiché ici.')).toBeTruthy();
 });
 
 it('FAQ : recherche sans accents, réponse dépliée', async () => {

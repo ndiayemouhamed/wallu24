@@ -96,8 +96,12 @@ export function PastilleBientot() {
 }
 
 /** Ligne : pastille, titre, sous-titre, chevron (ou « Bientôt » si `surAppui` manque). */
-export function Ligne({ icone, teinte, titre, sousTitre, surAppui, testID, couleurTitre, droite }: {
+export function Ligne({ icone, teinte, titre, sousTitre, surAppui, testID, couleurTitre, droite, coche, inactif = 'bientôt disponible' }: {
   icone: NomIcone; teinte: Teinte; titre: string; sousTitre?: string; surAppui?: () => void; testID?: string; couleurTitre?: string; droite?: ReactNode;
+  /** Ligne-interrupteur : état coché ou non. */
+  coche?: boolean;
+  /** Ce que la lecture d'écran annonce quand la ligne est inactive. */
+  inactif?: string;
 }) {
   const contenu = (
     <>
@@ -110,10 +114,11 @@ export function Ligne({ icone, teinte, titre, sousTitre, surAppui, testID, coule
     </>
   );
   if (!surAppui) {
-    return <View testID={testID} accessible accessibilityLabel={`${titre}, bientôt disponible`} accessibilityState={{ disabled: true }} style={s.ligne}>{contenu}</View>;
+    return <View testID={testID} accessible accessibilityLabel={`${titre}, ${inactif}`} accessibilityState={{ disabled: true }} style={s.ligne}>{contenu}</View>;
   }
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={sousTitre ? `${titre}. ${sousTitre}` : titre} onPress={surAppui}
+    <Pressable testID={testID} accessibilityRole={coche === undefined ? 'button' : 'switch'} accessibilityState={coche === undefined ? undefined : { checked: coche }}
+      accessibilityLabel={sousTitre ? `${titre}. ${sousTitre}` : titre} onPress={surAppui}
       style={({ pressed }) => [s.ligne, pressed && { backgroundColor: FOND }]}>
       {contenu}
     </Pressable>

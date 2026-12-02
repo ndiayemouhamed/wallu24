@@ -5,6 +5,7 @@ import { appeler } from '../../api/client';
 import { useApi } from '../../api/ContexteApi';
 import { EcranCompte, Heros } from '../../compte/composants';
 import { codeTropSimple, messagePanne } from '../../compte/outils';
+import { activerBiometrie, biometrieActivee, desactiverBiometrie } from '../../session/biometrie';
 import { CasesCode, Clavier } from '../../ui/Clavier';
 import { MessageErreur, Texte } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
@@ -31,7 +32,13 @@ export default function ModifierCode() {
     setEnvoi(true);
     const r = await appeler(() => api.PUT('/me/code-secret', { body: { pinActuel, nouveauPin } }));
     setEnvoi(false);
-    if (r.ok) { setFini(true); return; }
+    if (r.ok) {
+      // Face ID / empreinte garde l'ancien code : on le remplace (ou on désactive si le téléphone refuse).
+      const tel = await biometrieActivee();
+      if (tel && !(await activerBiometrie({ telephone: tel, pin: nouveauPin }))) await desactiverBiometrie();
+      setFini(true);
+      return;
+    }
     const p = r.panne;
     // Code actuel faux : on recommence depuis le début ; nouveau code refusé : on le rechoisit.
     if (p.type === 'saisie' && p.probleme.code === 'CODE_SECRET_INCORRECT') { setActuel(''); setNouveau(''); setEtape(0); }

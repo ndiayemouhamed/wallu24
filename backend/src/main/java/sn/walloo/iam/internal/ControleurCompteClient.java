@@ -35,6 +35,12 @@ class ControleurCompteClient {
         service.changerCodeSecret(compte(jeton), session(jeton), saisie.pinActuel(), saisie.nouveauPin());
     }
 
+    @PostMapping("/me/code-secret/verification")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void verifierCodeSecret(@AuthenticationPrincipal Jwt jeton, @Valid @RequestBody ConfirmationCodeSecret saisie) {
+        service.verifierCodeSecret(compte(jeton), saisie.pin());
+    }
+
     @GetMapping("/me/appareils")
     List<AppareilConnecte> appareils(@AuthenticationPrincipal Jwt jeton) {
         return service.appareils(compte(jeton), session(jeton));

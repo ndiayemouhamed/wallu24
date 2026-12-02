@@ -111,6 +111,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/code-secret/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vérifier son code secret
+         * @description Avant d'activer Face ID / empreinte sur le téléphone. Mêmes règles d'échec que `/me/code-secret`
+         *     (3 codes faux : compte bloqué 15 minutes, connexions fermées).
+         */
+        post: operations["verifierCodeSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Coordonnées du service client (application mobile)
+         * @description Public. Un champ absent n'est pas encore réglé au back office.
+         */
+        get: operations["lireAssistance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contenus/assistance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Coordonnées du service client (back office)
+         * @description Permission 42gp « Gérer les promotions », ou la plateforme.
+         */
+        get: operations["lireAssistanceBackOffice"];
+        /**
+         * Régler les coordonnées du service client
+         * @description Permission 42gp, ou la plateforme. Un champ vide n'est plus affiché dans l'application.
+         */
+        put: operations["modifierAssistance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/appareils": {
         parameters: {
             query?: never;
@@ -2069,6 +2134,23 @@ export interface components {
             /** @description Durée de validité du refresh token, en secondes (604800). */
             refreshExpireDans: number;
         };
+        Assistance: {
+            telephone?: components["schemas"]["Telephone"];
+            whatsapp?: components["schemas"]["Telephone"];
+            /** @description Ex. « du lundi au samedi, de 8 h à 20 h ». */
+            horaires?: string;
+        };
+        AssistanceBackOffice: components["schemas"]["Assistance"] & {
+            /** Format: date-time */
+            modifieLe?: string;
+        };
+        AssistanceSaisie: {
+            /** @description Format international, ou vide pour ne rien afficher. */
+            telephone?: string;
+            /** @description Format international, ou vide. */
+            whatsapp?: string;
+            horaires?: string;
+        };
         ChangementCodeSecret: {
             pinActuel: string;
             nouveauPin: string;
@@ -3674,6 +3756,105 @@ export interface operations {
             401: components["responses"]["NonAuthentifie"];
             403: components["responses"]["AccesRefuse"];
             422: components["responses"]["CodeSecretIncorrect"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    verifierCodeSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmationCodeSecret"];
+            };
+        };
+        responses: {
+            /** @description Code secret correct */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            422: components["responses"]["CodeSecretIncorrect"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireAssistance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Coordonnées */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Assistance"];
+                };
+            };
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireAssistanceBackOffice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Coordonnées */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistanceBackOffice"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierAssistance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistanceSaisie"];
+            };
+        };
+        responses: {
+            /** @description Coordonnées enregistrées */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistanceBackOffice"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
             default: components["responses"]["ErreurInterne"];
         };
     };

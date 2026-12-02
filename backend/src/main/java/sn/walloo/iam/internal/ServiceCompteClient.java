@@ -50,6 +50,12 @@ class ServiceCompteClient {
         this.evenements = evenements;
     }
 
+    /** Vérifie le code secret (activation de Face ID / empreinte) ; mêmes règles d'échec que la connexion. */
+    @Transactional(noRollbackFor = ErreurMetier.class)
+    void verifierCodeSecret(UUID compteId, String pin) {
+        verifierPin(compteId, pin);
+    }
+
     /** Nouveau code secret ; les autres appareils sont déconnectés, celui-ci reste connecté. */
     @Transactional(noRollbackFor = ErreurMetier.class)
     void changerCodeSecret(UUID compteId, UUID session, String pinActuel, String nouveauPin) {

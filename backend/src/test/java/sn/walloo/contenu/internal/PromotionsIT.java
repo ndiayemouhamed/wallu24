@@ -87,6 +87,29 @@ class PromotionsIT {
         }
     }
 
+    @Test
+    void coordonneesDuServiceClientRegleesAuBackOfficeEtLuesSansCompte() throws Exception {
+        var corps = Map.of("telephone", "+221338001020", "whatsapp", "+221771234567", "horaires", "du lundi au samedi, de 8 h à 20 h");
+        assertThat(envoyer("PUT", "/contenus/assistance", vendeur, corps).statusCode()).isEqualTo(403);
+        assertThat(envoyer("PUT", "/contenus/assistance", plateforme, Map.of("telephone", "338001020")).statusCode()).isEqualTo(400);
+
+        var enregistre = envoyer("PUT", "/contenus/assistance", plateforme, corps);
+        assertThat(enregistre.statusCode()).isEqualTo(200);
+        assertThat(lire(enregistre).has("modifieLe")).isTrue();
+
+        var publique = lire(envoyer("GET", "/assistance", null, null));
+        assertThat(publique.get("telephone").asString()).isEqualTo("+221338001020");
+        assertThat(publique.get("whatsapp").asString()).isEqualTo("+221771234567");
+        assertThat(publique.get("horaires").asString()).isEqualTo("du lundi au samedi, de 8 h à 20 h");
+
+        // Champ vidé : plus affiché.
+        envoyer("PUT", "/contenus/assistance", plateforme, Map.of("telephone", "", "whatsapp", "+221771234567", "horaires", ""));
+        var apres = lire(envoyer("GET", "/assistance", null, null));
+        assertThat(apres.has("telephone")).isFalse();
+        assertThat(apres.has("horaires")).isFalse();
+        assertThat(apres.get("whatsapp").asString()).isEqualTo("+221771234567");
+    }
+
     private static Map<String, Object> saisie(String titre, LocalDate debut, LocalDate fin, boolean actif, Integer version) {
         var m = new HashMap<String, Object>();
         m.put("titre", titre);

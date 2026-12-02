@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { Cadre } from './cadre/Cadre';
 import { Promotions } from './contenus/Promotions';
+import { ServiceClient } from './contenus/ServiceClient';
 import { TableauDeBord } from './tableau/TableauDeBord';
 import { Connexions } from './statistiques/Connexions';
 import { Statistiques } from './statistiques/Statistiques';
@@ -57,6 +58,7 @@ export function App() {
         <Route path="utilisateurs/nouveau" element={<UtilisateurFiche key="nouveau" />} />
         <Route path="utilisateurs/:id" element={<UtilisateurFiche />} />
         <Route path="promotions" element={<Promotions />} />
+        <Route path="service-client" element={<ServiceClient />} />
         <Route path="tableau-de-bord" element={<TableauDeBord />} />
         <Route path="statistiques" element={<Statistiques />} />
         <Route path="connexions" element={<Connexions />} />

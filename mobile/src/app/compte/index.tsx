@@ -1,8 +1,10 @@
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FOND, Groupe, GRIS, Ligne } from '../../compte/composants';
+import { biometrieActivee, biometrieDisponible, desactiverBiometrie, nomBiometrie } from '../../session/biometrie';
 import { useSession } from '../../session/ContexteSession';
 import { numeroLisible } from '../../session/telephone';
 import { Icone } from '../../ui/Icone';
@@ -20,6 +22,7 @@ export default function Parametres() {
   const initiales = ((prenom[0] ?? '') + (moi?.nom?.[0] ?? '')).toUpperCase();
   const numero = numeroLisible(moi?.telephone);
   const version = Constants.expoConfig?.version;
+  const bio = useBiometrie(moi?.telephone);
   const aller = (cible: Parameters<typeof router.push>[0]) => () => router.push(cible);
 
   return (
@@ -56,7 +59,10 @@ export default function Parametres() {
 
           <Groupe titre="Sécurité">
             <Ligne testID="ligne-modifier-code" icone="cadenas" teinte="violet" titre="Modifier le code secret" surAppui={aller('/compte/modifier-code')} />
-            <Ligne testID="ligne-biometrie" icone="empreinte" teinte="violet" titre="Face ID / empreinte" sousTitre="Se connecter sans taper le code" />
+            <Ligne testID="ligne-biometrie" icone="empreinte" teinte="violet" titre={bio.nom} sousTitre="Se connecter sans taper le code"
+              surAppui={bio.disponible ? (bio.active ? bio.desactiver : aller('/compte/biometrie')) : undefined}
+              coche={bio.disponible ? bio.active : undefined} inactif="indisponible sur ce téléphone"
+              droite={bio.disponible ? <Interrupteur actif={bio.active} /> : <Pastille texte="Indisponible" />} />
             <Ligne testID="ligne-appareils" icone="mobile" teinte="violet" titre="Appareils connectés" surAppui={aller('/compte/appareils')} />
           </Groupe>
 
@@ -69,9 +75,9 @@ export default function Parametres() {
             <Texte style={{ fontSize: 13, fontFamily: F.tresGras, color: V3.bleu }}>Walloo24</Texte>
             {version && <Texte style={{ fontSize: 12, color: GRIS }}>Version {version}</Texte>}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 8 }}>
-              <Lien libelle="Conditions générales" surAppui={() => router.push({ pathname: '/bientot', params: { titre: 'Conditions générales' } })} />
+              <Lien testID="lien-conditions" libelle="Conditions générales" surAppui={aller('/compte/conditions')} />
               <Texte aria-hidden style={{ fontSize: 12, color: GRIS }}>|</Texte>
-              <Lien libelle="Confidentialité" surAppui={() => router.push({ pathname: '/bientot', params: { titre: 'Politique de confidentialité' } })} />
+              <Lien testID="lien-confidentialite" libelle="Confidentialité" surAppui={aller('/compte/confidentialite')} />
             </View>
             <Lien testID="lien-supprimer" libelle="Supprimer mon compte" couleur="#B02E2E" surAppui={aller('/compte/supprimer')} />
           </View>
@@ -79,6 +85,30 @@ export default function Parametres() {
       </ScrollView>
     </View>
   );
+}
+
+/** État de Face ID / empreinte sur ce téléphone, relu à chaque retour sur l'écran. */
+function useBiometrie(telephone?: string | null) {
+  const [etat, setEtat] = useState({ disponible: false, active: false, nom: 'Face ID / empreinte' });
+  const relire = useCallback(async () => {
+    const [disponible, numero, nom] = await Promise.all([biometrieDisponible(), biometrieActivee(), nomBiometrie()]);
+    setEtat({ disponible, active: !!numero && numero === telephone, nom: disponible ? nom : 'Face ID / empreinte' });
+  }, [telephone]);
+  useFocusEffect(useCallback(() => { relire(); }, [relire]));
+  return { ...etat, desactiver: async () => { await desactiverBiometrie(); relire(); } };
+}
+
+/** Interrupteur affiché (la ligne entière est le bouton). */
+function Interrupteur({ actif }: { actif: boolean }) {
+  return (
+    <View style={{ width: 48, height: 28, borderRadius: 14, padding: 2, backgroundColor: actif ? '#1E9E5A' : '#C9CCD6', alignItems: actif ? 'flex-end' : 'flex-start' }}>
+      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.blanc }} />
+    </View>
+  );
+}
+
+function Pastille({ texte }: { texte: string }) {
+  return <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: '#EEF0F6', justifyContent: 'center' }}><Texte style={{ fontSize: 11, fontFamily: F.gras, color: GRIS }}>{texte}</Texte></View>;
 }
 
 function Lien({ libelle, surAppui, couleur = GRIS, testID }: { libelle: string; surAppui: () => void; couleur?: string; testID?: string }) {
