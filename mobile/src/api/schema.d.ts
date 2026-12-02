@@ -3140,8 +3140,10 @@ export interface components {
                 inscrits: number;
                 /** @description Clients inscrits dans la période. */
                 nouveaux: number;
-                /** @description Clients connectés dans la période. */
+                /** @description Utilisateurs connectés (clients) dans la période. */
                 actifs: number;
+                /** @description Visiteurs non connectés : appareils qui ont utilisé l'application sans jamais se connecter dans la période. */
+                visiteurs: number;
                 /** @description Appareils ayant utilisé l'application (connectés ou non). */
                 appareils: number;
                 /** @description Ouvertures de l'application. */
@@ -3152,6 +3154,7 @@ export interface components {
                 jour: string;
                 nouveaux: number;
                 actifs: number;
+                visiteurs: number;
                 appareils: number;
             }[];
             entonnoir: {

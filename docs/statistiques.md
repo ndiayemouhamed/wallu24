@@ -4,14 +4,15 @@ Deux écrans du back office, réservés à la plateforme (`ADMIN_PLATEFORME`), m
 
 | Écran | Source | Contenu |
 |---|---|---|
-| Statistiques d'usage (`/statistiques`) | base (comptes, sessions) + journal des parcours | clients inscrits, nouveaux, actifs ; appareils et ouvertures de l'application ; entonnoir de souscription ; écrans les plus vus ; activité par jour |
+| Statistiques d'usage (`/statistiques`) | base (comptes, sessions) + journal des parcours | utilisateurs connectés, visiteurs non connectés, nouveaux inscrits, ouvertures de l'application ; graphique d'activité par jour (export CSV) ; entonnoir de souscription ; écrans les plus vus |
 | Journal des connexions (`/connexions`) | journal d'audit (`common.audit_event`) | connexions réussies et refusées (raison), blocages, déconnexions, jetons réutilisés ; heure, compte, canal, appareil, navigateur, adresse IP ; répartition par heure (Dakar) |
 
 Les chiffres de ventes restent dans le **tableau de bord** (contrats et paiements).
 
 ## Définitions
 
-- **Client actif** : client qui a ouvert ou renouvelé une session dans la période (chaque ouverture de l'application renouvelle le jeton).
+- **Utilisateur connecté** (ex-« client actif ») : client qui a ouvert ou renouvelé une session dans la période (chaque ouverture de l'application renouvelle le jeton).
+- **Visiteur non connecté** : appareil qui a utilisé l'application sans jamais se connecter dans la période (simulation sans compte, par exemple).
 - **Appareil** : installation de l'application, connectée ou non (identifiant aléatoire gardé sur le téléphone).
 - **Session** : une ouverture de l'application (identifiant aléatoire, renouvelé à chaque lancement).
 - **Entonnoir** : nombre de sessions ayant atteint chaque étape.

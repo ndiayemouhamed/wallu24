@@ -46,9 +46,13 @@ class ControleurStatistiques {
     static final List<String> ACTIONS_CONNEXION = List.of("IAM.CONNEXION", "IAM.DECONNEXION", "IAM.COMPTE_BLOQUE",
             "IAM.REFRESH_TOKEN_REUTILISE");
 
-    record Utilisateurs(long inscrits, long nouveaux, long actifs, long appareils, long sessions) {}
+    /**
+     * @param actifs    clients connectés dans la période
+     * @param visiteurs appareils qui ont utilisé l'application sans jamais se connecter dans la période
+     */
+    record Utilisateurs(long inscrits, long nouveaux, long actifs, long visiteurs, long appareils, long sessions) {}
 
-    record Jour(LocalDate jour, long nouveaux, long actifs, long appareils) {}
+    record Jour(LocalDate jour, long nouveaux, long actifs, long visiteurs, long appareils) {}
 
     record Etape(String etape, long sessions) {}
 
@@ -96,6 +100,10 @@ class ControleurStatistiques {
                 SELECT count(DISTINCT appareil_id), count(DISTINCT session_id) FROM statistique.evenement
                 WHERE survenu_le >= :du AND survenu_le < :au""").params(params)
                 .query((rs, n) -> new long[] {rs.getLong(1), rs.getLong(2)}).single();
+        var visiteurs = jdbc.sql("""
+                SELECT count(*) FROM (SELECT appareil_id FROM statistique.evenement
+                WHERE survenu_le >= :du AND survenu_le < :au GROUP BY appareil_id HAVING bool_and(compte_id IS NULL)) v""")
+                .params(params).query(Long.class).single();
 
         var parJour = jdbc.sql("""
                 WITH jours AS (SELECT generate_series(CAST(:jdu AS date), CAST(:jau AS date), interval '1 day')::date AS jour)
@@ -103,10 +111,13 @@ class ControleurStatistiques {
                        (SELECT count(*) FROM iam.account a WHERE %1$s AND (a.cree_le AT TIME ZONE :fuseau)::date = j.jour) AS nouveaux,
                        (SELECT count(DISTINCT t.account_id) FROM iam.refresh_token t JOIN iam.account a ON a.id = t.account_id
                          WHERE %1$s AND (t.emis_le AT TIME ZONE :fuseau)::date = j.jour) AS actifs,
+                       (SELECT count(*) FROM (SELECT e.appareil_id FROM statistique.evenement e
+                         WHERE (e.survenu_le AT TIME ZONE :fuseau)::date = j.jour
+                         GROUP BY e.appareil_id HAVING bool_and(e.compte_id IS NULL)) v) AS visiteurs,
                        (SELECT count(DISTINCT e.appareil_id) FROM statistique.evenement e
                          WHERE (e.survenu_le AT TIME ZONE :fuseau)::date = j.jour) AS appareils
                 FROM jours j ORDER BY j.jour""".formatted(CLIENT)).params(params)
-                .query((rs, n) -> new Jour(rs.getObject(1, LocalDate.class), rs.getLong(2), rs.getLong(3), rs.getLong(4))).list();
+                .query((rs, n) -> new Jour(rs.getObject(1, LocalDate.class), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5))).list();
 
         var parEtape = new HashMap<String, Long>();
         jdbc.sql("""
@@ -128,7 +139,7 @@ class ControleurStatistiques {
                 WHERE survenu_le >= :du AND survenu_le < :au GROUP BY plateforme""").params(params)
                 .query((rs, n) -> parPlateforme.put(rs.getString(1), rs.getLong(2))).list();
 
-        return new Statistiques(p.du(), p.au(), new Utilisateurs(inscrits, nouveaux, actifs, usage[0], usage[1]), parJour,
+        return new Statistiques(p.du(), p.au(), new Utilisateurs(inscrits, nouveaux, actifs, visiteurs, usage[0], usage[1]), parJour,
                 entonnoir, ecrans, parPlateforme);
     }
 

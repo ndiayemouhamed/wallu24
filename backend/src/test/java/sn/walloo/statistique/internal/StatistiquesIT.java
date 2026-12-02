@@ -89,8 +89,21 @@ class StatistiquesIT {
                 .statusCode()).isEqualTo(400);
         assertThat(envoyer("POST", "/evenements", null, lot(appareil, List.of())).statusCode()).isEqualTo(400);
 
+        // Un visiteur qui ne se connecte jamais ; l'appareil ci-dessus s'est connecté : il n'en est pas un.
+        var visiteur = UUID.randomUUID();
+        assertThat(envoyer("POST", "/evenements", null, lot(visiteur, List.of(evenement("ecran_vu", "/", maintenant, Map.of()))))
+                .statusCode()).isEqualTo(202);
+        var visiteurs = jdbc.sql("""
+                SELECT count(*) FROM (SELECT appareil_id FROM statistique.evenement WHERE appareil_id IN (:a, :v)
+                GROUP BY appareil_id HAVING bool_and(compte_id IS NULL)) x""")
+                .param("a", appareil).param("v", visiteur).query(Long.class).single();
+        assertThat(visiteurs).isEqualTo(1);
+
         var stats = lire(envoyer("GET", "/statistiques", plateforme, null));
         assertThat(stats.get("utilisateurs").get("appareils").asLong()).isPositive();
+        assertThat(stats.get("utilisateurs").get("visiteurs").asLong()).isPositive()
+                .isLessThan(stats.get("utilisateurs").get("appareils").asLong());
+        assertThat(stats.get("parJour").get(29).get("visiteurs").asLong()).isPositive();
         assertThat(stats.get("parJour").size()).isEqualTo(30);
         var entonnoir = new HashMap<String, Long>();
         stats.get("entonnoir").forEach(e -> entonnoir.put(e.get("etape").asString(), e.get("sessions").asLong()));
