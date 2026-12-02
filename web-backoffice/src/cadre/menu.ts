@@ -14,8 +14,9 @@ export type Section = { titre: string; groupes: Groupe[] };
 
 export const ARBORESCENCE: Section[] = [
   { titre: 'Activité', groupes: [
+    { id: 'tdb', libelle: 'Tableau de bord', icone: 'grille', entrees: [
+      { id: 'tableau', libelle: 'Tableau de bord', route: '/tableau-de-bord', visible: voitTableau } ] },
     { id: 'act', libelle: 'Souscriptions', icone: 'contrat', entrees: [
-      { id: 'tableau', libelle: 'Tableau de bord', route: '/tableau-de-bord', visible: voitTableau },
       { id: 'contrats', libelle: 'Contrats', route: '/contrats', visible: voitContrats }, { id: 'sinistres', libelle: 'Sinistres', route: '/sinistres', visible: voitSinistres },
       { id: 'commissions', libelle: 'Commissions des réseaux' } ] },
     { id: 'stats', libelle: 'Statistiques', icone: 'graphique', entrees: [

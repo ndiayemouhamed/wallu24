@@ -88,7 +88,7 @@ export function Connexions() {
               </li>
             ))}
           </ol>
-          <p className="legende"><span className="pastille reussies" />Réussies <span className="pastille refusees" />Refusées</p>
+          <p className="legende"><span className="point-legende reussies" />Réussies <span className="point-legende refusees" />Refusées</p>
         </section>
       </>}
       <div className="filtres">

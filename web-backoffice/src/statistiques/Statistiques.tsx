@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useSession } from '../auth/SessionContexte';
 import { useChargement } from '../commun/useListe';
+import { telecharger } from '../contrats/outils';
+import { csvActivite, GraphiqueActivite } from './GraphiqueActivite';
 import { jourDakar } from './outils';
 
 /** Étapes de l'entonnoir, dans l'ordre du parcours de souscription de l'application. */
@@ -28,7 +30,6 @@ export function Statistiques() {
   const u = donnees?.utilisateurs;
   const premiere = donnees?.entonnoir[0]?.sessions ?? 0;
   const maxEtape = Math.max(1, ...(donnees?.entonnoir.map((e) => e.sessions) ?? [0]));
-  const maxJour = Math.max(1, ...(donnees?.parJour.map((j) => Math.max(j.actifs, j.appareils)) ?? [0]));
   const maxEcran = Math.max(1, ...(donnees?.ecrans.map((e) => e.vues) ?? [0]));
 
   return (
@@ -44,12 +45,37 @@ export function Statistiques() {
       </div>
       {!donnees || !u ? <p className="aide" aria-busy={chargement}>Chargement des statistiques…</p> : <>
         <div className="indicateurs">
-          <div className="indicateur"><span>Clients inscrits</span><strong>{nombre(u.inscrits)}</strong><small>+{nombre(u.nouveaux)} sur {periode} jours</small></div>
-          <div className="indicateur"><span>Clients actifs</span><strong>{nombre(u.actifs)}</strong><small>connectés sur {periode} jours</small></div>
-          <div className="indicateur"><span>Appareils</span><strong>{nombre(u.appareils)}</strong>
-            <small>{Object.entries(donnees.parPlateforme).map(([p, n]) => `${PLATEFORMES[p] ?? p} ${nombre(n)}`).join(' · ') || 'connectés ou non'}</small></div>
-          <div className="indicateur"><span>Ouvertures de l'application</span><strong>{nombre(u.sessions)}</strong><small>sessions sur {periode} jours</small></div>
+          <div className="indicateur"><span><i className="point-legende serie-connectes" />Utilisateurs connectés</span><strong>{nombre(u.actifs)}</strong><small>clients connectés sur {periode} jours</small></div>
+          <div className="indicateur"><span><i className="point-legende serie-visiteurs" />Visiteurs non connectés</span><strong>{nombre(u.visiteurs)}</strong><small>ont utilisé l'application sans se connecter</small></div>
+          <div className="indicateur"><span><i className="point-legende serie-nouveaux" />Nouveaux inscrits</span><strong>+{nombre(u.nouveaux)}</strong><small>{nombre(u.inscrits)} clients inscrits au total</small></div>
+          <div className="indicateur"><span>Ouvertures de l'application</span><strong>{nombre(u.sessions)}</strong>
+            <small>{Object.entries(donnees.parPlateforme).map(([p, n]) => `${PLATEFORMES[p] ?? p} ${nombre(n)}`).join(' · ') || `sur ${periode} jours`}</small></div>
         </div>
+        <section className="carte" aria-labelledby="titre-activite">
+          <div className="entete-carte">
+            <h2 id="titre-activite" className="titre-carte">Activité par jour</h2>
+            <button type="button" className="bouton secondaire petit" onClick={() => telecharger(new Blob([csvActivite(donnees.parJour)], { type: 'text/csv;charset=utf-8' }), `activite-${donnees.du}-${donnees.au}.csv`)}>Exporter</button>
+          </div>
+          <GraphiqueActivite jours={donnees.parJour} />
+          <details className="detail-jours">
+            <summary>Voir le détail par jour</summary>
+            <div className="tableau-cadre">
+              <table className="tableau compact">
+                <thead><tr><th scope="col">Jour</th><th scope="col" className="droite">Utilisateurs connectés</th><th scope="col" className="droite">Visiteurs non connectés</th><th scope="col" className="droite">Nouveaux inscrits</th></tr></thead>
+                <tbody>
+                  {[...donnees.parJour].reverse().map((j) => (
+                    <tr key={j.jour}>
+                      <td>{new Date(j.jour + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</td>
+                      <td className="droite chiffres">{nombre(j.actifs)}</td>
+                      <td className="droite chiffres">{nombre(j.visiteurs)}</td>
+                      <td className="droite chiffres">{nombre(j.nouveaux)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
         <div className="deux-colonnes">
           <div className="carte">
             <h2 className="titre-carte">Parcours de souscription</h2>
@@ -73,24 +99,6 @@ export function Statistiques() {
                 ))}
               </ul>
             )}
-          </div>
-        </div>
-        <div className="carte">
-          <h2 className="titre-carte">Activité par jour</h2>
-          <div className="tableau-cadre">
-            <table className="tableau compact">
-              <thead><tr><th scope="col">Jour</th><th scope="col">Appareils</th><th scope="col" className="droite">Clients actifs</th><th scope="col" className="droite">Nouveaux clients</th></tr></thead>
-              <tbody>
-                {[...donnees.parJour].reverse().map((j) => (
-                  <tr key={j.jour}>
-                    <td>{new Date(j.jour + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</td>
-                    <td><span className="barre en-ligne"><span style={{ width: `${(j.appareils / maxJour) * 100}%` }} /></span> <span className="chiffres">{nombre(j.appareils)}</span></td>
-                    <td className="droite chiffres">{nombre(j.actifs)}</td>
-                    <td className="droite chiffres">{nombre(j.nouveaux)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         </div>
       </>}

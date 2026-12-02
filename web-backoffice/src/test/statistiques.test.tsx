@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { menuPour } from '../cadre/menu';
 import { resumeNavigateur } from '../statistiques/Connexions';
+import { csvActivite, graduations } from '../statistiques/GraphiqueActivite';
 import { fauxServeur, jetons, json, MOI_PLATEFORME } from './fauxServeur';
 import { rendreApp } from './rendu';
 
@@ -13,8 +14,8 @@ function connecte(routes: Parameters<typeof fauxServeur>[0]) {
 
 const STATISTIQUES = {
   du: '2026-11-02', au: '2026-12-01',
-  utilisateurs: { inscrits: 1250, nouveaux: 84, actifs: 410, appareils: 980, sessions: 3120 },
-  parJour: [{ jour: '2026-11-30', nouveaux: 3, actifs: 40, appareils: 90 }, { jour: '2026-12-01', nouveaux: 5, actifs: 52, appareils: 101 }],
+  utilisateurs: { inscrits: 1250, nouveaux: 84, actifs: 410, visiteurs: 530, appareils: 980, sessions: 3120 },
+  parJour: [{ jour: '2026-11-30', nouveaux: 3, actifs: 40, visiteurs: 48, appareils: 90 }, { jour: '2026-12-01', nouveaux: 5, actifs: 52, visiteurs: 47, appareils: 101 }],
   entonnoir: [
     { etape: 'simulation_lancee', sessions: 400 }, { etape: 'offre_choisie', sessions: 220 }, { etape: 'devis_cree', sessions: 150 },
     { etape: 'pieces_deposees', sessions: 90 }, { etape: 'paiement_lance', sessions: 70 }, { etape: 'paiement_reussi', sessions: 60 },
@@ -48,7 +49,10 @@ describe('Statistiques', () => {
   it("affiche les utilisateurs et l'entonnoir de souscription", async () => {
     const { fetchFn, appels } = connecte({ 'GET /statistiques': () => json(STATISTIQUES) });
     rendreApp(fetchFn, '/statistiques');
-    expect(await screen.findByText('1 250')).toBeInTheDocument();
+    expect(await screen.findByText('530')).toBeInTheDocument();
+    expect(screen.getAllByText('Visiteurs non connectés').length).toBeGreaterThan(0);
+    expect(screen.getByText('1 250 clients inscrits au total')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Activité par jour/ })).toBeInTheDocument();
     expect(screen.getByText('Paiement réussi')).toBeInTheDocument();
     expect(screen.getByText('60 · 15 %')).toBeInTheDocument();
     expect(screen.getByText('/simulation/offres')).toBeInTheDocument();
@@ -65,6 +69,12 @@ describe('Statistiques', () => {
     expect(screen.getByText('41.82.10.5')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Refusées' }));
     await waitFor(() => expect(appels.some((a) => a.chemin === '/statistiques/connexions' && a.query.get('resultat') === 'ECHEC')).toBe(true));
+  });
+
+  it('gradue l\'axe et exporte l\'activité en CSV', () => {
+    expect(graduations(53)).toEqual([0, 20, 40, 60, 80]);
+    expect(graduations(0)).toEqual([0, 0.25, 0.5, 0.75, 1]);
+    expect(csvActivite(STATISTIQUES.parJour).split('\r\n')[1]).toBe('2026-11-30;40;48;3');
   });
 
   it('résume le navigateur', () => {

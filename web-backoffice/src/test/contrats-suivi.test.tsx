@@ -33,7 +33,7 @@ describe('Suivi d\'un contrat (BO-T7, BO-T8)', () => {
     rendreApp(fetchFn, `/contrats/${ID}`);
     expect(await screen.findByText('Carte grise (recto)')).toBeInTheDocument();
     expect(await screen.findByText(/SIMULATEUR · SIM-1/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Ouvrir/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ouvrir' })).toBeInTheDocument();
   });
 
   it('annule le contrat en déclarant le remboursement', async () => {
@@ -64,7 +64,7 @@ describe('Suivi d\'un contrat (BO-T7, BO-T8)', () => {
     }, moi);
     rendreApp(fetchFn, `/contrats/${ID}`);
     expect(await screen.findByText(/réservée aux administrateurs/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Ouvrir/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ouvrir' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Annuler ce contrat' })).toBeNull();
   });
 });

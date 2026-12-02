@@ -4223,22 +4223,24 @@ components:
         au: { type: string, format: date }
         utilisateurs:
           type: object
-          required: [inscrits, nouveaux, actifs, appareils, sessions]
+          required: [inscrits, nouveaux, actifs, visiteurs, appareils, sessions]
           properties:
             inscrits: { type: integer, description: Clients inscrits à ce jour. }
             nouveaux: { type: integer, description: Clients inscrits dans la période. }
-            actifs: { type: integer, description: Clients connectés dans la période. }
+            actifs: { type: integer, description: Utilisateurs connectés (clients) dans la période. }
+            visiteurs: { type: integer, description: "Visiteurs non connectés : appareils qui ont utilisé l'application sans jamais se connecter dans la période." }
             appareils: { type: integer, description: Appareils ayant utilisé l'application (connectés ou non). }
             sessions: { type: integer, description: Ouvertures de l'application. }
         parJour:
           type: array
           items:
             type: object
-            required: [jour, nouveaux, actifs, appareils]
+            required: [jour, nouveaux, actifs, visiteurs, appareils]
             properties:
               jour: { type: string, format: date }
               nouveaux: { type: integer }
               actifs: { type: integer }
+              visiteurs: { type: integer }
               appareils: { type: integer }
         entonnoir:
           type: array
