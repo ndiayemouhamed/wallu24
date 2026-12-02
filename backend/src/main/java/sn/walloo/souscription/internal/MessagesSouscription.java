@@ -23,11 +23,12 @@ final class MessagesSouscription {
     private MessagesSouscription() {}
 
     /**
-     * Véhicule du client : plaque sénégalaise « DK 123 AB » (2 lettres, 3 chiffres, 2 lettres, séparés par
-     * une espace), ou, sans plaque, numéro de châssis (VIN) de 17 caractères sans I, O ni Q.
+     * Véhicule du client : plaque sénégalaise au nouveau format « AB 123 YZ » (série, 3 chiffres, 2 lettres) ou
+     * à l'ancien « DK 1234 AB » (code de ville, 4 chiffres, 2 lettres), séparés par une espace ; ou, sans
+     * plaque, numéro de châssis (VIN) de 17 caractères sans I, O ni Q.
      */
-    static final String PLAQUE_OU_CHASSIS = "^([A-Z]{2} [0-9]{3} [A-Z]{2}|[A-HJ-NPR-Z0-9]{17})$";
-    static final String MESSAGE_PLAQUE = "plaque au format DK 123 AB, ou numéro de châssis de 17 caractères";
+    static final String PLAQUE_OU_CHASSIS = "^([A-Z]{2} [0-9]{3,4} [A-Z]{2}|[A-HJ-NPR-Z0-9]{17})$";
+    static final String MESSAGE_PLAQUE = "plaque au format AB 123 YZ ou DK 1234 AB, ou numéro de châssis de 17 caractères";
 
     enum StatutDevis { VALIDE, EXPIRE, PAYE }
 

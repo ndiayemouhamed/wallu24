@@ -153,13 +153,17 @@ class ObjetsIT {
     }
 
     @Test
-    void plaqueAuFormatDk123AbOuNumeroDeChassis() throws Exception {
-        for (var refusee : List.of("DK-123-AB", "DK123AB", "DK 1234 AB", "D 123 AB", "DK 123 A", "ABC")) {
+    void plaqueAuNouveauOuAncienFormatOuNumeroDeChassis() throws Exception {
+        for (var refusee : List.of("DK-123-AB", "DK123AB", "DK 12 AB", "DK 12345 AB", "D 123 AB", "DK 123 A", "ABC")) {
             var r = envoyer("POST", "/objets", client, demande(refusee, null, null, 2015, 8, null));
             assertThat(r.statusCode()).as(refusee).isEqualTo(400);
         }
         var plaque = envoyer("POST", "/objets", client, demande(Plaques.aleatoire("TH"), null, null, 2015, 8, null));
         assertThat(plaque.statusCode()).as(plaque.body()).isEqualTo(201);
+        var ancienne = Plaques.ancienne("KL");
+        var parAncienne = envoyer("POST", "/objets", client, demande(ancienne, null, null, 2015, 8, null));
+        assertThat(parAncienne.statusCode()).as(parAncienne.body()).isEqualTo(201);
+        assertThat(lire(parAncienne).get("immatriculation").asString()).isEqualTo(ancienne);
         var chassis = Plaques.chassis();
         var parChassis = envoyer("POST", "/objets", client, demande(chassis, null, null, 2015, 8, null));
         assertThat(parChassis.statusCode()).as(parChassis.body()).isEqualTo(201);
