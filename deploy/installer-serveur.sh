@@ -52,6 +52,7 @@ if [ ! -f "$DOSSIER/.env" ]; then
   umask 077
   cat > "$DOSSIER/.env" <<FIN
 # Généré par installer-serveur.sh le $(date +%F). Ne jamais copier ce fichier ailleurs.
+DOMAINE_SITE=$DOMAINE
 DOMAINE_BO=bo.$DOMAINE
 DOMAINE_APP=app.$DOMAINE
 DOMAINE_API=api.$DOMAINE
