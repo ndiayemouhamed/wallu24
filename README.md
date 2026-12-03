@@ -12,7 +12,7 @@ docker compose up --build
 curl http://localhost:8080/actuator/health   # {"status":"UP",...}
 ```
 
-Back office : http://localhost:8081, avec le compte `WALLOO_ADMIN_LOGIN` / `WALLOO_ADMIN_MOT_DE_PASSE` du `.env`. Application mobile, version web : http://localhost:8082.
+Back office : http://localhost:8081, avec le compte `WALLOO_ADMIN_LOGIN` / `WALLOO_ADMIN_MOT_DE_PASSE` du `.env`. Application mobile, version web : http://localhost:8082. Site vitrine : http://localhost:8083.
 
 ### Développer le back office
 
@@ -94,6 +94,7 @@ mvn verify
 | `backend/src/main/resources/db/migration/` | Migrations Flyway, numérotées globalement : `V<n>__<module>_<objet>.sql` |
 | `docker/postgres/init/` | Création du rôle applicatif au premier démarrage du volume |
 | `mobile/` | Application Expo (React Native) : écrans V3 de la simulation, client API typé généré depuis `api/openapi.yaml` |
+| `site-vitrine/` | Landing page publique, HTML et CSS statiques servis par nginx (http://localhost:8083) |
 | `web-backoffice/` | Back office React, TypeScript, Vite. Client API typé, généré depuis `api/openapi.yaml` ; servi par nginx, qui relaie `/api` vers le backend |
 | `docker-compose.yml` | PostgreSQL 16, stockage S3 (logos), backend (:8080), back office (:8081) et application mobile en version web (:8082) |
 | `api/openapi.yaml` | Contrat de l'API, écrit avant le code (OpenAPI 3.1) |

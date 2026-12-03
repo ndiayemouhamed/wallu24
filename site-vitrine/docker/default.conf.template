@@ -1,0 +1,27 @@
+# Site vitrine Walloo24. Seule ${WALLOO_URL_APP} est remplacée au démarrage par l'image nginx
+# (les variables nginx comme $uri restent telles quelles).
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    include /etc/nginx/snippets/securite.conf;
+
+    # « Se connecter » mène à l'application (version web).
+    location = /connexion {
+        include /etc/nginx/snippets/securite.conf;
+        return 302 ${WALLOO_URL_APP};
+    }
+
+    location ~* \.(woff2|svg|jpg|mp4)$ {
+        include /etc/nginx/snippets/securite.conf;
+        add_header Cache-Control "public, max-age=604800";
+        try_files $uri =404;
+    }
+
+    location / {
+        include /etc/nginx/snippets/securite.conf;
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ =404;
+    }
+}
