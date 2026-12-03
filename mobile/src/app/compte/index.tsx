@@ -1,4 +1,3 @@
-import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -11,6 +10,7 @@ import { Icone } from '../../ui/Icone';
 import { Texte } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
 import { V3 } from '../../ui/v3';
+import { VERSION_APP } from '../../application/nouveautes';
 
 /** Paramètres du compte (onglet Profil) : partager, assistance, sécurité, déconnexion. */
 export default function Parametres() {
@@ -21,7 +21,7 @@ export default function Parametres() {
   const nomComplet = `${prenom} ${(moi?.nom ?? '').toUpperCase()}`.trim() || 'Mon compte';
   const initiales = ((prenom[0] ?? '') + (moi?.nom?.[0] ?? '')).toUpperCase();
   const numero = numeroLisible(moi?.telephone);
-  const version = Constants.expoConfig?.version;
+  const version = VERSION_APP;
   const bio = useBiometrie(moi?.telephone);
   const aller = (cible: Parameters<typeof router.push>[0]) => () => router.push(cible);
 

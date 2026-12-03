@@ -4,6 +4,7 @@ import { voitContrats } from '../contrats/outils';
 import { voitSinistres } from '../sinistres/outils';
 import type { NomIcone } from './icones';
 import { voitPromotions } from '../contenus/Promotions';
+import { voitApplication } from '../contenus/Application';
 import { voitTableau } from '../tableau/TableauDeBord';
 import { voitStatistiques } from '../statistiques/outils';
 
@@ -26,7 +27,9 @@ export const ARBORESCENCE: Section[] = [
       { id: 'parametres', libelle: 'Paramètres de la souscription', route: '/parametres', visible: voitParametres },
       { id: 'promotions', libelle: "Promotions de l'accueil", route: '/promotions', visible: voitPromotions },
       { id: 'codes-promo', libelle: 'Codes promo et parrainage', route: '/codes-promo', visible: voitPromotions },
-      { id: 'service-client', libelle: 'Service client', route: '/service-client', visible: voitPromotions } ] } ] },
+      { id: 'service-client', libelle: 'Service client', route: '/service-client', visible: voitPromotions },
+      { id: 'fonctionnalites', libelle: "Fonctionnalités de l'application", route: '/fonctionnalites', visible: voitApplication },
+      { id: 'mises-a-jour', libelle: "Mises à jour de l'application", route: '/mises-a-jour', visible: voitApplication } ] } ] },
   { titre: 'Organisation', groupes: [
     { id: 'pays', libelle: 'Pays', icone: 'globe', entrees: [{ id: 'pays', libelle: 'Pays', route: '/pays', visible: voitOrganisation }] } ] },
   { titre: 'Comptes', groupes: [

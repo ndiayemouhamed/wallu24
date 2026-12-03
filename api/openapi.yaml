@@ -31,7 +31,7 @@ tags:
   - name: Comptes
     description: Clients et utilisateurs du back office (BO-T9, BO-T10).
   - name: Contenus
-    description: Promotions de l'accueil (BO-T11).
+    description: Promotions de l'accueil (BO-T11), feature flags et mises à jour de l'application.
   - name: Tarifs
     description: Tarifs versionnés des compagnies (back office, BO-T3 à BO-T5).
   - name: Simulation
@@ -2625,6 +2625,141 @@ paths:
         default: { $ref: '#/components/responses/ErreurInterne' }
 
   # ======================= Contenus : promotions de l'accueil (BO-T11) =======================
+  /application/configuration:
+    get:
+      tags: [Contenus]
+      operationId: lireConfigurationApplication
+      summary: Configuration de l'application (feature flags, mise à jour)
+      description: >-
+        Public, lu au lancement de l'application. Chaque fonctionnalité connue vaut true si elle est active
+        pour cet appareil (plateforme cochée, version >= version minimale, appareil dans le pourcentage).
+        L'état de mise à jour compare le build installé aux seuils du back office (applications Android et iOS).
+      security: []
+      parameters:
+        - { name: plateforme, in: query, required: true, schema: { type: string, enum: [android, ios, web] } }
+        - { name: version, in: query, description: "Version de l'application (1.2.3).", schema: { type: string, pattern: '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$' } }
+        - { name: build, in: query, description: 'Numéro de build installé (versionCode Android, buildNumber iOS).', schema: { type: integer, minimum: 0 } }
+        - { name: appareil, in: query, description: "Identifiant aléatoire de l'installation (déploiement progressif).", schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Configuration
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConfigurationApplication' }
+        '400': { $ref: '#/components/responses/Validation' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /application/fonctionnalites:
+    get:
+      tags: [Contenus]
+      operationId: listerFonctionnalites
+      summary: Feature flags (back office)
+      description: Plateforme seulement.
+      responses:
+        '200':
+          description: Fonctionnalités
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Fonctionnalite' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    post:
+      tags: [Contenus]
+      operationId: creerFonctionnalite
+      summary: Créer un feature flag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FonctionnaliteSaisie' }
+      responses:
+        '201':
+          description: Fonctionnalité créée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fonctionnalite' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /application/fonctionnalites/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string, pattern: '^[a-z][a-z0-9_]{1,39}$' } }
+    put:
+      tags: [Contenus]
+      operationId: modifierFonctionnalite
+      summary: Modifier un feature flag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FonctionnaliteSaisie' }
+      responses:
+        '200':
+          description: Fonctionnalité modifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fonctionnalite' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    delete:
+      tags: [Contenus]
+      operationId: supprimerFonctionnalite
+      summary: Supprimer un feature flag
+      responses:
+        '204': { description: Fonctionnalité supprimée }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
+  /application/mises-a-jour:
+    get:
+      tags: [Contenus]
+      operationId: lireSeuilsMiseAJour
+      summary: Seuils de mise à jour des applications installées
+      description: Plateforme seulement.
+      responses:
+        '200':
+          description: Seuils
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeuilsMiseAJour' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+    put:
+      tags: [Contenus]
+      operationId: modifierSeuilsMiseAJour
+      summary: Régler les seuils de mise à jour
+      description: >-
+        Build installé < build minimum : mise à jour obligatoire (écran bloquant) ; < build conseillé :
+        bannière. Le lien de téléchargement est obligatoire dès qu'un seuil est renseigné.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeuilsMiseAJour' }
+      responses:
+        '200':
+          description: Seuils enregistrés
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeuilsMiseAJour' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/AccesRefuse' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
   /promotions:
     get:
       tags: [Contenus]
@@ -4567,6 +4702,61 @@ components:
         motDePasseProvisoire: { type: string, description: Rendu une seule fois. }
 
     # ---------- Promotions (BO-T11) et tableau de bord (BO-T12) ----------
+    ConfigurationApplication:
+      type: object
+      required: [fonctionnalites, miseAJour]
+      properties:
+        fonctionnalites:
+          type: object
+          description: Code de la fonctionnalité → active pour cet appareil.
+          additionalProperties: { type: boolean }
+        miseAJour:
+          type: object
+          required: [etat]
+          properties:
+            etat: { type: string, enum: [A_JOUR, CONSEILLEE, OBLIGATOIRE] }
+            lien: { type: string, description: Lien de téléchargement de la nouvelle version. }
+    Fonctionnalite:
+      type: object
+      required: [code, libelle, actif, android, ios, web, pourcentage, version, modifieLe]
+      properties:
+        code: { type: string }
+        libelle: { type: string }
+        description: { type: string }
+        actif: { type: boolean }
+        android: { type: boolean }
+        ios: { type: boolean }
+        web: { type: boolean }
+        versionMin: { type: string }
+        pourcentage: { type: integer, minimum: 0, maximum: 100 }
+        version: { type: integer }
+        modifieLe: { type: string, format: date-time }
+    FonctionnaliteSaisie:
+      type: object
+      required: [libelle, actif, android, ios, web, pourcentage]
+      properties:
+        code: { type: string, pattern: '^[a-z][a-z0-9_]{1,39}$', description: 'Obligatoire à la création, ignoré ensuite.' }
+        libelle: { type: string, minLength: 2, maxLength: 80 }
+        description: { type: [string, 'null'], maxLength: 300 }
+        actif: { type: boolean }
+        android: { type: boolean }
+        ios: { type: boolean }
+        web: { type: boolean }
+        versionMin: { type: [string, 'null'], pattern: '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$' }
+        pourcentage: { type: integer, minimum: 0, maximum: 100 }
+        version: { type: [integer, 'null'], minimum: 0, description: Obligatoire en modification. }
+    SeuilsPlateforme:
+      type: object
+      properties:
+        buildMinimum: { type: [integer, 'null'], minimum: 0 }
+        buildConseille: { type: [integer, 'null'], minimum: 0 }
+        lien: { type: [string, 'null'], maxLength: 300, pattern: '^https://\S+$' }
+    SeuilsMiseAJour:
+      type: object
+      required: [android, ios]
+      properties:
+        android: { $ref: '#/components/schemas/SeuilsPlateforme' }
+        ios: { $ref: '#/components/schemas/SeuilsPlateforme' }
     PromotionPublique:
       type: object
       required: [id, titre]

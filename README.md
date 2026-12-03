@@ -54,7 +54,7 @@ Les offres des compagnies (garanties accordées, barèmes RC, règles des garant
 
 ### Mise en ligne
 
-Un VPS OVH fait tout tourner (Caddy en HTTPS, back office, application mobile en version web sur `app.<domaine>`, backend, base, stockage) ; GitHub le met à jour après chaque fusion sur `main`. Procédure pas à pas : [docs/deploiement.md](docs/deploiement.md).
+Un VPS OVH fait tout tourner (Caddy en HTTPS, back office, application mobile en version web sur `app.<domaine>`, backend, base, stockage) ; GitHub le met à jour après chaque fusion sur `main`. Procédure pas à pas : [docs/deploiement.md](docs/deploiement.md). L'application installée se met à jour seule (EAS Update) ; feature flags et notes de version : [docs/mises-a-jour.md](docs/mises-a-jour.md).
 
 ### Essayer l'API
 
