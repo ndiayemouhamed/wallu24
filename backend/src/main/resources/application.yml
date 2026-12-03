@@ -91,6 +91,13 @@ walloo:
       cle-secrete: ${WALLOO_S3_CLE_SECRETE:}
       bucket: ${WALLOO_S3_BUCKET:walloo24}
 
+  # Dernière version installable de l'application (EAS Build, distribution interne) : lue sur
+  # l'API d'Expo avec un jeton en lecture ; sans jeton, seul le lien du back office est utilisé.
+  expo:
+    api: ${WALLOO_EXPO_API:https://api.expo.dev/graphql}
+    jeton: ${WALLOO_EXPO_JETON:}
+    projet: ${WALLOO_EXPO_PROJET:d6348a78-a993-4c09-a379-1ae9d03e5a3e}
+
   # Fuseau de référence pour les règles métier datées (ex. date de début ≥ aujourd'hui).
   fuseau-horaire: Africa/Dakar
 

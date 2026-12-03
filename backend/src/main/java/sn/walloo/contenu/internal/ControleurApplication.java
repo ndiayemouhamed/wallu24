@@ -18,6 +18,7 @@ import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.zip.CRC32;
 import org.springframework.http.CacheControl;
@@ -69,8 +70,11 @@ class ControleurApplication {
                                 @Pattern(regexp = SEMVER) String versionMin, @NotNull @Min(0) @Max(100) Integer pourcentage,
                                 @PositiveOrZero Integer version) {}
 
+    /** Dernière version publiée sur Expo (lecture seule, ignorée en saisie). */
+    record DerniereVersion(int numero, String page) {}
+
     record SeuilsPlateforme(@PositiveOrZero Integer buildMinimum, @PositiveOrZero Integer buildConseille,
-                            @Size(max = 300) @Pattern(regexp = "^https://\\S+$") String lien) {}
+                            @Size(max = 300) @Pattern(regexp = "^https://\\S+$") String lien, DerniereVersion derniere) {}
 
     record SeuilsMiseAJour(@Valid @NotNull SeuilsPlateforme android, @Valid @NotNull SeuilsPlateforme ios) {}
 
@@ -79,8 +83,11 @@ class ControleurApplication {
     private final UtilisateurCourant utilisateurs;
     private final Horloge horloge;
     private final JournalAudit journal;
+    private final DerniereVersionExpo expo;
 
-    ControleurApplication(JdbcClient jdbc, Parametres parametres, UtilisateurCourant utilisateurs, Horloge horloge, JournalAudit journal) {
+    ControleurApplication(JdbcClient jdbc, Parametres parametres, UtilisateurCourant utilisateurs, Horloge horloge, JournalAudit journal,
+                          DerniereVersionExpo expo) {
+        this.expo = expo;
         this.jdbc = jdbc;
         this.parametres = parametres;
         this.utilisateurs = utilisateurs;
@@ -138,15 +145,40 @@ class ControleurApplication {
         return 0;
     }
 
+    /**
+     * Lien vide au back office : « Mettre à jour » mène à la dernière version publiée sur Expo (via
+     * {@code /application/telechargement/…}), et elle est proposée dès qu'elle est plus récente que
+     * le build installé, sans seuil à régler (phase de test).
+     */
     private MiseAJour miseAJour(String plateforme, Integer build) {
         if (!PLATEFORMES_NATIVES.contains(plateforme) || build == null) {
             return new MiseAJour(EtatMiseAJour.A_JOUR, null); // la version web se met à jour seule
         }
         var s = seuils(plateforme);
-        var lien = s.lien();
+        var derniere = s.lien() == null ? expo.derniere(plateforme) : Optional.<DerniereVersionExpo.Build>empty();
+        var lien = s.lien() != null ? s.lien() : derniere.isPresent() ? cheminTelechargement(plateforme) : null;
         if (s.buildMinimum() != null && build < s.buildMinimum()) return new MiseAJour(EtatMiseAJour.OBLIGATOIRE, lien);
         if (s.buildConseille() != null && build < s.buildConseille()) return new MiseAJour(EtatMiseAJour.CONSEILLEE, lien);
+        if (s.buildConseille() == null && derniere.isPresent() && derniere.get().numero() > build) {
+            return new MiseAJour(EtatMiseAJour.CONSEILLEE, lien);
+        }
         return new MiseAJour(EtatMiseAJour.A_JOUR, null);
+    }
+
+    static String cheminTelechargement(String plateforme) {
+        return "/application/telechargement/" + plateforme;
+    }
+
+    /** Lien fixe vers la dernière version installable : page Expo du dernier build, sinon lien du back office. */
+    @GetMapping("/application/telechargement/{plateforme}")
+    @Transactional(readOnly = true)
+    ResponseEntity<Void> telecharger(@PathVariable String plateforme) {
+        if (!PLATEFORMES_NATIVES.contains(plateforme)) {
+            throw new ErreurMetier(CodeErreur.RESSOURCE_INTROUVABLE, "Plateforme inconnue.");
+        }
+        var cible = expo.derniere(plateforme).map(DerniereVersionExpo.Build::page).or(() -> Optional.ofNullable(seuils(plateforme).lien()))
+                .orElseThrow(() -> new ErreurMetier(CodeErreur.RESSOURCE_INTROUVABLE, "Aucune version à télécharger."));
+        return ResponseEntity.status(302).location(URI.create(cible)).cacheControl(CacheControl.noStore()).build();
     }
 
     // ---------- Back office (plateforme) ----------
@@ -214,7 +246,7 @@ class ControleurApplication {
     @Transactional(readOnly = true)
     SeuilsMiseAJour lireSeuils() {
         exiger();
-        return new SeuilsMiseAJour(seuils("android"), seuils("ios"));
+        return new SeuilsMiseAJour(avecDerniere("android"), avecDerniere("ios"));
     }
 
     @PutMapping("/application/mises-a-jour")
@@ -227,8 +259,9 @@ class ControleurApplication {
                 throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE, "Le build conseillé précède le build minimum.",
                         p + ".buildConseille", "au moins le build minimum");
             }
-            if ((v.buildMinimum() != null || v.buildConseille() != null) && vide(v.lien()) == null) {
-                throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE, "Lien de téléchargement manquant.", p + ".lien", "obligatoire");
+            if ((v.buildMinimum() != null || v.buildConseille() != null) && vide(v.lien()) == null && !expo.configuree()) {
+                throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE, "Lien de téléchargement manquant (pas de jeton Expo sur le serveur).",
+                        p + ".lien", "obligatoire");
             }
             parametres.ecrire(cle(p, "build-minimum"), v.buildMinimum() == null ? "" : v.buildMinimum().toString(), u.compteId());
             parametres.ecrire(cle(p, "build-conseille"), v.buildConseille() == null ? "" : v.buildConseille().toString(), u.compteId());
@@ -262,7 +295,13 @@ class ControleurApplication {
 
     private SeuilsPlateforme seuils(String p) {
         return new SeuilsPlateforme(entier(cle(p, "build-minimum")), entier(cle(p, "build-conseille")),
-                vide(parametres.texte(cle(p, "lien"), "")));
+                vide(parametres.texte(cle(p, "lien"), "")), null);
+    }
+
+    private SeuilsPlateforme avecDerniere(String p) {
+        var s = seuils(p);
+        var d = expo.derniere(p).map(b -> new DerniereVersion(b.numero(), b.page())).orElse(null);
+        return new SeuilsPlateforme(s.buildMinimum(), s.buildConseille(), s.lien(), d);
     }
 
     private Integer entier(String cle) {

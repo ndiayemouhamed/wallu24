@@ -2649,6 +2649,22 @@ paths:
         '400': { $ref: '#/components/responses/Validation' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  /application/telechargement/{plateforme}:
+    parameters:
+      - { name: plateforme, in: path, required: true, schema: { type: string, enum: [android, ios] } }
+    get:
+      tags: [Contenus]
+      operationId: telechargerDerniereVersion
+      summary: Lien fixe vers la dernière version installable
+      description: >-
+        Public. Redirige vers la page Expo du dernier build terminé (distribution interne), sinon vers le
+        lien réglé au back office.
+      security: []
+      responses:
+        '302': { description: Redirection vers la page de téléchargement }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
   /application/fonctionnalites:
     get:
       tags: [Contenus]
@@ -4715,7 +4731,7 @@ components:
           required: [etat]
           properties:
             etat: { type: string, enum: [A_JOUR, CONSEILLEE, OBLIGATOIRE] }
-            lien: { type: string, description: Lien de téléchargement de la nouvelle version. }
+            lien: { type: string, description: "Lien de téléchargement : absolu, ou chemin de l'API (/application/telechargement/android) à préfixer par l'adresse de l'API." }
     Fonctionnalite:
       type: object
       required: [code, libelle, actif, android, ios, web, pourcentage, version, modifieLe]
@@ -4750,7 +4766,14 @@ components:
       properties:
         buildMinimum: { type: [integer, 'null'], minimum: 0 }
         buildConseille: { type: [integer, 'null'], minimum: 0 }
-        lien: { type: [string, 'null'], maxLength: 300, pattern: '^https://\S+$' }
+        lien: { type: [string, 'null'], maxLength: 300, pattern: '^https://\S+$', description: 'Vide : dernière version publiée sur Expo.' }
+        derniere:
+          description: Dernière version publiée sur Expo (lecture seule, ignorée en saisie).
+          type: [object, 'null']
+          required: [numero, page]
+          properties:
+            numero: { type: integer }
+            page: { type: string }
     SeuilsMiseAJour:
       type: object
       required: [android, ios]

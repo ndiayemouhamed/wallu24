@@ -140,6 +140,7 @@ function FormulaireFonctionnalite({ fonctionnalite: f, surFermer }: { fonctionna
   );
 }
 
+type Derniere = { numero: number; page: string };
 type Champs = { buildMinimum: string; buildConseille: string; lien: string };
 const versChamps = (p?: components['schemas']['SeuilsPlateforme']): Champs =>
   ({ buildMinimum: p?.buildMinimum?.toString() ?? '', buildConseille: p?.buildConseille?.toString() ?? '', lien: p?.lien ?? '' });
@@ -151,8 +152,7 @@ export function verifierSeuils(c: Champs): Record<string, string> {
   if (!e.buildMinimum && !e.buildConseille && c.buildMinimum && c.buildConseille && Number(c.buildConseille) < Number(c.buildMinimum)) {
     e.buildConseille = 'Au moins le build minimum.';
   }
-  if ((c.buildMinimum || c.buildConseille) && !c.lien.trim()) e.lien = 'Obligatoire dès qu\'un seuil est renseigné.';
-  else if (c.lien.trim() && !/^https:\/\/\S+$/.test(c.lien.trim())) e.lien = 'Adresse https://…';
+  if (c.lien.trim() && !/^https:\/\/\S+$/.test(c.lien.trim())) e.lien = 'Adresse https://…';
   return e;
 }
 
@@ -161,12 +161,16 @@ export function MisesAJour() {
   const { api } = useSession();
   const [android, setAndroid] = useState<Champs>(versChamps());
   const [ios, setIos] = useState<Champs>(versChamps());
+  const [dernieres, setDernieres] = useState<{ android?: Derniere; ios?: Derniere }>({});
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [erreur, setErreur] = useState<string | null>(null);
   const [succes, setSucces] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
 
-  function remplir(s: Seuils) { setAndroid(versChamps(s.android)); setIos(versChamps(s.ios)); }
+  function remplir(s: Seuils) {
+    setAndroid(versChamps(s.android)); setIos(versChamps(s.ios));
+    setDernieres({ android: s.android.derniere ?? undefined, ios: s.ios.derniere ?? undefined });
+  }
   useEffect(() => { api.client.GET('/application/mises-a-jour').then(({ data }) => { if (data) remplir(data); }); }, [api]);
 
   async function enregistrer(ev: FormEvent) {
@@ -190,13 +194,17 @@ export function MisesAJour() {
   const bloc = (nom: 'android' | 'ios', titre: string, c: Champs, set: (c: Champs) => void) => (
     <section className="carte">
       <h2 className="titre-carte">{titre}</h2>
+      <p className="aide">{dernieres[nom]
+        ? <>Dernière version publiée sur Expo : build {dernieres[nom]!.numero} (<a href={dernieres[nom]!.page} target="_blank" rel="noreferrer">page d'installation</a>).</>
+        : 'Aucune version trouvée sur Expo (jeton absent du serveur, ou aucun build terminé).'}</p>
       <div className="grille">
         <Champ libelle={`Build minimum ${titre}`} inputMode="numeric" value={c.buildMinimum} onChange={(e) => set({ ...c, buildMinimum: e.target.value })}
           erreur={erreurs[`${nom}.buildMinimum`]} aide="En dessous : écran bloquant « Mettre à jour »." disabled={envoi} />
         <Champ libelle={`Build conseillé ${titre}`} inputMode="numeric" value={c.buildConseille} onChange={(e) => set({ ...c, buildConseille: e.target.value })}
           erreur={erreurs[`${nom}.buildConseille`]} aide="En dessous : bannière « Nouvelle version disponible »." disabled={envoi} />
         <Champ libelle={`Lien de téléchargement ${titre}`} value={c.lien} onChange={(e) => set({ ...c, lien: e.target.value })}
-          erreur={erreurs[`${nom}.lien`]} placeholder="https://…" large disabled={envoi} />
+          erreur={erreurs[`${nom}.lien`]} placeholder="https://…" large disabled={envoi}
+          aide="Vide (conseillé pendant les tests) : « Mettre à jour » ouvre la dernière version Expo, proposée dès qu'elle est plus récente que le téléphone." />
       </div>
     </section>
   );
@@ -207,7 +215,8 @@ export function MisesAJour() {
         <div>
           <h1 className="titre-page">Mises à jour de l'application</h1>
           <p className="aide">Les écrans et corrections arrivent seuls, en silence, à chaque fusion sur main (mise à jour OTA). Ces seuils ne servent
-            qu'après un changement natif qui exige d'installer un nouvel APK ou une nouvelle version iOS. Vide : aucune demande.</p>
+            qu'après un changement natif qui exige d'installer un nouvel APK ou une nouvelle version iOS. Sans lien, la dernière version
+            publiée sur Expo est proposée automatiquement.</p>
         </div>
       </div>
       <form onSubmit={enregistrer} noValidate className="formulaire">

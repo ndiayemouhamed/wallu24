@@ -6,6 +6,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -16,6 +21,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import sn.walloo.support.PostgresTestcontainer;
@@ -29,6 +36,39 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(PostgresTestcontainer.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ApplicationIT {
+
+    static final String PAGE_EXPO = "https://expo.dev/accounts/walloo24s-team/projects/walloo24/builds/b-123";
+
+    /** Faux service Expo : un build Android terminé (n° 20), aucun build iOS. */
+    static final HttpServer EXPO = demarrerExpo();
+
+    static HttpServer demarrerExpo() {
+        try {
+            var serveur = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+            serveur.createContext("/graphql", echange -> {
+                var requete = new String(echange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                var autorise = "Bearer jeton-test".equals(echange.getRequestHeaders().getFirst("Authorization"));
+                var builds = requete.contains("ANDROID")
+                        ? "[{\"id\":\"b-123\",\"appBuildVersion\":\"20\",\"app\":{\"slug\":\"walloo24\",\"ownerAccount\":{\"name\":\"walloo24s-team\"}}}]"
+                        : "[]";
+                var corps = ("{\"data\":{\"app\":{\"byId\":{\"builds\":" + builds + "}}}}").getBytes(StandardCharsets.UTF_8);
+                echange.getResponseHeaders().add("Content-Type", "application/json");
+                echange.sendResponseHeaders(autorise ? 200 : 401, corps.length);
+                echange.getResponseBody().write(corps);
+                echange.close();
+            });
+            serveur.start();
+            return serveur;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @DynamicPropertySource
+    static void expo(DynamicPropertyRegistry r) {
+        r.add("walloo.expo.api", () -> "http://localhost:" + EXPO.getAddress().getPort() + "/graphql");
+        r.add("walloo.expo.jeton", () -> "jeton-test");
+    }
 
     @Value("${local.server.port}") int port;
     @Autowired JdbcClient jdbc;
@@ -86,7 +126,7 @@ class ApplicationIT {
                 "ios", Map.of());
         assertThat(envoyer("PUT", "/application/mises-a-jour", vendeur, corps).statusCode()).isEqualTo(403);
         assertThat(envoyer("PUT", "/application/mises-a-jour", plateforme,
-                Map.of("android", Map.of("buildMinimum", 10), "ios", Map.of())).statusCode()).isEqualTo(400); // lien manquant
+                Map.of("android", Map.of("buildMinimum", 10, "lien", "http://pas-https"), "ios", Map.of())).statusCode()).isEqualTo(400);
         assertThat(envoyer("PUT", "/application/mises-a-jour", plateforme, corps).statusCode()).isEqualTo(200);
 
         assertThat(config("android", "1.0.0", 9, null).get("miseAJour").get("etat").asString()).isEqualTo("OBLIGATOIRE");
@@ -97,6 +137,27 @@ class ApplicationIT {
         assertThat(config("web", "1.0.0", 1, null).get("miseAJour").get("etat").asString()).isEqualTo("A_JOUR");
         assertThat(config("ios", "1.0.0", 1, null).get("miseAJour").get("etat").asString()).isEqualTo("A_JOUR");
         assertThat(envoyer("GET", "/application/configuration?plateforme=windows", null, null).statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void sansLienLeBoutonMeneALaDerniereVersionExpo() throws Exception {
+        assertThat(envoyer("PUT", "/application/mises-a-jour", plateforme, Map.of("android", Map.of(), "ios", Map.of())).statusCode()).isEqualTo(200);
+
+        // Build 20 publié sur Expo : proposé automatiquement aux builds plus anciens.
+        var miseAJour = config("android", "1.0.0", 14, null).get("miseAJour");
+        assertThat(miseAJour.get("etat").asString()).isEqualTo("CONSEILLEE");
+        assertThat(miseAJour.get("lien").asString()).isEqualTo("/application/telechargement/android");
+        assertThat(config("android", "1.0.0", 20, null).get("miseAJour").get("etat").asString()).isEqualTo("A_JOUR");
+        assertThat(config("ios", "1.0.0", 1, null).get("miseAJour").get("etat").asString()).isEqualTo("A_JOUR");
+
+        var redirection = envoyer("GET", "/application/telechargement/android", null, null);
+        assertThat(redirection.statusCode()).isEqualTo(302);
+        assertThat(redirection.headers().firstValue("Location")).contains(PAGE_EXPO);
+        assertThat(envoyer("GET", "/application/telechargement/ios", null, null).statusCode()).isEqualTo(404);
+
+        var seuils = lire(envoyer("GET", "/application/mises-a-jour", plateforme, null));
+        assertThat(seuils.get("android").get("derniere").get("numero").asInt()).isEqualTo(20);
+        assertThat(seuils.get("android").get("derniere").get("page").asString()).isEqualTo(PAGE_EXPO);
     }
 
     private boolean flag(String code, String plateforme, String version, UUID appareil) throws Exception {

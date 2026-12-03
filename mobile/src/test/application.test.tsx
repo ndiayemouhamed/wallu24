@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { creerApi } from '../api/client';
 import { FournisseurApi } from '../api/ContexteApi';
-import { FournisseurApplication, useFonctionnalite } from '../application/ContexteApplication';
+import { FournisseurApplication, lienAbsolu, useFonctionnalite } from '../application/ContexteApplication';
 import { comparerVersions, NOUVEAUTES, nouveautesDepuis, VERSION_APP } from '../application/nouveautes';
 import { memoireTest } from '../application/stockage';
 import { coffreMemoire } from '../session/coffre';
@@ -79,6 +79,12 @@ describe("Configuration de l'application", () => {
     expect(screen.getByText('flag inactif')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('mettre-a-jour'));
     expect(ouvrir).toHaveBeenCalledWith('https://expo.dev/apk');
+  });
+
+  it("ouvre la dernière version Expo par l'API quand le lien est un chemin", () => {
+    expect(lienAbsolu('/application/telechargement/android', 'https://api.walloo24.tech')).toBe('https://api.walloo24.tech/application/telechargement/android');
+    expect(lienAbsolu('/application/telechargement/android', '/api')).toBe('/api/application/telechargement/android');
+    expect(lienAbsolu('https://expo.dev/x')).toBe('https://expo.dev/x');
   });
 
   it('propose une mise à jour conseillée, refusable', async () => {

@@ -27,8 +27,8 @@ describe("Pilotage de l'application", () => {
     expect(verifierFonctionnalite(base, true)).toEqual({});
     expect(Object.keys(verifierFonctionnalite({ ...base, code: 'Mauvais-Code', versionMin: '1.2', pourcentage: '120', android: false }, true)))
       .toEqual(['code', 'versionMin', 'pourcentage', 'plateformes']);
-    expect(verifierSeuils({ buildMinimum: '10', buildConseille: '8', lien: '' })).toEqual({
-      buildConseille: 'Au moins le build minimum.', lien: "Obligatoire dès qu'un seuil est renseigné." });
+    expect(verifierSeuils({ buildMinimum: '10', buildConseille: '8', lien: 'http://x' })).toEqual({
+      buildConseille: 'Au moins le build minimum.', lien: 'Adresse https://…' });
     expect(verifierSeuils({ buildMinimum: '', buildConseille: '', lien: '' })).toEqual({});
   });
 
@@ -52,10 +52,11 @@ describe("Pilotage de l'application", () => {
 
   it('enregistre les seuils de mise à jour', async () => {
     const { fetchFn, appels } = connecte({
-      'GET /application/mises-a-jour': () => json({ android: {}, ios: {} }),
+      'GET /application/mises-a-jour': () => json({ android: { derniere: { numero: 20, page: 'https://expo.dev/b/1' } }, ios: {} }),
       'PUT /application/mises-a-jour': (_r, corps) => json(corps),
     });
     rendreApp(fetchFn, '/mises-a-jour');
+    expect(await screen.findByText(/build 20/)).toBeInTheDocument();
     await userEvent.type(await screen.findByLabelText('Build conseillé Android'), '14');
     await userEvent.type(screen.getByLabelText('Lien de téléchargement Android'), 'https://expo.dev/apk');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));

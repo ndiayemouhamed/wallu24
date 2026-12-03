@@ -62,6 +62,7 @@ services:
       # Codes d'inscription (questions-ouvertes I4, I5) : journal par défaut, email pendant les essais.
       WALLOO_CODES_CANAL: ${WALLOO_CODES_CANAL:-journal}
       WALLOO_CODES_EMAIL_TEST: ${WALLOO_CODES_EMAIL_TEST:-}
+      WALLOO_EXPO_JETON: ${WALLOO_EXPO_JETON:-}
       SPRING_MAIL_HOST: ${SMTP_HOTE:-}
       SPRING_MAIL_PORT: ${SMTP_PORT:-587}
       SPRING_MAIL_USERNAME: ${SMTP_UTILISATEUR:-}

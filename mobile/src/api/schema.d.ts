@@ -1962,6 +1962,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/application/telechargement/{plateforme}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plateforme: "android" | "ios";
+            };
+            cookie?: never;
+        };
+        /**
+         * Lien fixe vers la dernière version installable
+         * @description Public. Redirige vers la page Expo du dernier build terminé (distribution interne), sinon vers le lien réglé au back office.
+         */
+        get: operations["telechargerDerniereVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/application/fonctionnalites": {
         parameters: {
             query?: never;
@@ -3532,7 +3554,7 @@ export interface components {
             miseAJour: {
                 /** @enum {string} */
                 etat: "A_JOUR" | "CONSEILLEE" | "OBLIGATOIRE";
-                /** @description Lien de téléchargement de la nouvelle version. */
+                /** @description Lien de téléchargement : absolu, ou chemin de l'API (/application/telechargement/android) à préfixer par l'adresse de l'API. */
                 lien?: string;
             };
         };
@@ -3567,7 +3589,13 @@ export interface components {
         SeuilsPlateforme: {
             buildMinimum?: number | null;
             buildConseille?: number | null;
+            /** @description Vide : dernière version publiée sur Expo. */
             lien?: string | null;
+            /** @description Dernière version publiée sur Expo (lecture seule, ignorée en saisie). */
+            derniere?: {
+                numero: number;
+                page: string;
+            } | null;
         };
         SeuilsMiseAJour: {
             android: components["schemas"]["SeuilsPlateforme"];
@@ -7246,6 +7274,28 @@ export interface operations {
                 };
             };
             400: components["responses"]["Validation"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    telechargerDerniereVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plateforme: "android" | "ios";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirection vers la page de téléchargement */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Introuvable"];
             default: components["responses"]["ErreurInterne"];
         };
     };

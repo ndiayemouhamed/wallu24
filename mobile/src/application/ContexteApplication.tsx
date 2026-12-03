@@ -2,6 +2,7 @@ import * as Application from 'expo-application';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import { useApi } from '../api/ContexteApi';
+import { URL_API } from '../api/client';
 import type { components } from '../api/schema';
 import { useAppareil } from '../suivi/ContexteJournal';
 import { FeuilleMiseAJour, FeuilleNouveautes } from './feuilles';
@@ -93,7 +94,7 @@ export function FournisseurApplication({ children, memoires = MEMOIRES }: { chil
     setNouveautes([]);
     void memoires.versionVue.ecrire(VERSION_APP);
   };
-  const ouvrir = (lien?: string) => { if (lien) void Linking.openURL(lien); };
+  const ouvrir = (lien?: string) => { if (lien) void Linking.openURL(lienAbsolu(lien)); };
 
   const etat = config?.miseAJour.etat;
   return (
@@ -108,6 +109,11 @@ export function FournisseurApplication({ children, memoires = MEMOIRES }: { chil
       ) : null}
     </Contexte.Provider>
   );
+}
+
+/** « /application/telechargement/android » (dernière version Expo, via l'API) → adresse complète. */
+export function lienAbsolu(lien: string, base = URL_API): string {
+  return lien.startsWith('/') ? `${base.replace(/\/$/, '')}${lien}` : lien;
 }
 
 /** Feature flag : true si la fonctionnalité est activée pour ce téléphone (false par défaut). */

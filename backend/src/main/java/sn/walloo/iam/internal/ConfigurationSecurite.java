@@ -61,7 +61,7 @@ class ConfigurationSecurite {
                         // Promotions de l'accueil (BO-T11), visibles avant connexion.
                         .requestMatchers(HttpMethod.GET, "/promotions", "/promotions/*/image", "/assistance").permitAll()
                         // Configuration de l'application (feature flags, mise à jour), lue avant connexion.
-                        .requestMatchers(HttpMethod.GET, "/application/configuration").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/application/configuration", "/application/telechargement/*").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o

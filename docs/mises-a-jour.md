@@ -37,7 +37,16 @@ Et à chaque nouvelle version, l'utilisateur est **notifié dans l'application**
 
 ## 3. Seuils de mise à jour (nouvel APK)
 
-Par plateforme : **build minimum** (en dessous : écran bloquant « Mise à jour nécessaire ») et **build conseillé** (en dessous : feuille « Nouvelle version disponible », avec « Plus tard ») et **lien** de téléchargement (obligatoire dès qu'un seuil est renseigné). Le build est le `versionCode` Android (incrémenté par EAS à chaque compilation) ou le `buildNumber` iOS. Vide : aucune demande.
+Par plateforme : **build minimum** (en dessous : écran bloquant « Mise à jour nécessaire ») et **build conseillé** (en dessous : feuille « Nouvelle version disponible », avec « Plus tard ») et **lien** de téléchargement (vide : dernière version Expo, voir ci-dessous). Le build est le `versionCode` Android (incrémenté par EAS à chaque compilation) ou le `buildNumber` iOS. Vide : aucune demande.
+
+### Lien vers la dernière version Expo (phase de test)
+
+Expo n'a pas de lien stable « dernière version » : chaque build a sa page. Le backend la retrouve sur l'API d'Expo (dernier build terminé, distribution interne) et expose un **lien fixe** : `https://api.walloo24.tech/application/telechargement/android` (redirection vers la page d'installation du dernier build).
+
+- **Lien vide au back office** (conseillé pendant les tests) : « Mettre à jour » ouvre ce lien fixe, et la dernière version Expo est **proposée automatiquement** dès que son numéro de build dépasse celui du téléphone. L'écran du back office affiche le dernier build trouvé.
+- Lien renseigné : il est utilisé tel quel, sans proposition automatique.
+- **Mise en place (une fois)** : créer un robot Expo en lecture (expo.dev › Account settings › Robots, rôle *Viewer*), puis ajouter `WALLOO_EXPO_JETON=<jeton>` dans `/opt/walloo24/.env` sur le serveur et relancer (`docker compose up -d`). Sans jeton, seul le lien du back office fonctionne.
+- Les APK construits par le workflow *APK Android (sans file d'attente)* (`--local`) ne sont pas envoyés sur Expo : seuls ceux du workflow *Applications à installer* apparaissent.
 
 ## 4. « Quoi de neuf ? » à chaque nouvelle version
 
