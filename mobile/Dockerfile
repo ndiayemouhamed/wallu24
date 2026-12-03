@@ -5,8 +5,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN EXPO_PUBLIC_API_URL=/api npx expo export --platform web --output-dir dist \
- && sed -i 's/<html lang="en">/<html lang="fr">/' dist/index.html
+RUN EXPO_PUBLIC_API_URL=/api npx expo export --platform web --output-dir dist
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
