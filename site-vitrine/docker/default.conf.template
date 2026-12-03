@@ -7,8 +7,13 @@ server {
 
     include /etc/nginx/snippets/securite.conf;
 
-    # « Se connecter » mène à l'application (version web).
+    # « Se connecter » et « L'app web » (iPhone) mènent à l'application (version web).
     location = /connexion {
+        include /etc/nginx/snippets/securite.conf;
+        return 302 ${WALLOO_URL_APP};
+    }
+
+    location = /app {
         include /etc/nginx/snippets/securite.conf;
         return 302 ${WALLOO_URL_APP};
     }

@@ -16,12 +16,13 @@ Sans Docker, ouvrir `index.html` dans un navigateur suffit (sauf le lien « Se c
 | `images/` | Favicon et QR code fictif |
 | `docker/` | Configuration nginx et en-têtes de sécurité |
 
-Variable : `WALLOO_URL_APP`, adresse de l'application web vers laquelle `/connexion` redirige (par défaut `http://localhost:8082`).
+Variable : `WALLOO_URL_APP`, adresse de l'application web vers laquelle `/connexion` et `/app` redirigent (par défaut `http://localhost:8082`).
+
+Boutons de téléchargement : Android mène au build Expo (APK) ; iPhone ouvre l'application web (`/app`) ; le QR code pointe vers https://app.walloo24.tech.
 
 ## À remplacer avant la mise en ligne
 
 - Noms et logos d'assureurs : fictifs (Kora, Baobab, Jàmm…), à remplacer par les partenaires signés et leurs logos officiels.
 - Prix de l'écran des offres : exemples.
-- Badges App Store et Google Play officiels et liens des stores (aujourd'hui `#`).
-- QR code : fictif (`images/qr-fictif.svg`, il affiche seulement un texte).
+- Lien Android : build Expo de test, à remplacer par Google Play à la publication ; iPhone : App Store à la publication.
 - Liens CG et Confidentialité.

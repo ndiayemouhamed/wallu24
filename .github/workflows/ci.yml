@@ -138,6 +138,8 @@ jobs:
           curl -fsS -o /dev/null $S/fonts/montserrat-latin-wght-normal.woff2
           curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' $S/connexion | tee /tmp/connexion.txt
           grep -q '^302 https://app.exemple.sn' /tmp/connexion.txt
+          curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' $S/app | grep -q '^302 https://app.exemple.sn'
+          curl -fsS -o /dev/null $S/images/qr-app.svg
           test "$(curl -s -o /dev/null -w '%{http_code}' $S/inexistant)" = 404
       - name: Journaux en cas d'échec
         if: failure()
