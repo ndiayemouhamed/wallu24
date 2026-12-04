@@ -1,11 +1,12 @@
 # Mise en ligne sur un VPS OVH
 
-Un seul serveur fait tout tourner : Caddy (HTTPS), back office, application mobile en version web, backend, PostgreSQL et stockage des logos.
+Un seul serveur fait tout tourner : Caddy (HTTPS), site vitrine, back office, application mobile en version web, backend, PostgreSQL et stockage des logos.
 Les images sont construites par GitHub ; après chaque fusion sur `main` dont la CI est verte, le workflow
 **Déploiement** met le serveur à jour tout seul. Personne n'a besoin de se connecter au serveur ensuite.
 
 | Adresse | Rôle |
 |---|---|
+| `https://<domaine>` | Site vitrine (landing page) ; `www.<domaine>` y redirige |
 | `https://bo.<domaine>` | Back office |
 | `https://app.<domaine>` | Application mobile, version web : s'ouvre dans le navigateur du téléphone, sans installation |
 | `https://api.<domaine>` | API publique (application mobile) |
@@ -25,6 +26,8 @@ Espace client OVH > *Web Cloud* > *Noms de domaine* > le domaine > *Zone DNS* > 
 
 | Sous-domaine | Cible |
 |---|---|
+| *(vide : le domaine nu)* | adresse IP du serveur |
+| `www` | adresse IP du serveur |
 | `bo` | adresse IP du serveur |
 | `app` | adresse IP du serveur |
 | `api` | adresse IP du serveur |

@@ -103,6 +103,48 @@ jobs:
             mobile/test-results
           retention-days: 14
 
+  site:
+    name: Site vitrine (HTML, sécurité, image nginx)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: HTML valide
+        working-directory: site-vitrine
+        run: npx --yes html-validate@9 index.html
+      - name: Aucun script ni style en ligne (la CSP les refuse)
+        working-directory: site-vitrine
+        run: |
+          ! grep -nE '\sstyle=|<script|<style|\son[a-z]+=' index.html
+      - name: Fichiers référencés présents
+        working-directory: site-vitrine
+        run: |
+          for f in $(grep -oE '(href|src|poster)="[^"#:]+\.(css|svg|jpg|mp4|woff2)"' index.html | sed -E 's/.*="([^"]+)"/\1/' | sort -u); do
+            test -f "$f" || { echo "manquant : $f"; exit 1; }
+          done
+          grep -oE 'url\("[^"]+"\)' styles.css | sed -E 's/url\("([^"]+)"\)/\1/' | xargs -r -n1 test -f
+      - name: Image nginx, en-têtes et redirection
+        run: |
+          docker build -q -t walloo24-site:ci site-vitrine
+          docker run -d --name site -p 8083:8080 -e WALLOO_URL_APP=https://app.exemple.sn walloo24-site:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8083/ >/dev/null && break; sleep 1; done
+          S=http://127.0.0.1:8083
+          curl -fsS $S/ | grep -q 'La meilleure assurance auto du march'
+          curl -fsSI $S/ | grep -qi "content-security-policy: default-src 'self'"
+          curl -fsSI $S/styles.css | grep -qi 'content-security-policy'
+          curl -fsS -o /dev/null $S/medias/walloo24-video.mp4
+          curl -fsS -o /dev/null $S/fonts/montserrat-latin-wght-normal.woff2
+          curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' $S/connexion | tee /tmp/connexion.txt
+          grep -q '^302 https://app.exemple.sn' /tmp/connexion.txt
+          curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' $S/app | grep -q '^302 https://app.exemple.sn'
+          curl -fsS -o /dev/null $S/images/qr-app.svg
+          test "$(curl -s -o /dev/null -w '%{http_code}' $S/inexistant)" = 404
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker logs site
+
   compose:
     name: docker compose (configuration et démarrage)
     runs-on: ubuntu-latest
@@ -211,6 +253,7 @@ jobs:
           docker build -q -f backend/Dockerfile -t ghcr.io/ndiayemouhamed/wallu24-backend:ci .
           docker build -q -t ghcr.io/ndiayemouhamed/wallu24-backoffice:ci web-backoffice
           docker build -q -t ghcr.io/ndiayemouhamed/wallu24-mobile-web:ci mobile
+          docker build -q -t ghcr.io/ndiayemouhamed/wallu24-site:ci site-vitrine
       - name: Dossier serveur simulé (/opt/walloo24)
         run: |
           D=$RUNNER_TEMP/walloo24 && mkdir -p $D/postgres-init $D/sauvegardes
@@ -222,6 +265,7 @@ jobs:
           chmod 644 $D/sauvegarder.sh $D/postgres-init/* && chmod 750 $D/postgres-init
           chmod 755 $D/postgres-init $D/postgres-init/* $D/sauvegarder.sh
           cat > $D/.env <<FIN
+          DOMAINE_SITE=site.localhost
           DOMAINE_BO=bo.localhost
           DOMAINE_APP=app.localhost
           DOMAINE_API=api.localhost
@@ -244,10 +288,10 @@ jobs:
         run: docker compose up --detach --wait --wait-timeout 300
       - name: HTTPS par Caddy, back office et API publique
         run: |
-          R="--resolve bo.localhost:443:127.0.0.1 --resolve api.localhost:443:127.0.0.1 --resolve app.localhost:443:127.0.0.1 -k -fsS"
+          R="--resolve bo.localhost:443:127.0.0.1 --resolve api.localhost:443:127.0.0.1 --resolve app.localhost:443:127.0.0.1 --resolve site.localhost:443:127.0.0.1 --resolve www.site.localhost:443:127.0.0.1 -k -fsS"
           # Caddy émet ses certificats locaux juste après le démarrage, et réessaie au bout de 60 s
           # si l'un échoue : on attend que les trois adresses répondent en HTTPS (2 minutes au plus).
-          for h in bo app api; do
+          for h in bo app api site; do
             for i in $(seq 1 24); do curl -ks --resolve $h.localhost:443:127.0.0.1 -o /dev/null https://$h.localhost/ && break; sleep 5; done
           done
           curl $R https://bo.localhost/ | grep -q '<div id="racine">'
@@ -256,6 +300,10 @@ jobs:
           curl $R https://api.localhost/actuator/health | grep -q '"status":"UP"'
           curl $R https://app.localhost/ | grep -q '<div id="root">'
           curl $R https://app.localhost/api/branches | grep -q '"AUTO"'
+          curl $R https://site.localhost/ | grep -q 'La meilleure assurance auto'
+          curl $R -o /dev/null -w '%{http_code} %{redirect_url}\n' https://site.localhost/connexion | grep -q '^302 https://app.localhost'
+          for i in $(seq 1 24); do curl -ks --resolve www.site.localhost:443:127.0.0.1 -o /dev/null https://www.site.localhost/ && break; sleep 5; done
+          curl $R -o /dev/null -w '%{http_code} %{redirect_url}\n' https://www.site.localhost/ | grep -q '^301 https://site.localhost/'
           JETON=$(curl $R -X POST https://bo.localhost/api/auth/login -H 'Content-Type: application/json' \
             -d '{"type":"LOGIN_MOT_DE_PASSE","login":"ci.admin","motDePasse":"Mot-de-passe-CI-42"}' \
             | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')

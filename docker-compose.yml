@@ -1,4 +1,4 @@
-# Environnement local : PostgreSQL + stockage d'objets S3 + backend + back office web + mobile (web).
+# Environnement local : PostgreSQL + stockage d'objets S3 + backend + back office web + mobile (web) + site vitrine.
 # Prérequis : copier .env.example en .env et renseigner les mots de passe.
 name: walloo24
 
@@ -89,6 +89,16 @@ services:
       - backend
     ports:
       - "127.0.0.1:8082:8080"
+
+  # Site vitrine (landing page), statique : http://localhost:8083.
+  # « Se connecter » (/connexion) redirige vers l'application web.
+  site:
+    build:
+      context: site-vitrine
+    environment:
+      WALLOO_URL_APP: http://localhost:8082
+    ports:
+      - "127.0.0.1:8083:8080"
 
 volumes:
   pgdata:

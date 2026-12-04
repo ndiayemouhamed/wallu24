@@ -65,6 +65,13 @@ jobs:
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=mobile-web
           cache-to: type=gha,scope=mobile-web,mode=max
+      - name: Site vitrine
+        uses: docker/build-push-action@v6
+        with:
+          context: site-vitrine
+          push: true
+          tags: ${{ env.REGISTRE }}/wallu24-site:${{ env.VERSION }},${{ env.REGISTRE }}/wallu24-site:main
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
 
   production:
     name: Mise à jour du serveur
@@ -131,6 +138,8 @@ jobs:
             sed -i '/^WALLOO_VERSION=/d' .env && echo 'WALLOO_VERSION=$VERSION' >> .env
             # Serveurs installés avant la version web : app.<domaine> déduit de bo.<domaine>.
             grep -q '^DOMAINE_APP=' .env || sed -n 's/^DOMAINE_BO=bo\./DOMAINE_APP=app./p' .env >> .env
+            # Serveurs installés avant le site vitrine : le domaine nu, déduit de bo.<domaine>.
+            grep -q '^DOMAINE_SITE=' .env || sed -n 's/^DOMAINE_BO=bo\./DOMAINE_SITE=/p' .env >> .env
             docker compose pull --quiet
             docker compose up --detach --wait --wait-timeout 300 --remove-orphans
             docker image prune --force
@@ -147,6 +156,13 @@ jobs:
           curl -fsS "https://$BO/" | grep -q '<div id="racine">'
           curl -fsS "https://$APP/" | grep -q '<div id="root">'
           curl -fsS "https://$APP/api/branches" | grep -q '"AUTO"'
+          # Site vitrine : dépend de l'entrée DNS du domaine nu ; un avertissement, pas un échec.
+          SITE=$(ssh prod "grep '^DOMAINE_SITE=' /opt/walloo24/.env | cut -d= -f2")
+          if curl -fsS "https://$SITE/" | grep -q 'La meilleure assurance auto'; then
+            echo "Site vitrine en ligne : https://$SITE"
+          else
+            echo "::warning::https://$SITE ne répond pas encore : vérifier l'entrée DNS A du domaine nu (docs/deploiement.md)."
+          fi
           echo "Version $VERSION en ligne : https://$BO et https://$APP"
       - name: Journaux en cas d'échec
         if: failure() && steps.serveur.outputs.pret == 'oui'
