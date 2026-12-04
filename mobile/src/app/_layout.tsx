@@ -11,6 +11,7 @@ import { FournisseurApi } from '../api/ContexteApi';
 import { FournisseurSession } from '../session/ContexteSession';
 import { FournisseurSimulation } from '../simulation/ContexteSimulation';
 import { FournisseurJournal } from '../suivi/ContexteJournal';
+import { FournisseurApplication } from '../application/ContexteApplication';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -23,6 +24,7 @@ export default function Racine() {
     <SafeAreaProvider>
       <FournisseurApi>
         <FournisseurJournal>
+        <FournisseurApplication>
         <FournisseurSession>
         <FournisseurSimulation>
           <StatusBar style="light" />
@@ -39,6 +41,7 @@ export default function Racine() {
           </View>
         </FournisseurSimulation>
         </FournisseurSession>
+        </FournisseurApplication>
         </FournisseurJournal>
       </FournisseurApi>
     </SafeAreaProvider>

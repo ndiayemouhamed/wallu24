@@ -3,6 +3,7 @@ import { Cadre } from './cadre/Cadre';
 import { Promotions } from './contenus/Promotions';
 import { ServiceClient } from './contenus/ServiceClient';
 import { CodesPromo } from './contenus/CodesPromo';
+import { Fonctionnalites, MisesAJour } from './contenus/Application';
 import { TableauDeBord } from './tableau/TableauDeBord';
 import { Connexions } from './statistiques/Connexions';
 import { Statistiques } from './statistiques/Statistiques';
@@ -61,6 +62,8 @@ export function App() {
         <Route path="promotions" element={<Promotions />} />
         <Route path="service-client" element={<ServiceClient />} />
         <Route path="codes-promo" element={<CodesPromo />} />
+        <Route path="fonctionnalites" element={<Fonctionnalites />} />
+        <Route path="mises-a-jour" element={<MisesAJour />} />
         <Route path="tableau-de-bord" element={<TableauDeBord />} />
         <Route path="statistiques" element={<Statistiques />} />
         <Route path="connexions" element={<Connexions />} />

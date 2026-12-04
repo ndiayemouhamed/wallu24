@@ -1,0 +1,86 @@
+name: Mise à jour silencieuse (EAS Update)
+
+# Après chaque CI verte sur main qui touche l'application mobile : publie le nouveau code
+# JavaScript sur le canal « production » d'EAS Update. Les téléphones le téléchargent en
+# arrière-plan et l'appliquent au lancement suivant, sans nouvel APK ; « Quoi de neuf » s'affiche
+# alors si mobile/src/application/nouveautes.ts a une nouvelle entrée. Un changement natif
+# (nouvelle dépendance native, app.json) change l'empreinte : l'update ne vise alors que les
+# futurs APK. Procédure : docs/mises-a-jour.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      message:
+        description: Message de la mise à jour (sinon, celui du commit)
+        required: false
+
+concurrency:
+  group: eas-update-production
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  publier:
+    name: EAS Update (canal production)
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.VERSION }}
+          fetch-depth: 2
+      - name: L'application mobile a-t-elle changé ?
+        id: changement
+        working-directory: .
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::warning::Secret EXPO_TOKEN absent : aucune mise à jour publiée (docs/applications.md)."
+            echo "publier=non" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || ! git diff --quiet HEAD~1 HEAD -- mobile/ api/openapi.yaml; then
+            echo "publier=oui" >> "$GITHUB_OUTPUT"
+          else
+            echo "publier=non" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changement.outputs.publier == 'oui'
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - if: steps.changement.outputs.publier == 'oui'
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - if: steps.changement.outputs.publier == 'oui'
+        run: npm ci --no-audit --no-fund
+      - name: Publier
+        if: steps.changement.outputs.publier == 'oui'
+        env:
+          EXPO_PUBLIC_API_URL: https://api.walloo24.tech
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          message="${MESSAGE:-$(git log -1 --format=%s)}"
+          eas update --channel production --environment production --message "$message" --non-interactive
+          {
+            echo "Mise à jour publiée sur le canal **production** : « $message »."
+            echo "Les téléphones l'appliquent au prochain lancement (ou au retour après plus d'une heure)."
+            echo "Si l'empreinte native a changé, elle ne vise que les nouveaux APK : construire l'APK puis régler le build conseillé dans le back office."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Rien à publier
+        if: steps.changement.outputs.publier != 'oui'
+        working-directory: .
+        run: |
+          echo "Pas de changement dans mobile/ : aucune mise à jour publiée." >> "$GITHUB_STEP_SUMMARY"

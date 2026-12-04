@@ -1942,6 +1942,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/application/configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Configuration de l'application (feature flags, mise à jour)
+         * @description Public, lu au lancement de l'application. Chaque fonctionnalité connue vaut true si elle est active pour cet appareil (plateforme cochée, version >= version minimale, appareil dans le pourcentage). L'état de mise à jour compare le build installé aux seuils du back office (applications Android et iOS).
+         */
+        get: operations["lireConfigurationApplication"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/application/telechargement/{plateforme}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plateforme: "android" | "ios";
+            };
+            cookie?: never;
+        };
+        /**
+         * Lien fixe vers la dernière version installable
+         * @description Public. Redirige vers la page Expo du dernier build terminé (distribution interne), sinon vers le lien réglé au back office.
+         */
+        get: operations["telechargerDerniereVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/application/fonctionnalites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feature flags (back office)
+         * @description Plateforme seulement.
+         */
+        get: operations["listerFonctionnalites"];
+        put?: never;
+        /** Créer un feature flag */
+        post: operations["creerFonctionnalite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/application/fonctionnalites/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Modifier un feature flag */
+        put: operations["modifierFonctionnalite"];
+        post?: never;
+        /** Supprimer un feature flag */
+        delete: operations["supprimerFonctionnalite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/application/mises-a-jour": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Seuils de mise à jour des applications installées
+         * @description Plateforme seulement.
+         */
+        get: operations["lireSeuilsMiseAJour"];
+        /**
+         * Régler les seuils de mise à jour
+         * @description Build installé < build minimum : mise à jour obligatoire (écran bloquant) ; < build conseillé : bannière. Le lien de téléchargement est obligatoire dès qu'un seuil est renseigné.
+         */
+        put: operations["modifierSeuilsMiseAJour"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/promotions": {
         parameters: {
             query?: never;
@@ -3438,6 +3545,61 @@ export interface components {
             utilisateur: components["schemas"]["UtilisateurBackOffice"];
             /** @description Rendu une seule fois. */
             motDePasseProvisoire: string;
+        };
+        ConfigurationApplication: {
+            /** @description Code de la fonctionnalité → active pour cet appareil. */
+            fonctionnalites: {
+                [key: string]: boolean;
+            };
+            miseAJour: {
+                /** @enum {string} */
+                etat: "A_JOUR" | "CONSEILLEE" | "OBLIGATOIRE";
+                /** @description Lien de téléchargement : absolu, ou chemin de l'API (/application/telechargement/android) à préfixer par l'adresse de l'API. */
+                lien?: string;
+            };
+        };
+        Fonctionnalite: {
+            code: string;
+            libelle: string;
+            description?: string;
+            actif: boolean;
+            android: boolean;
+            ios: boolean;
+            web: boolean;
+            versionMin?: string;
+            pourcentage: number;
+            version: number;
+            /** Format: date-time */
+            modifieLe: string;
+        };
+        FonctionnaliteSaisie: {
+            /** @description Obligatoire à la création, ignoré ensuite. */
+            code?: string;
+            libelle: string;
+            description?: string | null;
+            actif: boolean;
+            android: boolean;
+            ios: boolean;
+            web: boolean;
+            versionMin?: string | null;
+            pourcentage: number;
+            /** @description Obligatoire en modification. */
+            version?: number | null;
+        };
+        SeuilsPlateforme: {
+            buildMinimum?: number | null;
+            buildConseille?: number | null;
+            /** @description Vide : dernière version publiée sur Expo. */
+            lien?: string | null;
+            /** @description Dernière version publiée sur Expo (lecture seule, ignorée en saisie). */
+            derniere?: {
+                numero: number;
+                page: string;
+            } | null;
+        };
+        SeuilsMiseAJour: {
+            android: components["schemas"]["SeuilsPlateforme"];
+            ios: components["schemas"]["SeuilsPlateforme"];
         };
         PromotionPublique: {
             /** Format: uuid */
@@ -7082,6 +7244,217 @@ export interface operations {
             401: components["responses"]["NonAuthentifie"];
             403: components["responses"]["AccesRefuse"];
             404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireConfigurationApplication: {
+        parameters: {
+            query: {
+                plateforme: "android" | "ios" | "web";
+                /** @description Version de l'application (1.2.3). */
+                version?: string;
+                /** @description Numéro de build installé (versionCode Android, buildNumber iOS). */
+                build?: number;
+                /** @description Identifiant aléatoire de l'installation (déploiement progressif). */
+                appareil?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configuration */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationApplication"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    telechargerDerniereVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plateforme: "android" | "ios";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirection vers la page de téléchargement */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    listerFonctionnalites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fonctionnalités */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fonctionnalite"][];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    creerFonctionnalite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FonctionnaliteSaisie"];
+            };
+        };
+        responses: {
+            /** @description Fonctionnalité créée */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fonctionnalite"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierFonctionnalite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FonctionnaliteSaisie"];
+            };
+        };
+        responses: {
+            /** @description Fonctionnalité modifiée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fonctionnalite"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            409: components["responses"]["Conflit"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    supprimerFonctionnalite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fonctionnalité supprimée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireSeuilsMiseAJour: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Seuils */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeuilsMiseAJour"];
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    modifierSeuilsMiseAJour: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeuilsMiseAJour"];
+            };
+        };
+        responses: {
+            /** @description Seuils enregistrés */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeuilsMiseAJour"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["AccesRefuse"];
             default: components["responses"]["ErreurInterne"];
         };
     };

@@ -1,0 +1,39 @@
+/**
+ * Notes de version, montrées une fois dans « Quoi de neuf » après une mise à jour (silencieuse ou
+ * nouvel APK). La première entrée est la version courante de l'application.
+ *
+ * À chaque changement visible par les clients : ajouter une entrée EN TÊTE avec une version plus
+ * grande (1.2.0 → 1.3.0), 1 à 4 phrases courtes, sans jargon. Un correctif invisible n'en a pas
+ * besoin. Ne pas toucher à `version` dans app.json : elle sert au build natif (mises à jour OTA).
+ */
+export type Nouveaute = { version: string; date: string; points: string[] };
+
+export const NOUVEAUTES: Nouveaute[] = [
+  {
+    version: '1.1.0',
+    date: '2026-12-03',
+    points: [
+      "L'application se met désormais à jour toute seule, sans nouvelle installation.",
+      'À chaque nouvelle version, vous retrouvez ici ce qui a changé.',
+    ],
+  },
+];
+
+/** Version de l'application (code JavaScript), envoyée au serveur pour les feature flags. */
+export const VERSION_APP = NOUVEAUTES[0].version;
+
+export function comparerVersions(a: string, b: string): number {
+  const x = a.split('.').map(Number);
+  const y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/** Notes des versions postérieures à la dernière vue ; rien au premier lancement (vue === null). */
+export function nouveautesDepuis(vue: string | null, liste: Nouveaute[] = NOUVEAUTES): Nouveaute[] {
+  if (vue === null) return [];
+  return liste.filter((n) => comparerVersions(n.version, vue) > 0);
+}

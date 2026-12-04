@@ -47,7 +47,8 @@ export class JournalParcours {
   private file: Evenement[] = [];
   private minuteur: ReturnType<typeof setTimeout> | null = null;
   private envoi: Promise<void> | null = null;
-  private appareil: Promise<string>;
+  /** Identifiant aléatoire de l'installation (aussi utilisé pour le déploiement progressif des fonctionnalités). */
+  readonly appareil: Promise<string>;
   private ecran: string | undefined;
   readonly session = uuid();
 
