@@ -156,6 +156,20 @@ a:hover {
   gap: 30px;
 }
 
+.heros__etiquette {
+  align-self: flex-start;
+  margin: 0 0 -12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(243, 90, 18, 0.18);
+  color: #ffb48f;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .heros__titre {
   margin: 0;
   font-size: clamp(38px, 4.1vw, 57px);

@@ -158,7 +158,7 @@ jobs:
           curl -fsS "https://$APP/api/branches" | grep -q '"AUTO"'
           # Site vitrine : dépend de l'entrée DNS du domaine nu ; un avertissement, pas un échec.
           SITE=$(ssh prod "grep '^DOMAINE_SITE=' /opt/walloo24/.env | cut -d= -f2")
-          if curl -fsS "https://$SITE/" | grep -q 'La meilleure assurance auto'; then
+          if curl -fsS "https://$SITE/" | grep -q 'La meilleure assurance'; then
             echo "Site vitrine en ligne : https://$SITE"
           else
             echo "::warning::https://$SITE ne répond pas encore : vérifier l'entrée DNS A du domaine nu (docs/deploiement.md)."

@@ -131,7 +131,7 @@ jobs:
           docker run -d --name site -p 8083:8080 -e WALLOO_URL_APP=https://app.exemple.sn walloo24-site:ci
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8083/ >/dev/null && break; sleep 1; done
           S=http://127.0.0.1:8083
-          curl -fsS $S/ | grep -q 'La meilleure assurance auto du march'
+          curl -fsS $S/ | grep -q 'La meilleure assurance du march'
           curl -fsSI $S/ | grep -qi "content-security-policy: default-src 'self'"
           curl -fsSI $S/styles.css | grep -qi 'content-security-policy'
           curl -fsS -o /dev/null $S/medias/walloo24-video.mp4
@@ -300,7 +300,7 @@ jobs:
           curl $R https://api.localhost/actuator/health | grep -q '"status":"UP"'
           curl $R https://app.localhost/ | grep -q '<div id="root">'
           curl $R https://app.localhost/api/branches | grep -q '"AUTO"'
-          curl $R https://site.localhost/ | grep -q 'La meilleure assurance auto'
+          curl $R https://site.localhost/ | grep -q 'La meilleure assurance du march'
           curl $R -o /dev/null -w '%{http_code} %{redirect_url}\n' https://site.localhost/connexion | grep -q '^302 https://app.localhost'
           for i in $(seq 1 24); do curl -ks --resolve www.site.localhost:443:127.0.0.1 -o /dev/null https://www.site.localhost/ && break; sleep 5; done
           curl $R -o /dev/null -w '%{http_code} %{redirect_url}\n' https://www.site.localhost/ | grep -q '^301 https://site.localhost/'
