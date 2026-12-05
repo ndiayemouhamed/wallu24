@@ -14,7 +14,7 @@ import { Icone } from '../../ui/Icone';
 import { BoutonPrincipal, Texte } from '../../ui/composants';
 import { Chargement } from '../../ui/souscription';
 import { C, F } from '../../ui/theme';
-import { Badge, BoutonCarte, CarreVoiture, EcranCarte, LogoCompagnie, nomCourt, Periode, Plaque, V3 } from '../../ui/v3';
+import { Badge, BoutonCarte, CarreVoiture, EcranCarte, estVehiculeMoto, LogoCompagnie, nomCourt, Periode, Plaque, V3 } from '../../ui/v3';
 
 /** Mes contrats (maquette V3 « mes contrats ») : en cours et terminés, période, échéance, attestation. */
 export default function MesContrats() {
@@ -75,7 +75,7 @@ export default function MesContrats() {
           <View key={c.id} testID={`contrat-${c.numero}`} style={s.carte}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${c.vehicule.immatriculation}, ${c.compagnie.nom}, ${echeance(c, jour)}`}
               onPress={() => router.push(`/contrats/${c.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <CarreVoiture />
+              <CarreVoiture moto={estVehiculeMoto(c.vehicule)} />
               <View style={{ flex: 1, gap: 4 }}>
                 <Plaque numero={c.vehicule.immatriculation} etiree />
                 <Texte style={{ fontSize: 12, fontFamily: F.demi, color: C.gris }}>

@@ -49,9 +49,17 @@ const USAGES: Record<number, string> = {
 };
 
 /** Lignes de la fiche (maquette V3 « fiche du véhicule »). */
-export function caracteristiques(o: Objet): { icone: 'auto' | 'pompe' | 'eclair' | 'billet' | 'papiers'; libelle: string; valeur: string }[] {
+export function caracteristiques(o: Objet): { icone: 'auto' | 'moto' | 'carteGrise' | 'pompe' | 'eclair' | 'billet' | 'papiers'; libelle: string; valeur: string }[] {
   const v = o.vehicule;
   const lignes: ReturnType<typeof caracteristiques> = [];
+  // Moto (catégorie 5) : engin et cylindrée, pas de carburant ni de puissance fiscale ; valeur si déclarée.
+  if (v && v.categorie === 5) {
+    lignes.push({ icone: 'moto', libelle: 'Usage', valeur: v.engin === 'TRIPORTEUR' ? 'Triporteur' : 'Moto' });
+    if (v.cylindreeCm3) lignes.push({ icone: 'carteGrise', libelle: 'Cylindrée', valeur: `${v.cylindreeCm3}\u00a0cm³` });
+    if (v.valeurDeclaree) lignes.push({ icone: 'billet', libelle: 'Valeur', valeur: `${formaterMontant(v.valeurDeclaree)} F` });
+    lignes.push({ icone: 'papiers', libelle: 'Carte grise', valeur: o.carteGrise ? 'Ajoutée' : 'Pas encore' });
+    return lignes;
+  }
   if (v) {
     lignes.push({ icone: 'auto', libelle: 'Usage', valeur: USAGES[v.categorie] ?? `Catégorie ${v.categorie}` });
     const hybride = v.energie.startsWith('HYBRIDE_');

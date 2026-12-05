@@ -322,7 +322,7 @@ function CarteContrat({ contrat: c, surRenouveler }: { contrat: Contrat; surReno
     <View testID="contrat-en-cours" style={[s.carteOmbre, { gap: 14 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Contrat ${c.vehicule.immatriculation}, ${nomCourt(c.compagnie.nom)}`} onPress={() => router.push(`/contrats/${c.id}`)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={[s.carreIcone, { width: 48, height: 48, borderRadius: 14, backgroundColor: V3.lavande }]}><Icone nom="voiture" taille={26} couleur={V3.bleu} epaisseur={1.8} /></View>
+        <View style={[s.carreIcone, { width: 48, height: 48, borderRadius: 14, backgroundColor: V3.lavande }]}><Icone nom={c.vehicule.categorie === 5 ? 'moto' : 'voiture'} taille={26} couleur={V3.bleu} epaisseur={1.8} /></View>
         <View style={{ flex: 1, gap: 4, alignItems: 'flex-start' }}>
           <Plaque numero={c.vehicule.immatriculation} />
           <Texte style={{ fontSize: 12, color: GRIS }}>{nomCourt(c.compagnie.nom)}</Texte>

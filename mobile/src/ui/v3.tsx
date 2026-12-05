@@ -80,9 +80,14 @@ export function LogoCompagnie({ code, largeur = 52, hauteur = 40 }: { code: stri
   );
 }
 
-/** Carré bleu avec la voiture (pictogramme des branches). */
-export function CarreVoiture({ taille = 44 }: { taille?: number }) {
-  return <View style={[s.carreVoiture, { width: taille, height: taille }]}><Picto nom="auto" taille={Math.round(taille * 0.59)} /></View>;
+/** Catégorie 5 : moto, scooter ou triporteur (devis, contrat, véhicule). */
+export function estVehiculeMoto(v: { categorie?: number | null } | null | undefined): boolean {
+  return v?.categorie === 5;
+}
+
+/** Carré bleu avec le véhicule (pictogramme des branches) : la voiture, ou la moto. */
+export function CarreVoiture({ taille = 44, moto = false }: { taille?: number; moto?: boolean }) {
+  return <View style={[s.carreVoiture, { width: taille, height: taille }]}><Picto nom={moto ? 'moto' : 'auto'} taille={Math.round(taille * 0.59)} /></View>;
 }
 
 /** Pastille arrondie « Commence demain », « Prix garanti encore 18 min »… */

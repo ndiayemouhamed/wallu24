@@ -77,3 +77,16 @@ describe('moto (catégorie 5)', () => {
     expect(signatureTarif({ ...moto, cylindree: '125' })).not.toBe(signatureTarif({ ...moto, cylindree: '126' }));
   });
 });
+
+describe('fiche du véhicule : moto', () => {
+  it('montre la cylindrée, pas le carburant ni la puissance', () => {
+    const { caracteristiques } = jest.requireActual('../objets/outils') as typeof import('../objets/outils');
+    const moto = {
+      id: 'o1', immatriculation: 'AB 123 CD', marque: null, modele: null, annee: 2021, puissanceFiscaleCv: 1, finVisiteTechnique: null,
+      carteGrise: false, creeLe: '2026-12-05T10:00:00Z', assurance: null,
+      vehicule: { categorie: 5, energie: 'ESSENCE', puissanceFiscaleCv: 1, remorque: false, nombrePlaces: 2, valeurNeuve: 0, valeurDeclaree: 0,
+        immatriculation: 'AB 123 CD', annee: 2021, cylindreeCm3: 125, engin: 'TRIPORTEUR' },
+    } as unknown as Parameters<typeof caracteristiques>[0];
+    expect(caracteristiques(moto).map((l) => `${l.libelle}=${l.valeur}`)).toEqual(['Usage=Triporteur', 'Cylindrée=125 cm³', 'Carte grise=Pas encore']);
+  });
+});

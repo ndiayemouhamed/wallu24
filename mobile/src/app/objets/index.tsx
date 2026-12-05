@@ -13,7 +13,7 @@ import { Icone } from '../../ui/Icone';
 import { Texte } from '../../ui/composants';
 import { Chargement } from '../../ui/souscription';
 import { C, ECHELLE_MAX, F } from '../../ui/theme';
-import { BoutonCarte, BoutonPilule, CarreVoiture, EcranCarte, Plaque, V3 } from '../../ui/v3';
+import { BoutonCarte, BoutonPilule, CarreVoiture, EcranCarte, estVehiculeMoto, Plaque, V3 } from '../../ui/v3';
 
 /** Mes objets (maquette V3 « mes objets ») : véhicules du client, état de l'assurance et de la visite technique. */
 export default function MesObjets() {
@@ -80,7 +80,7 @@ export default function MesObjets() {
           <View key={o.id} testID={`objet-${o.immatriculation}`} style={s.carte}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${o.immatriculation}, ${description(o)}, ${assurance.libelle}`}
               onPress={() => router.push(`/objets/${o.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <CarreVoiture taille={48} />
+              <CarreVoiture taille={48} moto={estVehiculeMoto(o.vehicule)} />
               <View style={{ flex: 1, gap: 6 }}>
                 <Plaque numero={o.immatriculation} grand />
                 <Texte style={{ fontSize: 13, fontFamily: F.demi, color: C.gris }}>{description(o)}</Texte>

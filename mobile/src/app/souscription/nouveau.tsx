@@ -69,7 +69,7 @@ export default function NouveauDevis() {
   return (
     <EcranCarte titre="Votre devis" surRetour={retour} surFermer={accueil} pied={pied} gap={16}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <CarreVoiture taille={52} />
+        <CarreVoiture taille={52} moto={r.categorie === 5} />
         <Texte accessibilityRole="header" style={{ flex: 1, fontSize: 20, fontFamily: F.tresGras, color: V3.bleu }}>{type === 'plaque' ? 'Quelle est la plaque du véhicule ?' : 'Quel est le numéro de châssis ?'}</Texte>
       </View>
       <ChoixIdentifiant type={type} surChoix={(t) => { if (t !== type) { setType(t); setImmat(''); setErreur(null); } }} />
