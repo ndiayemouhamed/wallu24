@@ -9,8 +9,9 @@ import java.util.List;
  */
 public interface SimulateurAuto {
 
+    /** {@code cylindreeCm3} et {@code engin} (MOTO, TRIPORTEUR) : catégorie 5 seulement, sinon null. */
     record Vehicule(int categorie, String energie, int puissanceFiscaleCv, boolean remorque, int nombrePlaces,
-                    long valeurNeuve, long valeurDeclaree) {}
+                    long valeurNeuve, long valeurDeclaree, Integer cylindreeCm3, String engin) {}
 
     record Demande(Vehicule vehicule, List<String> garanties, int dureeMois, LocalDate dateDebut, String compagnie) {}
 

@@ -62,7 +62,7 @@ class MoteurTarificationImpl implements MoteurTarification {
         for (var garantie : garanties) {
             Long montant = null;
             if (garantie.equals("RC")) {
-                var annuelle = baremes.primeAnnuelle(compagnie, v.categorie(), v.energie(), v.puissanceCv(), v.remorque());
+                var annuelle = primeRcAnnuelle(compagnie, v);
                 if (annuelle.isPresent()) {
                     montant = CalculPrime.prorata(java.math.BigDecimal.valueOf(annuelle.getAsInt()), dureeMois);
                     primeRc = montant;
@@ -83,6 +83,21 @@ class MoteurTarificationImpl implements MoteurTarification {
         var frais = CalculPrime.frais(parametresFrais(compagnie), primeRc, total);
         var totalFrais = frais.stream().mapToLong(Frais::montant).sum();
         return new Resultat(List.copyOf(lignes), total, frais, totalFrais, total + totalFrais);
+    }
+
+    /**
+     * Catégorie 5 : barème moto par engin et tranche de cylindrée (sans cylindrée, pas de prix) ;
+     * autres catégories : barème par énergie, puissance fiscale et remorque.
+     */
+    private java.util.OptionalInt primeRcAnnuelle(String compagnie, Vehicule v) {
+        if (CATEGORIE_MOTO.equals(v.categorie())) {
+            if (v.cylindreeCm3() == null || v.cylindreeCm3() < 1) {
+                return java.util.OptionalInt.empty();
+            }
+            var engin = v.engin() == null ? sn.walloo.pricing.api.Engin.MOTO : v.engin();
+            return baremes.primeAnnuelleMoto(compagnie, engin, v.cylindreeCm3());
+        }
+        return baremes.primeAnnuelle(compagnie, v.categorie(), v.energie(), v.puissanceCv(), v.remorque());
     }
 
     List<ParametreFrais> parametresFrais(String compagnie) {

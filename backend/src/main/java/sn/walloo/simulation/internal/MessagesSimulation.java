@@ -12,13 +12,17 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import sn.walloo.pricing.api.Energie;
+import sn.walloo.pricing.api.Engin;
 
 /** Corps de POST /simulations/auto (schémas SimulationAutoRequete et SimulationAutoResultat). */
 final class MessagesSimulation {
 
     private MessagesSimulation() {}
 
-    /** Les champs S6 sont acceptés mais n'entrent dans aucun calcul : ils ne sont pas lus. */
+    /**
+     * Les champs S6 sont acceptés mais n'entrent dans aucun calcul : ils ne sont pas lus, sauf, en
+     * catégorie 5 (moto), la cylindrée (obligatoire) et l'engin (MOTO par défaut), qui fixent la RC.
+     */
     record Vehicule(
             @NotNull @Min(1) @Max(5) Integer categorie,
             @NotNull Energie energie,
@@ -26,7 +30,10 @@ final class MessagesSimulation {
             @NotNull Boolean remorque,
             @NotNull @Min(1) @Max(100) Integer nombrePlaces,
             @NotNull @PositiveOrZero Long valeurNeuve,
-            @NotNull @PositiveOrZero Long valeurDeclaree) {}
+            @NotNull @PositiveOrZero Long valeurDeclaree,
+            @Min(value = 1, message = "doit être au moins 1 cm³") @Max(value = 5000, message = "doit être au plus 5000 cm³")
+            Integer cylindreeCm3,
+            Engin engin) {}
 
     record Requete(
             @NotNull @Valid Vehicule vehicule,

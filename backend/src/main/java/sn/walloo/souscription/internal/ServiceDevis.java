@@ -85,7 +85,7 @@ class ServiceDevis {
 
         var offre = simulateur.calculer(new SimulateurAuto.Demande(
                 new SimulateurAuto.Vehicule(v.categorie(), v.energie(), v.puissanceFiscaleCv(), v.remorque(), v.nombrePlaces(),
-                        v.valeurNeuve(), v.valeurDeclaree()),
+                        v.valeurNeuve(), v.valeurDeclaree(), v.cylindreeCm3(), v.engin()),
                 d.garanties(), d.dureeMois(), d.dateDebut(), d.compagnie().strip()));
         if (!offre.complete()) {
             var manquantes = offre.lignes().stream().filter(l -> !"ACCORDEE".equals(l.statut()))

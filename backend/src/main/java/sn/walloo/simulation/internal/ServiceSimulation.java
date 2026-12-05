@@ -81,6 +81,11 @@ class ServiceSimulation {
                     "Aucun barème n'existe pour cette catégorie de véhicule.", "vehicule.categorie",
                     "valeur reçue " + r.vehicule().categorie() + ", aucun barème");
         }
+        if (MoteurTarification.CATEGORIE_MOTO.equals(categorie) && r.vehicule().cylindreeCm3() == null) {
+            throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE,
+                    "La cylindrée est obligatoire pour une moto.", "vehicule.cylindreeCm3",
+                    "obligatoire en catégorie 5, en cm³ (carte grise)");
+        }
         if (r.dateDebut().isBefore(horloge.aujourdhui())) {
             throw ErreurMetier.surChamp(CodeErreur.DATE_DEBUT_INVALIDE,
                     "La garantie ne peut pas commencer avant aujourd'hui.", "dateDebut",
@@ -88,9 +93,14 @@ class ServiceSimulation {
         }
 
         var compagnies = compagnies(r.compagnies());
+        if (r.compagnies() == null || r.compagnies().isEmpty()) {
+            // Sans liste demandée : seules les compagnies qui tarifent la catégorie (une compagnie
+            // qui n'assure que les motos n'apparaît pas pour une voiture, et inversement).
+            compagnies = compagnies.stream().filter(c -> baremes.compagnieCouvre(c.code(), categorie)).toList();
+        }
         var v = r.vehicule();
         var vehicule = new MoteurTarification.Vehicule(categorie, v.energie(), v.puissanceFiscaleCv(), v.remorque(),
-                v.valeurNeuve(), v.valeurDeclaree());
+                v.valeurNeuve(), v.valeurDeclaree(), v.engin(), v.cylindreeCm3());
         var offres = new ArrayList<Offre>();
         for (var c : compagnies) {
             offres.add(offre(c, vehicule, demandees, garanties, r.dureeMois()));

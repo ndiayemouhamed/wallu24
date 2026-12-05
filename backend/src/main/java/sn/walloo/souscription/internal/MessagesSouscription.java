@@ -45,7 +45,12 @@ final class MessagesSouscription {
             @NotNull @PositiveOrZero Long valeurDeclaree,
             @NotBlank @Pattern(regexp = MessagesSouscription.PLAQUE_OU_CHASSIS, message = MessagesSouscription.MESSAGE_PLAQUE)
             String immatriculation,
-            @NotNull @Min(1950) Integer annee) {}
+            @NotNull @Min(1950) Integer annee,
+            /** Catégorie 5 (moto) : cylindrée obligatoire, engin MOTO par défaut ; usage facultatif, sans effet sur la prime. */
+            @Min(value = 1, message = "doit être au moins 1 cm³") @Max(value = 5000, message = "doit être au plus 5000 cm³")
+            Integer cylindreeCm3,
+            @Pattern(regexp = "MOTO|TRIPORTEUR") String engin,
+            @Pattern(regexp = "PERSONNEL|PROFESSIONNEL") String usage) {}
 
     record DevisDemande(
             @NotNull @Valid VehiculeSouscription vehicule,
