@@ -32,6 +32,8 @@ export const MOYENS: { code: MoyenPaiement; nom: string; logo: string; fond: str
 
 /** Délai pour valider un paiement (P32). */
 export const ATTENTE_PAIEMENT_MS = 15 * 60 * 1000;
+/** Sans validation au bout de 2 minutes, l'écran d'attente aide le client (demande pas reçue, page fermée). */
+export const AIDE_PAIEMENT_MS = 2 * 60 * 1000;
 
 /** Demande de devis à partir de la simulation en cours. */
 export function demandeDevis(r: Reponses, garanties: readonly string[], dureeMois: number, dateDebut: string, compagnie: string, immatriculation: string) {

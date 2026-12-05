@@ -24,13 +24,14 @@ function numeroLocal(e164: string | undefined): string {
 
 /** Qui paie, et comment (maquette V3 « qui paie, et comment ») : feuille posée sur le devis. */
 export default function PaiementDevis() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // moyen : « Renvoyer la demande » depuis l'attente, le même moyen est déjà choisi.
+  const { id, moyen: moyenDemande } = useLocalSearchParams<{ id: string; moyen?: string }>();
   const api = useApi();
   const noter = useJournal();
   const { etat } = useSession();
   const marges = useSafeAreaInsets();
   const [devis, setDevis] = useState<Devis | null>(null);
-  const [moyen, setMoyen] = useState<MoyenPaiement | null>(null);
+  const [moyen, setMoyen] = useState<MoyenPaiement | null>(() => MOYENS.find((m) => m.code === moyenDemande)?.code ?? null);
   const [numero, setNumero] = useState(numeroLocal(etat.statut === 'connecte' ? etat.moi.telephone : undefined));
   const [erreur, setErreur] = useState<string | null>(null);
   const [panne, setPanne] = useState<Exclude<Panne, { type: 'saisie' }> | null>(null);
