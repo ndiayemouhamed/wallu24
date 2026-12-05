@@ -9,10 +9,12 @@ it('affiche le prix « à partir de » de la puissance choisie, puis ouvre la fi
   });
   const r = await rendreApp(fetchFn);
   // 5–7 CV est choisi par défaut (maquette V4).
-  expect(await screen.findByTestId('a-partir-de')).toHaveTextContent(/À partir de 41\s250\sF par an/);
+  // 41 250 F par an ÷ 12 = 3 437,5 → 3 438 F par mois.
+  expect(await screen.findByTestId('a-partir-de')).toHaveTextContent(/À partir de 3\s438\sF par mois/);
+  expect(screen.getByTestId('a-partir-de')).toHaveTextContent(/Contrat d'un an : 41\s250\sF/);
   expect(appels.find((a) => a.chemin === '/simulations/auto/prix-minimum')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('puissance-2'));
-  expect(screen.getByTestId('a-partir-de')).toHaveTextContent(/31\s250\sF/);
+  expect(screen.getByTestId('a-partir-de')).toHaveTextContent(/2\s605\sF par mois/);
   await screen.findByLabelText('Logo AXA Sénégal'); // les branches arrivent en même temps
   await fireEvent.press(screen.getByTestId('accueil-voir-prix'));
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
