@@ -45,6 +45,9 @@ services:
         condition: service_healthy
       stockage:
         condition: service_started
+    # Ollama sur la machine hôte (lecture de la carte grise sans clé, essais).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       WALLOO_DB_URL: jdbc:postgresql://postgres:5432/walloo
       WALLOO_DB_APP_USER: ${WALLOO_DB_APP_USER:-walloo_app}
@@ -64,6 +67,9 @@ services:
       WALLOO_CODES_EMAIL_TEST: ${WALLOO_CODES_EMAIL_TEST:-}
       WALLOO_EXPO_JETON: ${WALLOO_EXPO_JETON:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      WALLOO_LECTURE_CARTE_GRISE_FOURNISSEUR: ${WALLOO_LECTURE_CARTE_GRISE_FOURNISSEUR:-claude}
+      WALLOO_LECTURE_CARTE_GRISE_MODELE: ${WALLOO_LECTURE_CARTE_GRISE_MODELE:-}
+      WALLOO_OLLAMA_URL: ${WALLOO_OLLAMA_URL:-http://host.docker.internal:11434}
       SPRING_MAIL_HOST: ${SMTP_HOTE:-}
       SPRING_MAIL_PORT: ${SMTP_PORT:-587}
       SPRING_MAIL_USERNAME: ${SMTP_UTILISATEUR:-}

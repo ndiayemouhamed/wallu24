@@ -17,14 +17,19 @@ import sn.walloo.common.api.CodeErreur;
 import sn.walloo.common.api.ErreurMetier;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.JsonNodeType;
 
 /**
- * Lit les deux faces d'une carte grise sénégalaise avec un modèle de vision (API Claude, Messages).
- * Le modèle remplit un outil dont le schéma est fixé ici : la réponse est toujours un objet de champs,
- * jamais du texte libre à analyser.
+ * Lit les deux faces d'une carte grise sénégalaise avec un modèle de vision. Le schéma des champs est
+ * fixé ici : la réponse est toujours un objet de champs, jamais du texte libre à analyser.
  *
- * <p>Sans clé ({@code walloo.lecture-carte-grise.cle-api}, variable {@code ANTHROPIC_API_KEY}), la lecture
- * est désactivée ({@code 503 LECTURE_INDISPONIBLE}) et l'application propose la saisie à la main.
+ * <ul>
+ *   <li>{@code claude} (défaut) : API Claude (Messages), outil imposé. Sans clé
+ *       ({@code ANTHROPIC_API_KEY}), la lecture est désactivée ({@code 503 LECTURE_INDISPONIBLE}) et
+ *       l'application propose la saisie à la main.</li>
+ *   <li>{@code ollama} : modèle local servi par Ollama ({@code /api/chat}, sortie structurée par le même
+ *       schéma), par exemple Qwen3-VL, pour essayer sans clé. Moins fiable : à réserver aux essais.</li>
+ * </ul>
  * Les photos ne sont pas gardées ici ; rien n'est journalisé de leur contenu.
  */
 @Component
@@ -43,31 +48,40 @@ class LecteurCarteGrise {
             a_verifier. Recto : n° d'immatriculation, titulaire, date de 1re mise en circulation. Verso : genre (J), \
             carrosserie (J3), marque, appellation commerciale (modèle), énergie (P3), puissance (P6, en CV), \
             cylindrée (P1, en cm3), places assises (S1), catégorie (J1). Si les photos ne montrent pas une carte \
-            grise lisible, lisible = false. Remplis l'outil carte_grise.""";
+            grise lisible, lisible = false.""";
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final JsonMapper json;
+    private final boolean ollama;
     private final URI api;
     private final String cle;
     private final String modele;
 
     LecteurCarteGrise(JsonMapper json,
+                      @Value("${walloo.lecture-carte-grise.fournisseur:claude}") String fournisseur,
                       @Value("${walloo.lecture-carte-grise.api:https://api.anthropic.com/v1/messages}") String api,
+                      @Value("${walloo.lecture-carte-grise.ollama-api:http://localhost:11434}") String ollamaApi,
                       @Value("${walloo.lecture-carte-grise.cle-api:}") String cle,
-                      @Value("${walloo.lecture-carte-grise.modele:claude-sonnet-5-5}") String modele) {
+                      @Value("${walloo.lecture-carte-grise.modele:}") String modele) {
         this.json = json;
-        this.api = URI.create(api);
+        this.ollama = "ollama".equalsIgnoreCase(fournisseur == null ? "" : fournisseur.strip());
+        this.api = URI.create(ollama ? ollamaApi.replaceAll("/+$", "") + "/api/chat" : api);
         this.cle = cle == null ? "" : cle.strip();
-        this.modele = modele;
+        this.modele = modele == null || modele.isBlank() ? (ollama ? "qwen3-vl:8b" : "claude-sonnet-5-5") : modele.strip();
     }
 
+    /** Claude : une clé est nécessaire ; Ollama : toujours (le serveur répond, ou la lecture tombe en panne). */
     boolean configure() {
-        return !cle.isEmpty();
+        return ollama || !cle.isEmpty();
     }
 
     /** Champs lus (entrée de l'outil {@value #OUTIL}) ; {@code 503 LECTURE_INDISPONIBLE} si le service ne répond pas. */
     JsonNode lire(Image recto, Image verso) {
         if (!configure()) throw indisponible();
+        return ollama ? lireOllama(recto, verso) : lireClaude(recto, verso);
+    }
+
+    private JsonNode lireClaude(Image recto, Image verso) {
         try {
             var requete = HttpRequest.newBuilder(api).timeout(Duration.ofSeconds(60))
                     .header("Content-Type", "application/json")
@@ -99,8 +113,45 @@ class LecteurCarteGrise {
         }
     }
 
+    /** Ollama : {@code /api/chat}, images en base64, sortie contrainte par le schéma ({@code format}). */
+    private JsonNode lireOllama(Image recto, Image verso) {
+        try {
+            var corps = new LinkedHashMap<String, Object>();
+            corps.put("model", modele);
+            corps.put("stream", false);
+            corps.put("format", schema());
+            corps.put("options", Map.of("temperature", 0));
+            corps.put("messages", List.of(Map.of("role", "user",
+                    "content", CONSIGNE + " Réponds seulement avec l'objet JSON des champs.",
+                    "images", List.of(base64(recto), base64(verso)))));
+            var requete = HttpRequest.newBuilder(api).timeout(Duration.ofSeconds(180))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(corps))).build();
+            var reponse = http.send(requete, HttpResponse.BodyHandlers.ofString());
+            if (reponse.statusCode() != 200) {
+                LOG.warn("Lecture de carte grise (Ollama, {}) : réponse {}", modele, reponse.statusCode());
+                throw indisponible();
+            }
+            var contenu = json.readTree(reponse.body()).path("message").path("content");
+            if (contenu.getNodeType() != JsonNodeType.STRING) throw indisponible();
+            return json.readTree(contenu.asString());
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw indisponible();
+        } catch (ErreurMetier ex) {
+            throw ex;
+        } catch (Exception ex) {
+            LOG.warn("Lecture de carte grise (Ollama) : service injoignable ({})", ex.getClass().getSimpleName());
+            throw indisponible();
+        }
+    }
+
+    private static String base64(Image i) {
+        return Base64.getEncoder().encodeToString(i.octets());
+    }
+
     private Map<String, Object> corps(Image recto, Image verso) {
-        var contenu = List.of(image(recto), image(verso), Map.of("type", "text", "text", CONSIGNE));
+        var contenu = List.of(image(recto), image(verso), Map.of("type", "text", "text", CONSIGNE + " Remplis l'outil carte_grise."));
         var corps = new LinkedHashMap<String, Object>();
         corps.put("model", modele);
         corps.put("max_tokens", 1024);
@@ -116,6 +167,11 @@ class LecteurCarteGrise {
     }
 
     private static Map<String, Object> outil() {
+        return Map.of("name", OUTIL, "description", "Champs lus sur la carte grise", "input_schema", schema());
+    }
+
+    /** Schéma des champs lus, commun aux deux fournisseurs. */
+    private static Map<String, Object> schema() {
         var texte = Map.of("type", "string");
         var entier = Map.of("type", "integer");
         var proprietes = new LinkedHashMap<String, Object>();
@@ -134,8 +190,7 @@ class LecteurCarteGrise {
         proprietes.put("categorie", texte);
         proprietes.put("a_verifier", Map.of("type", "array", "items", texte,
                 "description", "Noms des champs lus avec un doute"));
-        return Map.of("name", OUTIL, "description", "Champs lus sur la carte grise",
-                "input_schema", Map.of("type", "object", "properties", proprietes, "required", List.of("lisible")));
+        return Map.of("type", "object", "properties", proprietes, "required", List.of("lisible"));
     }
 
     private static ErreurMetier indisponible() {

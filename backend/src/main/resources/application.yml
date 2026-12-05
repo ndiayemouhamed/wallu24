@@ -104,12 +104,16 @@ walloo:
     jeton: ${WALLOO_EXPO_JETON:}
     projet: ${WALLOO_EXPO_PROJET:d6348a78-a993-4c09-a379-1ae9d03e5a3e}
 
-  # Lecture automatique de la carte grise (modèle de vision, API Claude). Sans clé, la lecture est
-  # désactivée (503 LECTURE_INDISPONIBLE) et l'application propose la saisie à la main.
+  # Lecture automatique de la carte grise (modèle de vision). fournisseur claude (défaut) : API Claude,
+  # sans clé la lecture est désactivée (503 LECTURE_INDISPONIBLE) et l'application propose la saisie à
+  # la main. fournisseur ollama : modèle local (Qwen3-VL par défaut), pour essayer sans clé.
+  # Modèle vide : claude-sonnet-5-5 (claude) ou qwen3-vl:8b (ollama).
   lecture-carte-grise:
+    fournisseur: ${WALLOO_LECTURE_CARTE_GRISE_FOURNISSEUR:claude}
     api: ${WALLOO_LECTURE_CARTE_GRISE_API:https://api.anthropic.com/v1/messages}
+    ollama-api: ${WALLOO_OLLAMA_URL:http://localhost:11434}
     cle-api: ${ANTHROPIC_API_KEY:}
-    modele: ${WALLOO_LECTURE_CARTE_GRISE_MODELE:claude-sonnet-5-5}
+    modele: ${WALLOO_LECTURE_CARTE_GRISE_MODELE:}
     lectures-par-minute: 5
 
   # Fuseau de référence pour les règles métier datées (ex. date de début ≥ aujourd'hui).
