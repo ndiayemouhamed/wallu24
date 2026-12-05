@@ -10,7 +10,7 @@ export type Proprietes = Record<string, string | number | boolean | null>;
  * back office) et quelques actions utiles. Jamais de donnée personnelle dans les propriétés.
  */
 export type NomEvenement =
-  | 'ecran_vu' | 'simulation_lancee' | 'offre_choisie' | 'devis_cree' | 'pieces_deposees'
+  | 'ecran_vu' | 'simulation_commencee' | 'vehicule_renseigne' | 'simulation_lancee' | 'offre_choisie' | 'devis_cree' | 'pieces_deposees'
   | 'paiement_lance' | 'paiement_reussi' | 'paiement_echoue' | 'attestation_telechargee'
   | 'inscription_terminee' | 'connexion_reussie';
 

@@ -67,6 +67,8 @@ class StatistiquesIT {
         var maintenant = Instant.now();
         var anonyme = envoyer("POST", "/evenements", null, lot(appareil, List.of(
                 evenement("ecran_vu", ecran, maintenant, Map.of()),
+                evenement("simulation_commencee", ecran, maintenant, Map.of("renouvellement", false)),
+                evenement("vehicule_renseigne", ecran, maintenant, Map.of("categorie", 1)),
                 evenement("simulation_lancee", ecran, maintenant, Map.of("branche", "AUTO")),
                 evenement("offre_choisie", ecran, maintenant.plusSeconds(1), Map.of("compagnie", "AXA", "prime", 51250)))));
         assertThat(anonyme.statusCode()).as(anonyme.body()).isEqualTo(202);
@@ -108,6 +110,11 @@ class StatistiquesIT {
         var entonnoir = new HashMap<String, Long>();
         stats.get("entonnoir").forEach(e -> entonnoir.put(e.get("etape").asString(), e.get("sessions").asLong()));
         assertThat(entonnoir).containsKeys("simulation_lancee", "paiement_reussi");
+        // Les étapes de la saisie du véhicule ouvrent l'entonnoir (abandons avant le premier prix).
+        assertThat(stats.get("entonnoir").get(0).get("etape").asString()).isEqualTo("simulation_commencee");
+        assertThat(stats.get("entonnoir").get(1).get("etape").asString()).isEqualTo("vehicule_renseigne");
+        assertThat(entonnoir.get("simulation_commencee")).isPositive();
+        assertThat(entonnoir.get("vehicule_renseigne")).isPositive();
         assertThat(entonnoir.get("simulation_lancee")).isPositive();
         assertThat(entonnoir.get("devis_cree")).isPositive();
         var ecrans = new ArrayList<String>();

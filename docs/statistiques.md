@@ -15,7 +15,7 @@ Les chiffres de ventes restent dans le **tableau de bord** (contrats et paiement
 - **Visiteur non connecté** : appareil qui a utilisé l'application sans jamais se connecter dans la période (simulation sans compte, par exemple).
 - **Appareil** : installation de l'application, connectée ou non (identifiant aléatoire gardé sur le téléphone).
 - **Session** : une ouverture de l'application (identifiant aléatoire, renouvelé à chaque lancement).
-- **Entonnoir** : nombre de sessions ayant atteint chaque étape.
+- **Entonnoir** : nombre de sessions ayant atteint chaque étape, de la saisie du véhicule au paiement réussi ; « −x % » = sessions perdues depuis l'étape précédente.
 
 ## Journal des parcours (`POST /evenements`)
 
@@ -24,7 +24,9 @@ L'application envoie ses événements par lots (toutes les 10 s, dès 20 en atte
 | Événement | Quand |
 |---|---|
 | `ecran_vu` | changement d'écran (chemin sans identifiant : `/contrats/:id`) |
-| `simulation_lancee` | tarifs calculés |
+| `simulation_commencee` | écran « Votre véhicule » ouvert (`prerempli` : renouvellement ou reprise) |
+| `vehicule_renseigne` | véhicule complet, « Voir les prix » |
+| `simulation_lancee` | tarifs calculés (« Prix affichés » dans le back office) |
 | `offre_choisie` | bouton « Choisir » d'une offre (compagnie) |
 | `devis_cree` | devis créé |
 | `pieces_deposees` | pièces complètes, « Continuer » |

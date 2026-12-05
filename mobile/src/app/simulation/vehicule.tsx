@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { CATEGORIES } from '../../simulation/categories';
@@ -9,6 +9,7 @@ import {
   verifierVehicule, type ErreursVehicule, type Reponses,
 } from '../../simulation/regles';
 import { typeIdentifiant } from '../../souscription/outils';
+import { useJournal } from '../../suivi/ContexteJournal';
 import { ChoixIdentifiant, formaterIdentifiant, IDENTIFIANT } from '../../ui/Identifiant';
 import { Icone, TRACES } from '../../ui/Icone';
 import { BarreEtapes, BoutonPrincipal, MessageErreur, Pied, Texte, TitreSection, Tuile } from '../../ui/composants';
@@ -60,7 +61,11 @@ function Champ({ id, libelle, aide, erreur, suffixe, children }: { id: string; l
 /** Étape 1 sur 3 : la voiture (V3 illustrée, champs du Figma H05). */
 export default function Vehicule() {
   const { reponses: r, modifier } = useSimulation();
+  const noter = useJournal();
   const [erreurs, setErreurs] = useState<ErreursVehicule>({});
+  // Entonnoir (back office) : début de la saisie, pour mesurer les abandons avant le premier prix.
+  // Un véhicule déjà rempli à l'ouverture vient d'un renouvellement ou d'une reprise.
+  useEffect(() => { noter('simulation_commencee', { categorie: r.categorie, prerempli: r.carburant !== null }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [identifiant, setIdentifiant] = useState(() => typeIdentifiant(r.immatriculation));
   const defilement = useRef<ScrollViewInstance>(null);
   const categorie = CATEGORIES.find((c) => c.numero === r.categorie) ?? CATEGORIES[0];
@@ -79,6 +84,7 @@ export default function Vehicule() {
     const e = verifierVehicule(r);
     setErreurs(e);
     if (nombreErreurs(e)) { defilement.current?.scrollTo({ y: 0, animated: true }); return; }
+    noter('vehicule_renseigne', { categorie: r.categorie, carburant: r.carburant });
     router.push('/simulation/formules');
   };
 
