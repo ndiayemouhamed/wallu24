@@ -13,7 +13,7 @@ import { Icone, type NomIcone } from '../../../ui/Icone';
 import { MessageErreur, Texte } from '../../../ui/composants';
 import { Chargement } from '../../../ui/souscription';
 import { C, F } from '../../../ui/theme';
-import { Badge, CarreIcone, CarreVoiture, EcranCarte, LogoCompagnie, nomCourt, Note, Periode, Plaque, Protections, V3 } from '../../../ui/v3';
+import { Badge, CarreIcone, CarreVoiture, EcranCarte, estVehiculeMoto, LogoCompagnie, nomCourt, Note, Periode, Plaque, Protections, V3 } from '../../../ui/v3';
 
 /** Mon contrat (maquette V3 « Mon contrat ») : résumé, protections, documents, historique, contacts. */
 export default function DetailContrat() {
@@ -57,7 +57,7 @@ export default function DetailContrat() {
           </View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <CarreVoiture taille={40} />
+          <CarreVoiture taille={40} moto={estVehiculeMoto(contrat.vehicule)} />
           <Plaque numero={contrat.vehicule.immatriculation} grand />
         </View>
         <Periode debut={dateCourte(contrat.dateDebut)} fin={dateCourte(contrat.dateFin)} part={partEcoulee(contrat, jour)} couleur={fin ? V3.brun : V3.bleu} />

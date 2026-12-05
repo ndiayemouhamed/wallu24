@@ -37,7 +37,7 @@ export default function Formules() {
 
   if (panne && panne.type !== 'saisie') {
     return <EcranPanne panne={panne} surReessayer={recharger} surRevenir={() => router.back()}
-      resume={estMoto(r) ? libelleMoto(r) : `${libelleCarburant(r)} · ${r.cv} CV · ${r.valeurDeclaree} F`} />;
+      resume={estMoto(r) ? libelleMoto(r) : `${libelleCarburant(r)} · ${r.cv} CV · ${r.valeurDeclaree} F`} moto={estMoto(r)} />;
   }
   const formule = r.formule === 'PERSO' ? 'CONFORT' : r.formule;
 

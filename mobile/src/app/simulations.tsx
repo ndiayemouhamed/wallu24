@@ -13,7 +13,7 @@ import { Icone } from '../ui/Icone';
 import { MessageErreur, Texte } from '../ui/composants';
 import { Chargement } from '../ui/souscription';
 import { C, ECHELLE_MAX, F } from '../ui/theme';
-import { Badge, BoutonCarte, BoutonPilule, CarreVoiture, EcranCarte, LogoCompagnie, nomCourt, V3, useEtroit } from '../ui/v3';
+import { Badge, BoutonCarte, BoutonPilule, CarreVoiture, EcranCarte, estVehiculeMoto, LogoCompagnie, nomCourt, V3, useEtroit } from '../ui/v3';
 
 /** Mes simulations (maquette V3 « mes simulations », P18) : devis récents (durée réglée dans le back office, 15 jours par défaut) ; prix garanti jusqu'à `valideJusquA`. */
 export default function MesSimulations() {
@@ -86,7 +86,7 @@ export default function MesSimulations() {
           <View key={d.id} testID={`devis-${d.id}`} style={s.carte}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${titre}, ${formaterMontant(d.totalAPayer)} francs`}
               onPress={() => router.push(`/souscription/devis/${d.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              {!etroit && <CarreVoiture />}
+              {!etroit && <CarreVoiture moto={estVehiculeMoto(d.vehicule)} />}
               <LogoCompagnie code={d.compagnie.code} largeur={etroit ? 48 : 56} hauteur={etroit ? 40 : 44} />
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Texte style={{ fontSize: 14, fontFamily: F.tresGras }}>{titre}</Texte>

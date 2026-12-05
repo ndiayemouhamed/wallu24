@@ -14,7 +14,7 @@ import { Icone } from '../../ui/Icone';
 import { MessageErreur, Texte } from '../../ui/composants';
 import { Chargement } from '../../ui/souscription';
 import { C, F } from '../../ui/theme';
-import { BoutonPilule, CarreIcone, CarreVoiture, EcranCarte, nomCourt, Plaque, V3 } from '../../ui/v3';
+import { BoutonPilule, CarreIcone, CarreVoiture, EcranCarte, estVehiculeMoto, nomCourt, Plaque, V3 } from '../../ui/v3';
 
 /** Mon véhicule (maquette V3 « fiche du véhicule ») : assurance, visite technique, caractéristiques. */
 export default function FicheObjet() {
@@ -52,7 +52,7 @@ export default function FicheObjet() {
   return (
     <EcranCarte titre="Mon véhicule" surRetour={retour} surFermer={accueil} pied={pied}>
       <View style={s.resume}>
-        <CarreVoiture taille={72} />
+        <CarreVoiture taille={72} moto={estVehiculeMoto(objet.vehicule)} />
         <View><Plaque numero={objet.immatriculation} grand /></View>
         <Texte accessibilityRole="header" style={{ fontSize: 15, fontFamily: F.gras }}>{description(objet)}</Texte>
       </View>

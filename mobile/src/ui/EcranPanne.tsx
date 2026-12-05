@@ -14,8 +14,10 @@ const ILLUS = {
 };
 
 /** Écrans d'erreur V3 : pas de réseau, trop de demandes, problème du serveur. */
-export function EcranPanne({ panne, surReessayer, surRevenir, resume }: {
+export function EcranPanne({ panne, surReessayer, surRevenir, resume, moto = false }: {
   panne: Exclude<Panne, { type: 'saisie' }>; surReessayer: () => void; surRevenir: () => void; resume?: string;
+  /** Résumé d'une moto : pictogramme moto au lieu de la voiture. */
+  moto?: boolean;
 }) {
   const marges = useSafeAreaInsets();
   const [reste, setReste] = useState(panne.type === 'attente' ? panne.secondes : 0);
@@ -42,7 +44,7 @@ export function EcranPanne({ panne, surReessayer, surRevenir, resume }: {
       {panne.type === 'attente' && (
         <Texte style={s.compteur} accessibilityLabel={`${reste} secondes`}>{`${Math.floor(reste / 60)}:${String(reste % 60).padStart(2, '0')}`}</Texte>
       )}
-      {resume && panne.type === 'reseau' && <View style={s.resume}><Icone nom="auto" taille={20} couleur={C.bleu} epaisseur={2} /><Texte style={{ fontFamily: F.gras, fontSize: 13 }}>{resume}</Texte></View>}
+      {resume && panne.type === 'reseau' && <View style={s.resume}><Icone nom={moto ? 'moto' : 'auto'} taille={20} couleur={C.bleu} epaisseur={2} /><Texte style={{ fontFamily: F.gras, fontSize: 13 }}>{resume}</Texte></View>}
       {panne.type === 'serveur' && <Texte style={{ fontSize: 12, color: C.gris }}>{`Référence : ${panne.reference}`}</Texte>}
       <View style={s.boutons}>
         {panne.type !== 'attente' && <BoutonPrincipal libelle="Réessayer" surAppui={surReessayer} />}
