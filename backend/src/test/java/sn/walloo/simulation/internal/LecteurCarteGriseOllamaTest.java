@@ -22,6 +22,7 @@ class LecteurCarteGriseOllamaTest {
     private final JsonMapper json = JsonMapper.builder().build();
     private final AtomicReference<String> recu = new AtomicReference<>();
     private final AtomicReference<String> reponse = new AtomicReference<>();
+    private final AtomicReference<String> autorisation = new AtomicReference<>();
     private HttpServer serveur;
 
     @BeforeEach
@@ -29,6 +30,7 @@ class LecteurCarteGriseOllamaTest {
         serveur = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         serveur.createContext("/api/chat", e -> {
             recu.set(new String(e.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            autorisation.set(e.getRequestHeaders().getFirst("Authorization"));
             var r = reponse.get();
             var octets = (r == null ? "{\"error\":\"model not found\"}" : r).getBytes(StandardCharsets.UTF_8);
             e.sendResponseHeaders(r == null ? 404 : 200, octets.length);
@@ -44,7 +46,7 @@ class LecteurCarteGriseOllamaTest {
     }
 
     private LecteurCarteGrise lecteur() {
-        return new LecteurCarteGrise(json, "ollama", "https://inutilise", "http://localhost:" + serveur.getAddress().getPort() + "/", "", "");
+        return new LecteurCarteGrise(json, "ollama", "https://inutilise", "http://localhost:" + serveur.getAddress().getPort() + "/", "", "cle-ollama", "");
     }
 
     @Test
@@ -64,6 +66,7 @@ class LecteurCarteGriseOllamaTest {
         assertThat(envoye.get("stream").asBoolean()).isFalse();
         assertThat(envoye.get("format").get("properties").has("puissance_cv")).isTrue();
         assertThat(envoye.get("messages").get(0).get("images").size()).isEqualTo(2);
+        assertThat(autorisation.get()).isEqualTo("Bearer cle-ollama"); // Ollama Cloud
     }
 
     @Test

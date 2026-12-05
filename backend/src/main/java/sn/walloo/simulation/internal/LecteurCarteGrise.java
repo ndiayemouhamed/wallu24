@@ -27,8 +27,9 @@ import tools.jackson.databind.node.JsonNodeType;
  *   <li>{@code claude} (défaut) : API Claude (Messages), outil imposé. Sans clé
  *       ({@code ANTHROPIC_API_KEY}), la lecture est désactivée ({@code 503 LECTURE_INDISPONIBLE}) et
  *       l'application propose la saisie à la main.</li>
- *   <li>{@code ollama} : modèle local servi par Ollama ({@code /api/chat}, sortie structurée par le même
- *       schéma), par exemple Qwen3-VL, pour essayer sans clé. Moins fiable : à réserver aux essais.</li>
+ *   <li>{@code ollama} : Qwen3-VL ou un autre modèle de vision servi par Ollama ({@code /api/chat}, sortie
+ *       structurée par le même schéma), en local ou sur Ollama Cloud ({@code https://ollama.com}, clé
+ *       {@code OLLAMA_API_KEY}). Pour essayer sans clé Claude : à réserver aux essais.</li>
  * </ul>
  * Les photos ne sont pas gardées ici ; rien n'est journalisé de leur contenu.
  */
@@ -55,6 +56,7 @@ class LecteurCarteGrise {
     private final boolean ollama;
     private final URI api;
     private final String cle;
+    private final String cleOllama;
     private final String modele;
 
     LecteurCarteGrise(JsonMapper json,
@@ -62,11 +64,13 @@ class LecteurCarteGrise {
                       @Value("${walloo.lecture-carte-grise.api:https://api.anthropic.com/v1/messages}") String api,
                       @Value("${walloo.lecture-carte-grise.ollama-api:http://localhost:11434}") String ollamaApi,
                       @Value("${walloo.lecture-carte-grise.cle-api:}") String cle,
+                      @Value("${walloo.lecture-carte-grise.ollama-cle:}") String cleOllama,
                       @Value("${walloo.lecture-carte-grise.modele:}") String modele) {
         this.json = json;
         this.ollama = "ollama".equalsIgnoreCase(fournisseur == null ? "" : fournisseur.strip());
         this.api = URI.create(ollama ? ollamaApi.replaceAll("/+$", "") + "/api/chat" : api);
         this.cle = cle == null ? "" : cle.strip();
+        this.cleOllama = cleOllama == null ? "" : cleOllama.strip();
         this.modele = modele == null || modele.isBlank() ? (ollama ? "qwen3-vl:8b" : "claude-sonnet-5-5") : modele.strip();
     }
 
@@ -124,9 +128,11 @@ class LecteurCarteGrise {
             corps.put("messages", List.of(Map.of("role", "user",
                     "content", CONSIGNE + " Réponds seulement avec l'objet JSON des champs.",
                     "images", List.of(base64(recto), base64(verso)))));
-            var requete = HttpRequest.newBuilder(api).timeout(Duration.ofSeconds(180))
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(corps))).build();
+            var construction = HttpRequest.newBuilder(api).timeout(Duration.ofSeconds(180))
+                    .header("Content-Type", "application/json");
+            // Ollama Cloud (https://ollama.com) : clé en Bearer ; inutile pour un Ollama local.
+            if (!cleOllama.isEmpty()) construction.header("Authorization", "Bearer " + cleOllama);
+            var requete = construction.POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(corps))).build();
             var reponse = http.send(requete, HttpResponse.BodyHandlers.ofString());
             if (reponse.statusCode() != 200) {
                 LOG.warn("Lecture de carte grise (Ollama, {}) : réponse {}", modele, reponse.statusCode());

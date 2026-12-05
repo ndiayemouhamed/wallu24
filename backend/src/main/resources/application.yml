@@ -112,6 +112,8 @@ walloo:
     fournisseur: ${WALLOO_LECTURE_CARTE_GRISE_FOURNISSEUR:claude}
     api: ${WALLOO_LECTURE_CARTE_GRISE_API:https://api.anthropic.com/v1/messages}
     ollama-api: ${WALLOO_OLLAMA_URL:http://localhost:11434}
+    # Ollama Cloud (WALLOO_OLLAMA_URL=https://ollama.com) : clé créée sur ollama.com/settings/keys.
+    ollama-cle: ${OLLAMA_API_KEY:}
     cle-api: ${ANTHROPIC_API_KEY:}
     modele: ${WALLOO_LECTURE_CARTE_GRISE_MODELE:}
     lectures-par-minute: 5

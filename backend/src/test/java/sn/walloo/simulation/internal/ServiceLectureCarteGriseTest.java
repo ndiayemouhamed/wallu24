@@ -92,7 +92,7 @@ class ServiceLectureCarteGriseTest {
 
     @Test
     void sansCleLaLectureEstIndisponible() {
-        var service = new ServiceLectureCarteGrise(new LecteurCarteGrise(json, "claude", "http://localhost:9/v1/messages", "", " ", "modele"));
+        var service = new ServiceLectureCarteGrise(new LecteurCarteGrise(json, "claude", "http://localhost:9/v1/messages", "", " ", "", "modele"));
         var photo = new MockMultipartFile("recto", "recto.jpg", "image/jpeg", JPEG);
         assertThatThrownBy(() -> service.lire(photo, photo))
                 .extracting(e -> ((ErreurMetier) e).code()).isEqualTo(CodeErreur.LECTURE_INDISPONIBLE);
