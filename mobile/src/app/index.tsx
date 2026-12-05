@@ -381,8 +381,6 @@ function BarreBas({ onglets }: { onglets: Onglet[] }) {
 
 const s = StyleSheet.create({
   plein: { flex: 1 },
-  puissance: { flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1.5, borderColor: LIGNE, backgroundColor: C.blanc, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  puissanceChoisie: { borderWidth: 0, backgroundColor: V3.bleu },
   bandeau: { backgroundColor: V3.bleu, paddingHorizontal: 20, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
   ligneEntre: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   connexion: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)' },
@@ -404,4 +402,6 @@ const s = StyleSheet.create({
   barre: { backgroundColor: C.blanc, borderTopWidth: 1, borderTopColor: '#E6E8F0', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   onglet: { minWidth: 60, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4 },
   boutonSimuler: { width: 64, height: 64, marginTop: -32, borderRadius: 32, backgroundColor: C.orange, borderWidth: 4, borderColor: FOND, alignItems: 'center', justifyContent: 'center', shadowColor: C.orange, shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  puissance: { flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1.5, borderColor: LIGNE, backgroundColor: C.blanc, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  puissanceChoisie: { borderWidth: 0, backgroundColor: V3.bleu },
 });
