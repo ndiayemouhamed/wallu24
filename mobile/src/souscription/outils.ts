@@ -1,8 +1,8 @@
 import { Platform } from 'react-native';
 import type { Api, Contrat, Devis, MoyenPaiement, Panne, TypePiece } from '../api/client';
 import { referenceCourte } from '../api/client';
-import { energie, formaterMontant, lireMontant, type Reponses } from '../simulation/regles';
-import { FORMULES } from '../simulation/offres';
+import { formaterMontant, type Reponses } from '../simulation/regles';
+import { FORMULES, FORMULES_MOTO, formulesPour, vehiculeApi } from '../simulation/offres';
 
 export const PIECES: { type: TypePiece; titre: string; face: string }[] = [
   { type: 'CARTE_GRISE_RECTO', titre: 'Carte grise', face: 'devant' },
@@ -39,13 +39,7 @@ export const AIDE_PAIEMENT_MS = 2 * 60 * 1000;
 export function demandeDevis(r: Reponses, garanties: readonly string[], dureeMois: number, dateDebut: string, compagnie: string, immatriculation: string) {
   return {
     vehicule: {
-      categorie: r.categorie ?? 1,
-      energie: energie(r) ?? 'ESSENCE',
-      puissanceFiscaleCv: r.cv,
-      remorque: r.remorque,
-      nombrePlaces: r.places,
-      valeurNeuve: lireMontant(r.valeurNeuve) ?? 0,
-      valeurDeclaree: lireMontant(r.valeurDeclaree) ?? 0,
+      ...vehiculeApi(r),
       immatriculation: normaliserImmatriculation(immatriculation),
       annee: Number(r.annee),
     },
@@ -68,7 +62,7 @@ export function demandeDepuisDevis(d: Devis, demain: string) {
 }
 
 export function garantiesChoisies(r: Reponses): readonly string[] {
-  const f = FORMULES.find((x) => x.code === r.formule);
+  const f = formulesPour(r).find((x) => x.code === r.formule);
   return f ? f.garanties : r.garantiesPerso;
 }
 
@@ -216,7 +210,13 @@ export async function ouvrirAttestation(api: Api, contrat: Contrat, partager: bo
 /** Nom de la formule d'un devis d'après ses garanties (« Confort »), sinon « Sur mesure ». */
 export function nomFormule(codes: readonly string[]): string {
   const tri = [...codes].sort().join();
-  return FORMULES.find((f) => [...f.garanties].sort().join() === tri)?.nom ?? 'Sur mesure';
+  // Formules Auto puis moto : leurs garanties ne se recouvrent pas (sauf la RC seule, « Essentiel » dans les deux).
+  return [...FORMULES, ...FORMULES_MOTO].find((f) => [...f.garanties].sort().join() === tri)?.nom ?? 'Sur mesure';
+}
+
+/** « Auto » ou « Moto », d'après la catégorie du véhicule d'un devis ou d'un contrat. */
+export function nomBranche(vehicule: unknown): string {
+  return (vehicule as { categorie?: number } | null)?.categorie === 5 ? 'Moto' : 'Auto';
 }
 
 /** Part de la période du contrat déjà écoulée, de 0 à 1 (barre de « Mes contrats »). */
@@ -246,6 +246,14 @@ export function reponsesDepuisVehicule(v: Contrat['vehicule']): Partial<Reponses
     valeurNeuve: formaterMontant(v.valeurNeuve),
     valeurDeclaree: formaterMontant(v.valeurDeclaree),
     remorque: v.remorque,
+    // Moto : engin et cylindrée reprennent le contrat ; la valeur 0 (non déclarée) reste vide.
+    ...(v.categorie === 5 ? {
+      engin: v.engin === 'TRIPORTEUR' ? 'TRIPORTEUR' as const : 'MOTO' as const,
+      cylindree: v.cylindreeCm3 ? String(v.cylindreeCm3) : '',
+      usage: v.usage === 'PROFESSIONNEL' ? 'PROFESSIONNEL' as const : 'PERSONNEL' as const,
+      valeurNeuve: v.valeurNeuve ? formaterMontant(v.valeurNeuve) : '',
+      valeurDeclaree: v.valeurDeclaree ? formaterMontant(v.valeurDeclaree) : '',
+    } : {}),
   };
 }
 

@@ -51,6 +51,14 @@ function useDemarrer() {
       modifier({ brancheId: auto.id, categorie: 1, ...(cv ? { cv } : {}) });
       router.push('/simulation/vehicule');
     },
+    /** Moto, scooter ou triporteur : catégorie 5. */
+    moto: () => {
+      recommencer();
+      const auto = branches?.find((b) => b.type === 'AUTO');
+      if (!auto) { router.push('/simulation/branche'); return; }
+      modifier({ brancheId: auto.id, categorie: 5 });
+      router.push('/simulation/vehicule');
+    },
   };
 }
 
@@ -125,11 +133,11 @@ function AccueilInvite() {
                 <Icone nom="voiture" taille={32} couleur={C.orange} epaisseur={1.8} />
                 <Texte style={{ fontFamily: F.gras, fontSize: 14, color: V3.bleu }}>Voiture</Texte>
               </Pressable>
-              <View accessible accessibilityLabel="Moto, bientôt disponible" accessibilityState={{ disabled: true }} style={[s.type, { borderColor: LIGNE, borderWidth: 1.5 }]}>
-                <Icone nom="moto" taille={32} couleur="#9AA0C8" epaisseur={1.8} />
-                <Texte style={{ fontFamily: F.demi, fontSize: 14, color: GRIS }}>Moto</Texte>
-                <Texte style={s.bientot}>Bientôt</Texte>
-              </View>
+              <Pressable testID="simuler-moto" accessibilityRole="button" accessibilityLabel="Moto" onPress={demarrer.moto}
+                style={({ pressed }) => [s.type, { borderColor: LIGNE, borderWidth: 1.5 }, pressed && { opacity: 0.85 }]}>
+                <Icone nom="moto" taille={32} couleur={V3.bleu} epaisseur={1.8} />
+                <Texte style={{ fontFamily: F.gras, fontSize: 14, color: V3.bleu }}>Moto</Texte>
+              </Pressable>
             </View>
             <View style={{ gap: 8 }}>
               <Texte style={{ fontSize: 13, fontFamily: F.gras, color: GRIS }}>Puissance (sur la carte grise)</Texte>
@@ -437,7 +445,6 @@ const s = StyleSheet.create({
   carteOmbre: { backgroundColor: C.blanc, borderRadius: 24, padding: 20, shadowColor: V3.bleu, shadowOpacity: 0.14, shadowRadius: 16, shadowOffset: { width: 0, height: 12 }, elevation: 6 },
   carteBleue: { backgroundColor: V3.bleu, borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   type: { flex: 1, minHeight: 84, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10 },
-  bientot: { fontSize: 10, fontFamily: F.gras, color: GRIS, backgroundColor: C.doux, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
   cta: { minHeight: 56, borderRadius: 16, backgroundColor: C.orange, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   carreIcone: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   moyen: { flex: 1, height: 44, borderRadius: 12, backgroundColor: '#F4F6FF', borderWidth: 1, borderStyle: 'dashed', borderColor: '#C9CDEA', alignItems: 'center', justifyContent: 'center' },

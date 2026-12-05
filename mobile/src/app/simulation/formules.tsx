@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSimulation } from '../../simulation/ContexteSimulation';
-import { ajouterJours, aujourdhui, construireRequete, dateLongue, DUREES, FORMULES, prixDepart } from '../../simulation/offres';
-import { formaterMontant, libelleCarburant, signatureTarif } from '../../simulation/regles';
+import { ajouterJours, aujourdhui, construireRequete, dateLongue, DUREES, formulesPour, prixDepart } from '../../simulation/offres';
+import { estMoto, formaterMontant, libelleCarburant, libelleMoto, signatureTarif } from '../../simulation/regles';
 import { useTarifs } from '../../simulation/useTarifs';
 import { EcranPanne } from '../../ui/EcranPanne';
 import { LIBELLES, Pastille } from '../../ui/Garantie';
@@ -25,9 +25,10 @@ export default function Formules() {
   const [choixDate, setChoixDate] = useState(false);
   const jour = aujourdhui();
   const dateDebut = r.dateDebut ?? ajouterJours(jour, 1);
+  const FORMULES = formulesPour(r);
   const requetes = useMemo(() => Object.fromEntries(FORMULES.map((f) => [f.code, construireRequete(r, f.garanties, r.dureeMois, dateDebut)])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [signatureTarif(r), r.dureeMois, dateDebut]);
+    [signatureTarif(r), r.dureeMois, dateDebut, FORMULES]);
   const { resultats, panne, chargement, recharger } = useTarifs(requetes);
 
   const aucune = !chargement && !panne && FORMULES.every((f) => resultats[f.code]?.offres.length === 0);
@@ -36,7 +37,7 @@ export default function Formules() {
 
   if (panne && panne.type !== 'saisie') {
     return <EcranPanne panne={panne} surReessayer={recharger} surRevenir={() => router.back()}
-      resume={`${libelleCarburant(r)} · ${r.cv} CV · ${r.valeurDeclaree} F`} />;
+      resume={estMoto(r) ? libelleMoto(r) : `${libelleCarburant(r)} · ${r.cv} CV · ${r.valeurDeclaree} F`} />;
   }
   const formule = r.formule === 'PERSO' ? 'CONFORT' : r.formule;
 
