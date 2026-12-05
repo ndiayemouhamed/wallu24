@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appeler, type Paiement, type Panne } from '../../../api/client';
 import { useApi } from '../../../api/ContexteApi';
 import { accueil, retour } from '../../../session/navigation';
 import { formaterNumero } from '../../../session/telephone';
 import { formaterMontant } from '../../../simulation/regles';
-import { ATTENTE_PAIEMENT_MS, minutesSecondes, MOYENS } from '../../../souscription/outils';
+import { AIDE_PAIEMENT_MS, ATTENTE_PAIEMENT_MS, minutesSecondes, MOYENS } from '../../../souscription/outils';
 import { EcranPanne } from '../../../ui/EcranPanne';
 import { Icone, type NomIcone } from '../../../ui/Icone';
 import { BoutonPrincipal, BoutonSecondaire, MessageErreur, Texte } from '../../../ui/composants';
@@ -63,6 +63,9 @@ export default function AttentePaiement() {
   const m = MOYENS.find((x) => x.code === paiement.moyen) ?? MOYENS[0];
   const reste = Date.parse(paiement.creeLe) + ATTENTE_PAIEMENT_MS - maintenant;
   const autrement = () => router.replace(`/souscription/paiement/${paiement.devisId}`);
+  // Même moyen, même numéro : une nouvelle demande part (le client n'a rien reçu ou l'a fermée).
+  const renvoyer = () => router.replace({ pathname: '/souscription/paiement/[id]', params: { id: paiement.devisId, moyen: paiement.moyen } });
+  const aide = maintenant - Date.parse(paiement.creeLe) >= AIDE_PAIEMENT_MS;
   const echec = paiement.statut === 'ECHOUE' || paiement.statut === 'EXPIRE' || (paiement.statut === 'EN_ATTENTE_CONFIRMATION' && reste <= 0);
   const refuse = paiement.statut === 'ECHOUE';
   const numero = paiement.telephonePaiement?.startsWith('+221') ? ` · ${formaterNumero(paiement.telephonePaiement.slice(4))}` : '';
@@ -109,6 +112,26 @@ export default function AttentePaiement() {
               <Texte testID="compte-a-rebours" accessibilityLabel={`Temps restant ${minutesSecondes(reste)}`} style={{ fontSize: 15, fontFamily: F.gras }}>{minutesSecondes(reste)}</Texte>
             </View>
             {panne?.type === 'reseau' && <MessageErreur>Pas de connexion : nous réessayons.</MessageErreur>}
+            {aide && (
+              <View testID="aide-paiement" accessibilityLiveRegion="polite" style={s.aide}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Icone nom="question" taille={22} couleur={V3.bleu} epaisseur={2} />
+                  <Texte accessibilityRole="header" style={{ flex: 1, minWidth: 0, fontSize: 15, fontFamily: F.tresGras, color: V3.bleu }}>
+                    {paiement.moyen === 'CARTE' ? "La page de paiement ne s'est pas ouverte ?" : 'Pas reçu la demande ?'}
+                  </Texte>
+                </View>
+                <Texte style={{ fontSize: 14, lineHeight: 20, color: C.encre }}>
+                  {paiement.moyen === 'CARTE'
+                    ? 'Rouvrez-la : votre paiement en cours y est toujours.'
+                    : `Ouvrez ${m.application} : la demande vous y attend. Rien reçu ? Renvoyez-la.`}
+                </Texte>
+                {paiement.moyen === 'CARTE' && paiement.urlPaiement ? (
+                  <BoutonSecondaire testID="rouvrir-page" libelle="Rouvrir la page" icone="fleche" surAppui={() => { void Linking.openURL(paiement.urlPaiement as string).catch(() => undefined); }} />
+                ) : paiement.moyen !== 'CARTE' ? (
+                  <BoutonSecondaire testID="renvoyer-demande" libelle="Renvoyer la demande" icone="recharger" surAppui={renvoyer} />
+                ) : null}
+              </View>
+            )}
           </>
         )}
 
@@ -163,6 +186,7 @@ const s = StyleSheet.create({
   marque: { position: 'absolute', right: 6, top: 10, width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', padding: 2 },
   titre: { fontSize: 26, fontFamily: F.tresGras, color: C.bleu, textAlign: 'center' },
   etapes: { gap: 14, padding: 18, borderRadius: 20, backgroundColor: V3.doux },
+  aide: { gap: 10, padding: 16, borderRadius: 18, borderWidth: 1.5, borderColor: C.ligne },
   bouton: { height: 58, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   lien: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

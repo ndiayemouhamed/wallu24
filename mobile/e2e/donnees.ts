@@ -110,6 +110,10 @@ export const ROUTES: Record<string, (corps: unknown) => Reponse> = {
   'GET /souscriptions/devis': () => ({ corps: [devis({ statut: 'PAYE', contratId: 'contrat-1' }), devis({ id: 'devis-2', compagnie: COMPAGNIES[2] }), devis({ id: 'devis-3', valideJusquA: iso(-1) })] }),
   'GET /souscriptions/devis/devis-1': () => ({ corps: devis() }),
   'GET /moyens-paiement': () => ({ corps: ['WAVE', 'ORANGE_MONEY', 'FREE_MONEY', 'CARTE'] }),
+  // Attente depuis 3 minutes : l'écran affiche l'aide « Pas reçu la demande ? ».
+  'GET /paiements/paie-2': () => ({
+    corps: { id: 'paie-2', devisId: 'devis-1', statut: 'EN_ATTENTE_CONFIRMATION', moyen: 'ORANGE_MONEY', montant: 143374, telephonePaiement: MOI.telephone, urlPaiement: null, contratId: null, simulateur: true, creeLe: new Date(Date.now() - 3 * 60_000).toISOString(), confirmeLe: null },
+  }),
   'GET /paiements/paie-1': () => ({
     corps: { id: 'paie-1', devisId: 'devis-1', statut: 'EN_ATTENTE_CONFIRMATION', moyen: 'ORANGE_MONEY', montant: 143374, telephonePaiement: MOI.telephone, urlPaiement: null, contratId: null, simulateur: true, creeLe: new Date().toISOString(), confirmeLe: null },
   }),

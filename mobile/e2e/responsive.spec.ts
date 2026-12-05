@@ -86,6 +86,7 @@ const ECRANS: Ecran[] = [
   { fichier: 'souscription/pieces/[id]', url: '/souscription/pieces/devis-1', connecte: true },
   { fichier: 'souscription/paiement/[id]', url: '/souscription/paiement/devis-1', connecte: true },
   { fichier: 'souscription/attente/[id]', url: '/souscription/attente/paie-1', connecte: true },
+  { fichier: 'souscription/attente/[id]', url: '/souscription/attente/paie-2', nom: 'attente (aide après 2 min)', connecte: true },
   { fichier: 'contrats/index', url: '/contrats', connecte: true },
   { fichier: 'contrats/[id]/index', url: '/contrats/contrat-1', connecte: true },
   { fichier: 'contrats/[id]/attestation', url: '/contrats/contrat-1/attestation', connecte: true },
