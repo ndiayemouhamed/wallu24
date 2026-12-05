@@ -10,6 +10,15 @@ export type Nouveaute = { version: string; date: string; points: string[] };
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    version: '1.3.0',
+    date: '2026-12-05',
+    points: [
+      "Choisissez la puissance de votre véhicule dès l'accueil et voyez tout de suite le prix de départ.",
+      'Plus de réseau ? Un bandeau vous prévient et vous dit quand la connexion revient.',
+      "Le paiement tarde ? Renvoyez la demande en un geste, sans recommencer.",
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-05',
     points: [
