@@ -71,7 +71,8 @@ class LecteurCarteGrise {
         this.api = URI.create(ollama ? ollamaApi.replaceAll("/+$", "") + "/api/chat" : api);
         this.cle = cle == null ? "" : cle.strip();
         this.cleOllama = cleOllama == null ? "" : cleOllama.strip();
-        this.modele = modele == null || modele.isBlank() ? (ollama ? "qwen3-vl:8b" : "claude-sonnet-5-5") : modele.strip();
+        this.modele = modele == null || modele.isBlank()
+                ? (ollama ? (this.cleOllama.isEmpty() ? "qwen3-vl:8b" : "qwen3.5") : "claude-sonnet-5-5") : modele.strip();
     }
 
     /** Claude : une clé est nécessaire ; Ollama : toujours (le serveur répond, ou la lecture tombe en panne). */
@@ -123,10 +124,13 @@ class LecteurCarteGrise {
             var corps = new LinkedHashMap<String, Object>();
             corps.put("model", modele);
             corps.put("stream", false);
-            corps.put("format", schema());
+            // Ollama Cloud ne prend pas les sorties structurées : le schéma passe alors dans la consigne.
+            var cloud = !cleOllama.isEmpty();
+            if (!cloud) corps.put("format", schema());
             corps.put("options", Map.of("temperature", 0));
             corps.put("messages", List.of(Map.of("role", "user",
-                    "content", CONSIGNE + " Réponds seulement avec l'objet JSON des champs.",
+                    "content", CONSIGNE + " Réponds seulement avec l'objet JSON des champs"
+                            + (cloud ? ", selon ce schéma JSON : " + json.writeValueAsString(schema()) : "."),
                     "images", List.of(base64(recto), base64(verso)))));
             var construction = HttpRequest.newBuilder(api).timeout(Duration.ofSeconds(180))
                     .header("Content-Type", "application/json");
@@ -140,7 +144,7 @@ class LecteurCarteGrise {
             }
             var contenu = json.readTree(reponse.body()).path("message").path("content");
             if (contenu.getNodeType() != JsonNodeType.STRING) throw indisponible();
-            return json.readTree(contenu.asString());
+            return json.readTree(objetJson(contenu.asString()));
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw indisponible();
@@ -150,6 +154,13 @@ class LecteurCarteGrise {
             LOG.warn("Lecture de carte grise (Ollama) : service injoignable ({})", ex.getClass().getSimpleName());
             throw indisponible();
         }
+    }
+
+    /** L'objet JSON de la réponse, même entouré de texte ou de balises ```json (modèles sans sortie structurée). */
+    static String objetJson(String texte) {
+        var debut = texte.indexOf('{');
+        var fin = texte.lastIndexOf('}');
+        return debut >= 0 && fin > debut ? texte.substring(debut, fin + 1) : texte;
     }
 
     private static String base64(Image i) {

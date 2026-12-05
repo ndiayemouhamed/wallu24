@@ -107,7 +107,7 @@ walloo:
   # Lecture automatique de la carte grise (modèle de vision). fournisseur claude (défaut) : API Claude,
   # sans clé la lecture est désactivée (503 LECTURE_INDISPONIBLE) et l'application propose la saisie à
   # la main. fournisseur ollama : modèle local (Qwen3-VL par défaut), pour essayer sans clé.
-  # Modèle vide : claude-sonnet-5-5 (claude) ou qwen3-vl:8b (ollama).
+  # Modèle vide : claude-sonnet-5-5 (claude), qwen3-vl:8b (ollama local) ou qwen3.5 (Ollama Cloud).
   lecture-carte-grise:
     fournisseur: ${WALLOO_LECTURE_CARTE_GRISE_FOURNISSEUR:claude}
     api: ${WALLOO_LECTURE_CARTE_GRISE_API:https://api.anthropic.com/v1/messages}
