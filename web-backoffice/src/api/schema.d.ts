@@ -780,6 +780,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/simulations/carte-grise/lecture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lire la carte grise (recto et verso) pour préremplir le véhicule
+         * @description Public, rien n'est enregistré, limité à 5 lectures par minute et par adresse IP.
+         *
+         *     Deux photos (`recto`, `verso`) : JPEG, PNG ou WebP reconnus à leurs premiers octets,
+         *     5 Mo au plus chacune (sinon `415 TYPE_MEDIA_NON_SUPPORTE` ou `413 FICHIER_TROP_VOLUMINEUX`).
+         *     Un modèle de vision lit les champs imprimés ; un champ absent ou illisible vaut `null`
+         *     et `aVerifier` cite ceux lus avec un doute. Le client vérifie toujours avant les prix.
+         *
+         *     - Photos qui ne montrent pas une carte grise lisible : `422 CARTE_GRISE_ILLISIBLE`.
+         *     - Lecture non configurée ou service de lecture en panne : `503 LECTURE_INDISPONIBLE`.
+         *     Dans les deux cas, l'application propose la saisie à la main.
+         */
+        post: operations["lireCarteGrise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/souscriptions/devis": {
         parameters: {
             query?: never;
@@ -2298,7 +2327,7 @@ export interface components {
          * @description Code d'erreur stable. Statut HTTP associé dans api/codes-erreur.md.
          * @enum {string}
          */
-        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "CODE_SECRET_INCORRECT" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "CODE_PROMO_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "CONTROLE_TARIF_REQUIS" | "CONTRAT_NON_ANNULABLE" | "TROP_DE_REQUETES" | "ERREUR_INTERNE";
+        CodeErreur: "REQUETE_INVALIDE" | "VALIDATION_ECHOUEE" | "NON_AUTHENTIFIE" | "IDENTIFIANTS_INVALIDES" | "REFRESH_TOKEN_INVALIDE" | "ACCES_REFUSE" | "RESSOURCE_INTROUVABLE" | "METHODE_NON_SUPPORTEE" | "VALEUR_DEJA_UTILISEE" | "CONFLIT_VERSION" | "FICHIER_TROP_VOLUMINEUX" | "TYPE_MEDIA_NON_SUPPORTE" | "CATEGORIE_NON_SUPPORTEE" | "DATE_DEBUT_INVALIDE" | "GARANTIE_INCONNUE" | "GARANTIE_RC_OBLIGATOIRE" | "COMPAGNIE_INCONNUE" | "CODE_SMS_INVALIDE" | "CODE_SECRET_INCORRECT" | "INSCRIPTION_EXPIREE" | "INSCRIPTION_NON_VERIFIEE" | "OFFRE_INCOMPLETE" | "DEVIS_EXPIRE" | "PIECE_MANQUANTE" | "MOYEN_PAIEMENT_NON_AUTORISE" | "CODE_VENDEUR_INVALIDE" | "CODE_PROMO_INVALIDE" | "VEHICULE_DEJA_ASSURE" | "PAIEMENT_DEJA_CONFIRME" | "SIGNATURE_INVALIDE" | "PRODUIT_INCOMPLET" | "CONTROLE_TARIF_REQUIS" | "CONTRAT_NON_ANNULABLE" | "CARTE_GRISE_ILLISIBLE" | "TROP_DE_REQUETES" | "LECTURE_INDISPONIBLE" | "ERREUR_INTERNE";
         /** @description Écran « Nouveau compte » (V3). */
         InscriptionRequete: {
             /** @enum {string} */
@@ -2728,6 +2757,39 @@ export interface components {
              * @description Facultatif, sans effet sur la prime (S6).
              */
             visiteTechniqueValideJusquAu?: string | null;
+        };
+        /**
+         * @description Champs lus sur la carte grise (« Certificat d'immatriculation et d'aptitude technique »).
+         *     Recto : immatriculation, titulaire, date de 1re mise en circulation. Verso : le reste.
+         */
+        CarteGriseLue: {
+            /** @description Remise en forme, par exemple AB-416-HV. */
+            immatriculation?: string | null;
+            /** @description Nom imprimé, sans la civilité. */
+            titulaire?: string | null;
+            /** Format: date */
+            datePremiereMiseEnCirculation?: string | null;
+            /** @description Tel qu'imprimé (J), par exemple « Voiture Particulière ». */
+            genre?: string | null;
+            carrosserie?: string | null;
+            /** @description Catégorie imprimée (J1), par exemple « Véhicule Particulier Personnel ». */
+            categorie?: string | null;
+            marque?: string | null;
+            /** @description Appellation commerciale. */
+            modele?: string | null;
+            /**
+             * @description Carburant reconnu ; null si l'énergie imprimée n'est pas reconnue.
+             * @enum {string|null}
+             */
+            energie?: "ESSENCE" | "DIESEL" | "ELECTRIQUE" | "HYBRIDE" | null;
+            /** @description Puissance fiscale (P6). */
+            puissanceCv?: number | null;
+            cylindreeCm3?: number | null;
+            places?: number | null;
+            /** @description Deux ou trois-roues d'après le genre (catégorie 5) ; null pour une voiture. */
+            engin?: components["schemas"]["Engin"] | null;
+            /** @description Noms des champs ci-dessus lus avec un doute. */
+            aVerifier: string[];
         };
         SimulationAutoRequete: {
             vehicule: components["schemas"]["VehiculeSimulation"];
@@ -4022,6 +4084,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Probleme"];
             };
         };
+        /** @description Lecture automatique non configurée ou en panne (`LECTURE_INDISPONIBLE`) ; saisir à la main. */
+        LectureIndisponible: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Probleme"];
+            };
+        };
         /** @description Limite de débit atteinte (`TROP_DE_REQUETES`). */
         TropDeRequetes: {
             headers: {
@@ -5308,6 +5379,48 @@ export interface operations {
             };
             400: components["responses"]["Validation"];
             422: components["responses"]["RegleMetier"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    lireCarteGrise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Face avec l'immatriculation et le titulaire.
+                     */
+                    recto: string;
+                    /**
+                     * Format: binary
+                     * @description Face avec la marque, l'énergie, la puissance et les places.
+                     */
+                    verso: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Champs lus */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarteGriseLue"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            413: components["responses"]["FichierTropVolumineux"];
+            415: components["responses"]["TypeMediaNonSupporte"];
+            422: components["responses"]["RegleMetier"];
+            429: components["responses"]["TropDeRequetes"];
+            503: components["responses"]["LectureIndisponible"];
             default: components["responses"]["ErreurInterne"];
         };
     };

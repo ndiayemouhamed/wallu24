@@ -1,0 +1,145 @@
+package sn.walloo.simulation.internal;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import sn.walloo.common.api.CodeErreur;
+import sn.walloo.common.api.ErreurMetier;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Lit les deux faces d'une carte grise sénégalaise avec un modèle de vision (API Claude, Messages).
+ * Le modèle remplit un outil dont le schéma est fixé ici : la réponse est toujours un objet de champs,
+ * jamais du texte libre à analyser.
+ *
+ * <p>Sans clé ({@code walloo.lecture-carte-grise.cle-api}, variable {@code ANTHROPIC_API_KEY}), la lecture
+ * est désactivée ({@code 503 LECTURE_INDISPONIBLE}) et l'application propose la saisie à la main.
+ * Les photos ne sont pas gardées ici ; rien n'est journalisé de leur contenu.
+ */
+@Component
+class LecteurCarteGrise {
+
+    /** Une face de la carte : octets et type d'image vérifié (JPEG, PNG ou WebP). */
+    record Image(byte[] octets, String typeMedia) {}
+
+    static final String OUTIL = "carte_grise";
+    private static final Logger LOG = LoggerFactory.getLogger(LecteurCarteGrise.class);
+    private static final String VERSION_API = "2023-06-01";
+    private static final String CONSIGNE = """
+            Les deux photos sont le recto puis le verso d'une carte grise sénégalaise (« Certificat \
+            d'immatriculation et d'aptitude technique »). Recopie les champs tels qu'ils sont imprimés, sans \
+            rien deviner : un champ absent, caché ou illisible est omis et, s'il est douteux, cité dans \
+            a_verifier. Recto : n° d'immatriculation, titulaire, date de 1re mise en circulation. Verso : genre (J), \
+            carrosserie (J3), marque, appellation commerciale (modèle), énergie (P3), puissance (P6, en CV), \
+            cylindrée (P1, en cm3), places assises (S1), catégorie (J1). Si les photos ne montrent pas une carte \
+            grise lisible, lisible = false. Remplis l'outil carte_grise.""";
+
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    private final JsonMapper json;
+    private final URI api;
+    private final String cle;
+    private final String modele;
+
+    LecteurCarteGrise(JsonMapper json,
+                      @Value("${walloo.lecture-carte-grise.api:https://api.anthropic.com/v1/messages}") String api,
+                      @Value("${walloo.lecture-carte-grise.cle-api:}") String cle,
+                      @Value("${walloo.lecture-carte-grise.modele:claude-sonnet-5-5}") String modele) {
+        this.json = json;
+        this.api = URI.create(api);
+        this.cle = cle == null ? "" : cle.strip();
+        this.modele = modele;
+    }
+
+    boolean configure() {
+        return !cle.isEmpty();
+    }
+
+    /** Champs lus (entrée de l'outil {@value #OUTIL}) ; {@code 503 LECTURE_INDISPONIBLE} si le service ne répond pas. */
+    JsonNode lire(Image recto, Image verso) {
+        if (!configure()) throw indisponible();
+        try {
+            var requete = HttpRequest.newBuilder(api).timeout(Duration.ofSeconds(60))
+                    .header("Content-Type", "application/json")
+                    .header("x-api-key", cle)
+                    .header("anthropic-version", VERSION_API)
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(corps(recto, verso)))).build();
+            var reponse = http.send(requete, HttpResponse.BodyHandlers.ofString());
+            if (reponse.statusCode() != 200) {
+                LOG.warn("Lecture de carte grise : réponse {} du service de lecture", reponse.statusCode());
+                throw indisponible();
+            }
+            var contenu = json.readTree(reponse.body()).path("content");
+            for (int i = 0; i < contenu.size(); i++) {
+                var bloc = contenu.get(i);
+                if ("tool_use".equals(bloc.path("type").asString()) && OUTIL.equals(bloc.path("name").asString())) {
+                    return bloc.path("input");
+                }
+            }
+            LOG.warn("Lecture de carte grise : réponse sans l'outil {}", OUTIL);
+            throw indisponible();
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw indisponible();
+        } catch (ErreurMetier ex) {
+            throw ex;
+        } catch (Exception ex) {
+            LOG.warn("Lecture de carte grise : service injoignable ({})", ex.getClass().getSimpleName());
+            throw indisponible();
+        }
+    }
+
+    private Map<String, Object> corps(Image recto, Image verso) {
+        var contenu = List.of(image(recto), image(verso), Map.of("type", "text", "text", CONSIGNE));
+        var corps = new LinkedHashMap<String, Object>();
+        corps.put("model", modele);
+        corps.put("max_tokens", 1024);
+        corps.put("tools", List.of(outil()));
+        corps.put("tool_choice", Map.of("type", "tool", "name", OUTIL));
+        corps.put("messages", List.of(Map.of("role", "user", "content", contenu)));
+        return corps;
+    }
+
+    private static Map<String, Object> image(Image i) {
+        return Map.of("type", "image", "source", Map.of(
+                "type", "base64", "media_type", i.typeMedia(), "data", Base64.getEncoder().encodeToString(i.octets())));
+    }
+
+    private static Map<String, Object> outil() {
+        var texte = Map.of("type", "string");
+        var entier = Map.of("type", "integer");
+        var proprietes = new LinkedHashMap<String, Object>();
+        proprietes.put("lisible", Map.of("type", "boolean", "description", "true si les photos montrent une carte grise lisible"));
+        proprietes.put("immatriculation", texte);
+        proprietes.put("titulaire", texte);
+        proprietes.put("date_premiere_mise_en_circulation", Map.of("type", "string", "description", "JJ/MM/AAAA, comme imprimé"));
+        proprietes.put("genre", texte);
+        proprietes.put("carrosserie", texte);
+        proprietes.put("marque", texte);
+        proprietes.put("modele", Map.of("type", "string", "description", "Appellation commerciale"));
+        proprietes.put("energie", texte);
+        proprietes.put("puissance_cv", entier);
+        proprietes.put("cylindree_cm3", entier);
+        proprietes.put("places", entier);
+        proprietes.put("categorie", texte);
+        proprietes.put("a_verifier", Map.of("type", "array", "items", texte,
+                "description", "Noms des champs lus avec un doute"));
+        return Map.of("name", OUTIL, "description", "Champs lus sur la carte grise",
+                "input_schema", Map.of("type", "object", "properties", proprietes, "required", List.of("lisible")));
+    }
+
+    private static ErreurMetier indisponible() {
+        return new ErreurMetier(CodeErreur.LECTURE_INDISPONIBLE,
+                "La lecture automatique n'est pas disponible pour le moment : remplissez à la main.");
+    }
+}

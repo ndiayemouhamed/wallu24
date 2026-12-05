@@ -41,7 +41,9 @@ Toute erreur est renvoyée au format RFC 9457 (`application/problem+json`) avec,
 | `PRODUIT_INCOMPLET` | 422 | Produit incomplet | Activation d'un produit (back office) sans responsabilité civile accordée, sans catégorie ou sans barème RC pour une catégorie proposée |
 | `CONTROLE_TARIF_REQUIS` | 422 | Contrôle des tarifs requis | Publication d'une version de tarif sans simulation de contrôle sur son contenu actuel, avec une anomalie bloquante, ou sans confirmation d'un écart de prime de plus de 10 % (BO-D2) |
 | `CONTRAT_NON_ANNULABLE` | 409 | Contrat non annulable | Annulation d'un contrat déjà annulé ou expiré (BO-T8) |
+| `CARTE_GRISE_ILLISIBLE` | 422 | Carte grise illisible | Lecture automatique : les photos ne montrent pas une carte grise lisible (floue, coupée, autre document) |
 | `TROP_DE_REQUETES` | 429 | Trop de requêtes | Limite de débit atteinte ; en-tête `Retry-After` |
+| `LECTURE_INDISPONIBLE` | 503 | Lecture indisponible | Lecture automatique de la carte grise non configurée ou service de lecture en panne ; le client saisit à la main |
 | `ERREUR_INTERNE` | 500 | Erreur interne | Erreur inattendue ; aucun détail technique renvoyé, trace dans les journaux |
 
 Les erreurs 401 et 429 levées par la chaîne de sécurité (T5) et le limiteur de débit (T10) passent par des filtres, pas par le gestionnaire MVC : ils devront écrire le même format.

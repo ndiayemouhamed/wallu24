@@ -30,6 +30,12 @@ spring:
         jdbc:
           time_zone: UTC
 
+  # Lecture de la carte grise : deux photos de 5 Mo au plus (vérifié par l'application).
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 13MB
+
   # Messages de validation en français, quel que soit Accept-Language.
   web:
     locale: fr_FR
@@ -97,6 +103,14 @@ walloo:
     api: ${WALLOO_EXPO_API:https://api.expo.dev/graphql}
     jeton: ${WALLOO_EXPO_JETON:}
     projet: ${WALLOO_EXPO_PROJET:d6348a78-a993-4c09-a379-1ae9d03e5a3e}
+
+  # Lecture automatique de la carte grise (modèle de vision, API Claude). Sans clé, la lecture est
+  # désactivée (503 LECTURE_INDISPONIBLE) et l'application propose la saisie à la main.
+  lecture-carte-grise:
+    api: ${WALLOO_LECTURE_CARTE_GRISE_API:https://api.anthropic.com/v1/messages}
+    cle-api: ${ANTHROPIC_API_KEY:}
+    modele: ${WALLOO_LECTURE_CARTE_GRISE_MODELE:claude-sonnet-5-5}
+    lectures-par-minute: 5
 
   # Fuseau de référence pour les règles métier datées (ex. date de début ≥ aujourd'hui).
   fuseau-horaire: Africa/Dakar
