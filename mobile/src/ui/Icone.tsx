@@ -36,6 +36,8 @@ export const TRACES = {
   mobile: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5ZM11 18.5h2',
   document: 'M7 3.5h7l4 4v13H7zM14 3.5v4h4M9.5 12h6M9.5 15.5h6',
   papiers: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
+  // Carte grise vue de face : où lire la cylindrée (ligne surlignée).
+  carteGrise: 'M3 5.5h18v13H3zM6 9h5M6 12.5h12M6 15.5h7',
   appareil: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z',
   groupe: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.5 20c.8-3.5 3-5 5.5-5s4.7 1.5 5.5 5M16 11a3 3 0 1 0 0-6M17.5 15c2 .4 3.5 2 4 5',
   message: 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5',

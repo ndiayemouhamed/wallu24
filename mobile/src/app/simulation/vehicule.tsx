@@ -266,7 +266,7 @@ function VehiculeMoto() {
           ))}
         </View>
 
-        <TitreSection icone="eclair">Cylindrée</TitreSection>
+        <TitreSection icone="carteGrise">Cylindrée</TitreSection>
         <Champ id="cylindree" libelle="Cylindrée *" erreur={erreurs.cylindree} suffixe="cm³">
           <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="cylindree" accessibilityLabel="Cylindrée en centimètres cubes" inputMode="numeric" keyboardType="number-pad" maxLength={4}
             placeholder="125" placeholderTextColor="#9A9DA6" value={r.cylindree}
