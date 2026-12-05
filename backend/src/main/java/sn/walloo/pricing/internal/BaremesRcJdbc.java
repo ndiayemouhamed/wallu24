@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import sn.walloo.pricing.api.BaremesRc;
 import sn.walloo.pricing.api.Energie;
+import sn.walloo.pricing.api.Engin;
+import sn.walloo.pricing.api.MoteurTarification;
 
 /** Barèmes RC en base : chargement (si l'empreinte change) et recherche du tarif. */
 @Component
@@ -67,13 +69,33 @@ class BaremesRcJdbc implements BaremesRc {
     }
 
     @Override
+    public OptionalInt primeAnnuelleMoto(String compagnie, Engin engin, int cylindreeCm3) {
+        if (cylindreeCm3 < 1) {
+            throw new IllegalArgumentException("Cylindrée inférieure à 1 cm³ : " + cylindreeCm3);
+        }
+        return jdbc.sql("""
+                SELECT montant_fcfa FROM pricing.tarif_rc_moto
+                WHERE compagnie = :c AND engin = :e AND cylindree_min <= :cc AND (cylindree_max IS NULL OR :cc <= cylindree_max)
+                """).param("c", compagnie).param("e", engin.name()).param("cc", cylindreeCm3)
+                .query(Integer.class).optional()
+                .map(OptionalInt::of).orElse(OptionalInt.empty());
+    }
+
+    @Override
     public boolean categorieCouverte(String categorie) {
+        if (MoteurTarification.CATEGORIE_MOTO.equals(categorie)) {
+            return jdbc.sql("SELECT count(*) FROM pricing.tarif_rc_moto").query(Long.class).single() > 0;
+        }
         return jdbc.sql("SELECT count(*) FROM pricing.tarif_rc WHERE categorie = :c").param("c", categorie)
                 .query(Long.class).single() > 0;
     }
 
     @Override
     public boolean compagnieCouvre(String compagnie, String categorie) {
+        if (MoteurTarification.CATEGORIE_MOTO.equals(categorie)) {
+            return jdbc.sql("SELECT count(*) FROM pricing.tarif_rc_moto WHERE compagnie = :c")
+                    .param("c", compagnie).query(Long.class).single() > 0;
+        }
         return jdbc.sql("SELECT count(*) FROM pricing.tarif_rc WHERE compagnie = :c AND categorie = :cat")
                 .param("c", compagnie).param("cat", categorie).query(Long.class).single() > 0;
     }

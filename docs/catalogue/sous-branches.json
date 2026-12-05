@@ -65,5 +65,27 @@
 		"description":"Données de démonstration",
 		"slogan":"",
 		"actif":true
+	},
+	{
+		"id":7,
+		"code":"TERANGA-CAT5",
+		"brancheId":1,
+		"categorie":"CAT5",
+		"compagnie":"TERANGA",
+		"libelle":"Moto Téranga",
+		"description":"Compagnie fictive (démonstration)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":8,
+		"code":"BAOBAB-CAT5",
+		"brancheId":1,
+		"categorie":"CAT5",
+		"compagnie":"BAOBAB",
+		"libelle":"Moto Baobab",
+		"description":"Compagnie fictive (démonstration)",
+		"slogan":"",
+		"actif":true
 	}
 ]

@@ -9,6 +9,8 @@
 // min(plafond, partValeurDeclaree × valeur déclarée), prime = taux × capital), MONTANT_FIXE.
 // Taux en fraction (0.0021 = 0,21 %), montants en FCFA, primes annuelles.
 // « Non applicable » dans le classeur (catégorie 5) = pas de règle = garantie non disponible.
+// Catégorie 5 (moto) : PJ vient du classeur ; IA (individuelle accident), VOL et INC sont des
+// RÈGLES D'EXEMPLE (décision du 05/12/2026, parcours moto), à remplacer par celles des assureurs.
 [
 	{ "categorie": "CAT1", "garantie": "VOL", "methode": "POURCENT_VALEUR_DECLAREE", "taux": "0.0021", "minimum": 1680 },
 	{ "categorie": "CAT1", "garantie": "INC", "methode": "POURCENT_VALEUR_DECLAREE", "taux": "0.0037", "minimum": 3000 },
@@ -38,5 +40,8 @@
 	{ "categorie": "CAT4", "garantie": "ASR", "methode": "POURCENT_CAPITAL_PLAFONNE", "taux": "0.062", "plafond": 1000000, "partValeurDeclaree": "0.5" },
 	{ "categorie": "CAT4", "garantie": "PJ",  "methode": "MONTANT_FIXE", "montant": 6000 },
 
-	{ "categorie": "CAT5", "garantie": "PJ",  "methode": "MONTANT_FIXE", "montant": 6000 }
+	{ "categorie": "CAT5", "garantie": "PJ",  "methode": "MONTANT_FIXE", "montant": 6000 },
+	{ "categorie": "CAT5", "garantie": "IA",  "methode": "MONTANT_FIXE", "montant": 4000 },
+	{ "categorie": "CAT5", "garantie": "VOL", "methode": "POURCENT_VALEUR_DECLAREE", "taux": "0.015", "minimum": 3000 },
+	{ "categorie": "CAT5", "garantie": "INC", "methode": "POURCENT_VALEUR_DECLAREE", "taux": "0.005", "minimum": 1500 }
 ]

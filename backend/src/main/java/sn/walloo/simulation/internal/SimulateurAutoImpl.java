@@ -3,6 +3,7 @@ package sn.walloo.simulation.internal;
 import java.util.List;
 import org.springframework.stereotype.Component;
 import sn.walloo.pricing.api.Energie;
+import sn.walloo.pricing.api.Engin;
 import sn.walloo.simulation.api.SimulateurAuto;
 import sn.walloo.simulation.internal.MessagesSimulation.Requete;
 
@@ -22,7 +23,8 @@ class SimulateurAutoImpl implements SimulateurAuto {
         var requete = new Requete(
                 // MessagesSimulation.Vehicule, pas SimulateurAuto.Vehicule (type hérité de l'interface).
                 new MessagesSimulation.Vehicule(v.categorie(), Energie.valueOf(v.energie()), v.puissanceFiscaleCv(), v.remorque(),
-                        v.nombrePlaces(), v.valeurNeuve(), v.valeurDeclaree()),
+                        v.nombrePlaces(), v.valeurNeuve(), v.valeurDeclaree(), v.cylindreeCm3(),
+                        v.engin() == null ? null : Engin.valueOf(v.engin())),
                 d.garanties(), d.dureeMois(), d.dateDebut(), List.of(d.compagnie()));
         var o = simulation.simuler(requete).offres().getFirst();
         return new Offre(o.compagnie().code(), o.compagnie().nom(),

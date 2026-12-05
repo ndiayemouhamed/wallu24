@@ -5,8 +5,8 @@ import Svg, { Path } from 'react-native-svg';
 import { CATEGORIES } from '../../simulation/categories';
 import { useSimulation } from '../../simulation/ContexteSimulation';
 import {
-  bornerCv, bornerPlaces, CARBURANTS, CV_MAX, CV_MIN, formaterSaisie, nombreErreurs, PLACES_MAX, PLACES_MIN,
-  verifierVehicule, type ErreursVehicule, type Reponses,
+  bornerCv, bornerPlaces, CARBURANTS, CATEGORIE_MOTO, CV_MAX, CV_MIN, ENGINS, formaterSaisie, nombreErreurs, PLACES_MAX, PLACES_MIN,
+  USAGES, verifierMoto, verifierVehicule, type ErreursVehicule, type Reponses,
 } from '../../simulation/regles';
 import { typeIdentifiant } from '../../souscription/outils';
 import { useJournal } from '../../suivi/ContexteJournal';
@@ -58,8 +58,14 @@ function Champ({ id, libelle, aide, erreur, suffixe, children }: { id: string; l
   );
 }
 
-/** Étape 1 sur 3 : la voiture (V3 illustrée, champs du Figma H05). */
+/** Étape 1 sur 3 : la voiture, ou la moto en catégorie 5. */
 export default function Vehicule() {
+  const { reponses } = useSimulation();
+  return reponses.categorie === CATEGORIE_MOTO ? <VehiculeMoto /> : <VehiculeVoiture />;
+}
+
+/** Étape 1 sur 3 : la voiture (V3 illustrée, champs du Figma H05). */
+function VehiculeVoiture() {
   const { reponses: r, modifier } = useSimulation();
   const noter = useJournal();
   const [erreurs, setErreurs] = useState<ErreursVehicule>({});
@@ -185,6 +191,130 @@ export default function Vehicule() {
           <Tuile testID="remorque-oui" libelle="Avec remorque" choisie={r.remorque} surAppui={() => changer({ remorque: true })}><Icone nom="remorque" taille={44} couleur={C.bleu} epaisseur={1.6} /></Tuile>
           <Tuile testID="remorque-non" libelle="Sans remorque" choisie={!r.remorque} surAppui={() => changer({ remorque: false })}><Icone nom="sansRemorque" taille={44} couleur={C.bleu} epaisseur={1.6} /></Tuile>
         </View>
+      </ScrollView>
+      <Pied><BoutonPrincipal testID="voir-prix" libelle="Voir les prix" icone="billet" surAppui={voirLesPrix} /></Pied>
+    </View>
+  );
+}
+
+/** Bandeau « n réponses à corriger » (V3). */
+function BandeauErreurs({ n }: { n: number }) {
+  if (n === 0) return null;
+  return (
+    <View accessibilityRole="alert" style={s.bandeau}>
+      <View style={s.bandeauIcone}><Icone nom="exclamation" taille={24} couleur={C.blanc} epaisseur={3} /></View>
+      <Texte style={{ fontFamily: F.tresGras, fontSize: 15, color: C.rouge }}>{n === 1 ? '1 réponse à corriger' : `${n} réponses à corriger`}</Texte>
+    </View>
+  );
+}
+
+/**
+ * Étape 1 sur 3 : la moto (catégorie 5). Inspiré du parcours Wave : cylindrée, moto ou triporteur,
+ * usage ; la RC dépend de l'engin et de la cylindrée. La valeur ne sert qu'au vol et à l'incendie.
+ */
+function VehiculeMoto() {
+  const { reponses: r, modifier } = useSimulation();
+  const noter = useJournal();
+  const [erreurs, setErreurs] = useState<ErreursVehicule>({});
+  useEffect(() => { noter('simulation_commencee', { categorie: r.categorie, prerempli: r.cylindree !== '' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [identifiant, setIdentifiant] = useState(() => typeIdentifiant(r.immatriculation));
+  const defilement = useRef<ScrollViewInstance>(null);
+  const n = nombreErreurs(erreurs);
+
+  const changer = (c: Partial<Reponses>) => {
+    modifier(c);
+    setErreurs((e) => {
+      const suite = { ...e };
+      for (const k of Object.keys(c)) delete suite[k as keyof ErreursVehicule];
+      return suite;
+    });
+  };
+  const voirLesPrix = () => {
+    const e = verifierMoto(r);
+    setErreurs(e);
+    if (nombreErreurs(e)) { defilement.current?.scrollTo({ y: 0, animated: true }); return; }
+    noter('vehicule_renseigne', { categorie: r.categorie, engin: r.engin });
+    router.push('/simulation/formules');
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.blanc }}>
+      <BarreEtapes etape={1} libelle="Étape 1 sur 3 : votre moto" surRetour={() => router.back()} />
+      <ScrollView ref={defilement} contentContainerStyle={s.contenu} keyboardShouldPersistTaps="handled">
+        <BandeauErreurs n={n} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={s.grandPicto}><Icone nom="moto" taille={38} couleur={C.blanc} epaisseur={1.7} /></View>
+          <View style={{ gap: 2, flex: 1 }}>
+            <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Votre moto</Texte>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Texte style={{ fontSize: 14, color: C.gris }}>Moto · </Texte>
+              <Pressable accessibilityRole="link" accessibilityLabel="Changer de catégorie" onPress={() => router.back()} hitSlop={10}>
+                <Texte style={{ fontSize: 14, fontFamily: F.gras, color: C.bleu, textDecorationLine: 'underline' }}>changer</Texte>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+
+        <TitreSection icone="moto">Moto ou triporteur ?</TitreSection>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Moto ou triporteur" style={s.rangee}>
+          {ENGINS.map((e) => (
+            <Tuile key={e.code} testID={`engin-${e.code}`} libelle={e.libelle} choisie={r.engin === e.code} surAppui={() => changer({ engin: e.code })}>
+              <Icone nom="moto" taille={44} couleur={C.bleu} epaisseur={1.6} />
+              <Texte style={{ fontSize: 12, color: C.gris }}>{e.aide}</Texte>
+            </Tuile>
+          ))}
+        </View>
+
+        <TitreSection icone="eclair">Cylindrée</TitreSection>
+        <Champ id="cylindree" libelle="Cylindrée *" erreur={erreurs.cylindree} suffixe="cm³">
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="cylindree" accessibilityLabel="Cylindrée en centimètres cubes" inputMode="numeric" keyboardType="number-pad" maxLength={4}
+            placeholder="125" placeholderTextColor="#9A9DA6" value={r.cylindree}
+            onChangeText={(t) => changer({ cylindree: t.replace(/\D/g, '').replace(/^0+/, '').slice(0, 4) })} style={s.champMontant} />
+        </Champ>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Cylindrées courantes" style={s.rangee}>
+          {['50', '125', '150', '200'].map((cc) => (
+            <Pressable key={cc} testID={`cylindree-${cc}`} accessibilityRole="radio" accessibilityState={{ checked: r.cylindree === cc }}
+              accessibilityLabel={`${cc} centimètres cubes`} onPress={() => changer({ cylindree: cc })} style={[s.puce, r.cylindree === cc && s.puceChoisie]}>
+              <Texte style={{ fontFamily: F.gras, fontSize: 15, color: r.cylindree === cc ? C.blanc : C.encre }}>{cc}</Texte>
+            </Pressable>
+          ))}
+        </View>
+        <View style={s.carteGrise} accessible accessibilityLabel="Sur la carte grise, ligne Cylindrée, le nombre en centimètres cubes.">
+          <View style={s.carteGriseDessin}>
+            <View style={[s.trait, { width: '70%' }]} /><View style={[s.trait, { width: '90%' }]} />
+            <View style={{ height: 9, borderRadius: 3, backgroundColor: C.orange }} /><View style={[s.trait, { width: '60%' }]} />
+          </View>
+          <Texte style={{ flex: 1, fontSize: 13, lineHeight: 19 }}>
+            Sur la carte grise : ligne <Texte style={{ fontSize: 13, fontFamily: F.gras }}>« Cylindrée »</Texte>, en <Texte style={{ fontSize: 13, fontFamily: F.gras }}>cm³</Texte>.
+          </Texte>
+        </View>
+
+        <TitreSection icone="personne">Usage principal</TitreSection>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Usage principal" style={s.rangee}>
+          {USAGES.map((u) => (
+            <Tuile key={u.code} testID={`usage-${u.code}`} libelle={u.libelle} choisie={r.usage === u.code} surAppui={() => changer({ usage: u.code })}>
+              <Icone nom={u.code === 'PERSONNEL' ? 'personne' : 'groupe'} taille={40} couleur={C.bleu} epaisseur={1.6} />
+              <Texte style={{ fontSize: 12, color: C.gris }}>{u.aide}</Texte>
+            </Tuile>
+          ))}
+        </View>
+
+        <TitreSection icone="moto">La moto</TitreSection>
+        <ChoixIdentifiant type={identifiant} surChoix={(t) => { if (t !== identifiant) { setIdentifiant(t); changer({ immatriculation: '' }); } }} />
+        <Champ id="immat" libelle={IDENTIFIANT[identifiant].libelle} aide={`Facultatif : utile pour l'attestation. ${IDENTIFIANT[identifiant].aide}`}>
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="immatriculation" accessibilityLabel={`${IDENTIFIANT[identifiant].libelle}, facultatif`} autoCapitalize="characters" autoCorrect={false}
+            maxLength={IDENTIFIANT[identifiant].longueur} placeholder={IDENTIFIANT[identifiant].exemple} placeholderTextColor="#9A9DA6"
+            value={formaterIdentifiant(identifiant, r.immatriculation)} onChangeText={(t) => changer({ immatriculation: formaterIdentifiant(identifiant, t) })} style={s.champTexte} />
+        </Champ>
+        <Champ id="annee" libelle="Année de la moto *" erreur={erreurs.annee} aide="Sur la carte grise : date de première mise en circulation.">
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="annee" accessibilityLabel="Année de la moto" inputMode="numeric" keyboardType="number-pad" maxLength={4} placeholder="2021" placeholderTextColor="#9A9DA6"
+            value={r.annee} onChangeText={(t) => changer({ annee: t.replace(/\D/g, '').slice(0, 4) })} style={s.champTexte} />
+          <Icone nom="calendrier" taille={22} couleur={C.gris} epaisseur={2} />
+        </Champ>
+        <Champ id="valeur-declaree" libelle="Valeur de la moto" erreur={erreurs.valeurDeclaree} aide="Facultatif : seulement pour assurer le vol et l'incendie." suffixe="F CFA">
+          <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="valeur-declaree" accessibilityLabel="Valeur de la moto en francs CFA, facultatif" inputMode="numeric" keyboardType="number-pad" placeholder="0" placeholderTextColor="#9A9DA6"
+            value={r.valeurDeclaree} onChangeText={(t) => changer({ valeurDeclaree: formaterSaisie(t) })} style={s.champMontant} maxLength={14} />
+        </Champ>
       </ScrollView>
       <Pied><BoutonPrincipal testID="voir-prix" libelle="Voir les prix" icone="billet" surAppui={voirLesPrix} /></Pied>
     </View>

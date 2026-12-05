@@ -1,4 +1,4 @@
-import { formaterMontant, lireMontant, libelleCarburant, type Reponses } from './regles';
+import { estMoto, formaterMontant, libelleCarburant, libelleMoto, lireMontant, type Reponses } from './regles';
 
 /**
  * Simulation en cours, gardée sur le téléphone : si l'application se ferme ou si le réseau coupe,
@@ -22,7 +22,8 @@ export function estEtape(chemin: string): chemin is EtapeSimulation {
 
 /** Un brouillon ne vaut la peine d'être gardé qu'une fois le véhicule commencé. */
 export function aGarder(r: Reponses): boolean {
-  return r.brancheId !== null && r.categorie !== null && (r.carburant !== null || r.valeurDeclaree !== '' || r.annee !== '');
+  return r.brancheId !== null && r.categorie !== null
+    && (r.carburant !== null || r.valeurDeclaree !== '' || r.annee !== '' || !!r.cylindree);
 }
 
 /** Lit un brouillon enregistré ; null s'il est absent, illisible ou trop ancien. */
@@ -51,6 +52,7 @@ export function cheminsReprise(etape: EtapeSimulation): EtapeSimulation[] {
 
 /** « Essence · 8 CV · 6 000 000 F » (ce qui est déjà rempli). */
 export function resumeBrouillon(r: Reponses): string {
+  if (estMoto(r)) return libelleMoto(r);
   const valeur = lireMontant(r.valeurDeclaree);
   return [r.carburant ? libelleCarburant(r) : null, `${r.cv} CV`, valeur ? `${formaterMontant(valeur)}\u00a0F` : null]
     .filter(Boolean).join(' · ');

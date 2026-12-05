@@ -6,7 +6,7 @@ import { useApi } from '../../../api/ContexteApi';
 import { accueil, retour } from '../../../session/navigation';
 import { ajouterJours, aujourdhui, dateCourte } from '../../../simulation/offres';
 import { formaterMontant } from '../../../simulation/regles';
-import { demandeDepuisDevis, minutesSecondes, nomFormule } from '../../../souscription/outils';
+import { demandeDepuisDevis, minutesSecondes, nomBranche, nomFormule } from '../../../souscription/outils';
 import { EcranPanne } from '../../../ui/EcranPanne';
 import { Pastille } from '../../../ui/Garantie';
 import { Icone, type NomIcone } from '../../../ui/Icone';
@@ -76,7 +76,7 @@ export default function DetailDevis() {
         <LogoCompagnie code={devis.compagnie.code} largeur={56} hauteur={44} />
         <View style={{ flex: 1 }}>
           <Texte accessibilityRole="header" style={{ fontSize: 17, fontFamily: F.tresGras }}>
-            {`${nomCourt(devis.compagnie.nom)} Auto · ${nomFormule(devis.lignes.map((l) => l.garantie.code))}`}
+            {`${nomCourt(devis.compagnie.nom)} ${nomBranche(devis.vehicule)} · ${nomFormule(devis.lignes.map((l) => l.garantie.code))}`}
           </Texte>
           <Texte style={{ fontSize: 12, color: C.gris }}>{`Devis du ${dateCourte(devis.creeLe.slice(0, 10))} · ${devis.dureeMois} mois`}</Texte>
         </View>

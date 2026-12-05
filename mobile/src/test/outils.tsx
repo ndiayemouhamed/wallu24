@@ -107,7 +107,7 @@ export const VOITURE: Reponses = {
   valeurNeuve: '8\u202f000\u202f000', valeurDeclaree: '6\u202f000\u202f000',
 };
 
-const LIB: Record<string, string> = { RC: 'Responsabilité civile', VOL: 'Vol', BDG: 'Bris de glace', INC: 'Incendie', PJ: 'Défense et recours' };
+const LIB: Record<string, string> = { RC: 'Responsabilité civile', VOL: 'Vol', BDG: 'Bris de glace', INC: 'Incendie', PJ: 'Défense et recours', IA: 'Individuelle accident' };
 /**
  * Faux calcul : prime = 1 000 F par garantie et par mois × coefficient de la compagnie ;
  * NSIA n'accorde pas le bris de glace (offre incomplète).

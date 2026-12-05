@@ -11,8 +11,22 @@ import java.util.List;
  */
 public interface MoteurTarification {
 
+    /**
+     * @param engin         catégorie 5 seulement (moto ou triporteur) ; null ailleurs
+     * @param cylindreeCm3  catégorie 5 seulement : la RC moto se tarifie par tranche de cylindrée
+     */
     record Vehicule(String categorie, Energie energie, int puissanceCv, boolean remorque,
-                    long valeurNeuve, long valeurDeclaree) {}
+                    long valeurNeuve, long valeurDeclaree, Engin engin, Integer cylindreeCm3) {
+
+        /** Véhicule à 4 roues : sans engin ni cylindrée. */
+        public Vehicule(String categorie, Energie energie, int puissanceCv, boolean remorque,
+                        long valeurNeuve, long valeurDeclaree) {
+            this(categorie, energie, puissanceCv, remorque, valeurNeuve, valeurDeclaree, null, null);
+        }
+    }
+
+    /** Catégorie des motos, scooters et triporteurs (barème RC par cylindrée). */
+    String CATEGORIE_MOTO = "CAT5";
 
     enum Statut { CALCULEE, NON_DISPONIBLE }
 

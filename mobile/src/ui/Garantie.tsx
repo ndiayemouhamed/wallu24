@@ -10,8 +10,9 @@ export const GARANTIES: Record<string, { trace: string; couleur: string }> = {
   INC: { trace: 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1 1 2 2 3 3 0-2 0-4 0-6Z', couleur: '#C2410C' },
   PJ: { trace: 'M12 4v16M6 20h12M5 8h14M7 8l-3 6h6zM17 8l-3 6h6z', couleur: '#4D504F' },
   ASR: { trace: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6 12h.01M18 12h.01', couleur: '#1F6B00' },
+  IA: { trace: 'M10 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM4 20v-2.5a6 6 0 0 1 9-5.2M18 13v6M15 16h6', couleur: '#B42318' },
 };
-export const LIBELLES: Record<string, string> = { RC: 'Responsabilité civile', VOL: 'Vol', BDG: 'Bris de glace', INC: 'Incendie', PJ: 'Défense et recours', ASR: 'Avance sur recours' };
+export const LIBELLES: Record<string, string> = { RC: 'Responsabilité civile', VOL: 'Vol', BDG: 'Bris de glace', INC: 'Incendie', PJ: 'Défense et recours', ASR: 'Avance sur recours', IA: 'Individuelle accident' };
 const AUTRE = { trace: 'M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-2.5Z', couleur: '#5B5E66' };
 
 /** Pastille de garantie ; barrée quand la compagnie ne la couvre pas. */

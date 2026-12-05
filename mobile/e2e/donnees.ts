@@ -18,6 +18,7 @@ const COMPAGNIES = [
 const GARANTIES = [
   { code: 'RC', libelle: 'Responsabilité civile', obligatoire: true },
   { code: 'PJ', libelle: 'Défense et recours', obligatoire: false },
+  { code: 'IA', libelle: 'Individuelle accident', obligatoire: false },
   { code: 'BDG', libelle: 'Bris de glace', obligatoire: false },
   { code: 'VOL', libelle: 'Vol', obligatoire: false },
   { code: 'INC', libelle: 'Incendie', obligatoire: false },
@@ -130,3 +131,6 @@ export const VOITURE = {
   brancheId: 1, categorie: 1, immatriculation: 'DK-5678-KL', annee: '2020', carburant: 'DIESEL', cv: 12,
   valeurNeuve: '15 000 000', valeurDeclaree: '10 000 000',
 };
+
+/** Moto 125 cm³ (catégorie 5) : écrans du parcours moto. */
+export const MOTO = { ...VOITURE, categorie: 5, carburant: null, engin: 'MOTO', cylindree: '125', usage: 'PERSONNEL', valeurNeuve: '', valeurDeclaree: '' };

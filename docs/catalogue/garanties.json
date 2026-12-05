@@ -199,5 +199,115 @@
 		"description":"Défense et recours proposée par Allianz (données de démonstration)",
 		"slogan":"Défense et recours Allianz",
 		"actif":true
+	},
+	{
+		"id":19,
+		"code":"TERANGA-RC",
+		"brancheId":1,
+		"garantie":"RC",
+		"compagnie":"TERANGA",
+		"libelle":"",
+		"description":"Compagnie fictive (démonstration moto)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":20,
+		"code":"TERANGA-PJ",
+		"brancheId":1,
+		"garantie":"PJ",
+		"compagnie":"TERANGA",
+		"libelle":"",
+		"description":"Compagnie fictive (démonstration moto)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":21,
+		"code":"TERANGA-IA",
+		"brancheId":1,
+		"garantie":"IA",
+		"compagnie":"TERANGA",
+		"libelle":"",
+		"description":"Compagnie fictive (démonstration moto)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":22,
+		"code":"TERANGA-VOL",
+		"brancheId":1,
+		"garantie":"VOL",
+		"compagnie":"TERANGA",
+		"libelle":"",
+		"description":"Compagnie fictive (démonstration moto)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":23,
+		"code":"TERANGA-INC",
+		"brancheId":1,
+		"garantie":"INC",
+		"compagnie":"TERANGA",
+		"libelle":"",
+		"description":"Compagnie fictive (démonstration moto)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":24,
+		"code":"BAOBAB-RC",
+		"brancheId":1,
+		"garantie":"RC",
+		"compagnie":"BAOBAB",
+		"libelle":"",
+		"description":"Compagnie fictive (démonstration moto)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":25,
+		"code":"BAOBAB-PJ",
+		"brancheId":1,
+		"garantie":"PJ",
+		"compagnie":"BAOBAB",
+		"libelle":"",
+		"description":"Compagnie fictive (démonstration moto)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":26,
+		"code":"BAOBAB-IA",
+		"brancheId":1,
+		"garantie":"IA",
+		"compagnie":"BAOBAB",
+		"libelle":"",
+		"description":"Compagnie fictive (démonstration moto)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":27,
+		"code":"BAOBAB-VOL",
+		"brancheId":1,
+		"garantie":"VOL",
+		"compagnie":"BAOBAB",
+		"libelle":"",
+		"description":"Compagnie fictive (démonstration moto)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":28,
+		"code":"BAOBAB-INC",
+		"brancheId":1,
+		"garantie":"INC",
+		"compagnie":"BAOBAB",
+		"libelle":"",
+		"description":"Compagnie fictive (démonstration moto)",
+		"slogan":"",
+		"actif":true
 	}
 ]

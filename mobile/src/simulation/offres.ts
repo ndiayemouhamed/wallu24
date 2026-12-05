@@ -1,5 +1,5 @@
 import type { components } from '../api/schema';
-import { energie, lireMontant, type Reponses } from './regles';
+import { energie, estMoto, lireCylindree, lireMontant, type Reponses } from './regles';
 
 export type Requete = components['schemas']['SimulationAutoRequete'];
 export type Resultat = components['schemas']['SimulationAutoResultat'];
@@ -13,19 +13,64 @@ export const FORMULES = [
 ] as const;
 export type CodeFormule = (typeof FORMULES)[number]['code'] | 'PERSO';
 
+/**
+ * Formules moto (catégorie 5), sur le modèle de Wave : responsabilité civile seule, plus défense et
+ * recours, plus individuelle accident. Mêmes codes que l'Auto, garanties propres aux motos.
+ */
+export const FORMULES_MOTO = [
+  { code: 'ESSENTIEL', nom: 'Essentiel', niveau: 1, garanties: ['RC'] },
+  { code: 'CONFORT', nom: 'Étendu', niveau: 2, garanties: ['RC', 'PJ'] },
+  { code: 'SERENITE', nom: 'Confort', niveau: 3, garanties: ['RC', 'PJ', 'IA'] },
+] as const;
+
+type Formule = { code: 'ESSENTIEL' | 'CONFORT' | 'SERENITE'; nom: string; niveau: number; garanties: readonly string[] };
+
+export function formulesPour(r: Pick<Reponses, 'categorie'>): readonly Formule[] {
+  return estMoto(r) ? FORMULES_MOTO : FORMULES;
+}
+
+/** Garanties qu'on peut choisir une à une : celles des motos ne sont pas celles des voitures. */
+export const GARANTIES_MOTO = ['RC', 'PJ', 'IA', 'VOL', 'INC'] as const;
+/** Moto : vol et incendie se calculent sur la valeur de la moto. */
+export const GARANTIES_SUR_VALEUR = ['VOL', 'INC'] as const;
+
+export function garantieProposee(r: Pick<Reponses, 'categorie'>, code: string): boolean {
+  return estMoto(r) ? (GARANTIES_MOTO as readonly string[]).includes(code) : code !== 'IA';
+}
+
+/** Véhicule au sens de l'API (simulation et devis). */
+export function vehiculeApi(r: Reponses): Requete['vehicule'] {
+  if (estMoto(r)) {
+    const valeur = lireMontant(r.valeurDeclaree) ?? 0;
+    return {
+      categorie: r.categorie ?? 5,
+      energie: 'ESSENCE',               // sans effet sur la RC moto
+      puissanceFiscaleCv: 1,            // idem
+      remorque: false,
+      nombrePlaces: r.engin === 'TRIPORTEUR' ? 3 : 2,
+      valeurNeuve: valeur,
+      valeurDeclaree: valeur,
+      cylindreeCm3: lireCylindree(r.cylindree),
+      engin: r.engin,
+      usage: r.usage,
+    };
+  }
+  return {
+    categorie: r.categorie ?? 1,
+    energie: energie(r) ?? 'ESSENCE',
+    puissanceFiscaleCv: r.cv,
+    remorque: r.remorque,
+    nombrePlaces: r.places,
+    valeurNeuve: lireMontant(r.valeurNeuve) ?? 0,
+    valeurDeclaree: lireMontant(r.valeurDeclaree) ?? 0,
+  };
+}
+
 export const DUREES = [1, 3, 6, 12] as const;
 
 export function construireRequete(r: Reponses, garanties: readonly string[], dureeMois: number, dateDebut: string): Requete {
   return {
-    vehicule: {
-      categorie: r.categorie ?? 1,
-      energie: energie(r) ?? 'ESSENCE',
-      puissanceFiscaleCv: r.cv,
-      remorque: r.remorque,
-      nombrePlaces: r.places,
-      valeurNeuve: lireMontant(r.valeurNeuve) ?? 0,
-      valeurDeclaree: lireMontant(r.valeurDeclaree) ?? 0,
-    },
+    vehicule: vehiculeApi(r),
     garanties: [...garanties],
     dureeMois,
     dateDebut,

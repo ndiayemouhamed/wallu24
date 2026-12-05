@@ -153,6 +153,53 @@ class SimulationIT {
         assertErreur(simuler(compagnie), 422, "COMPAGNIE_INCONNUE", "compagnies");
     }
 
+    /** Moto (décision du 05/12/2026) : seules les compagnies qui tarifent la catégorie 5 répondent. */
+    @Test
+    void motoParCylindreeAvecLesCompagniesQuiAssurentLesMotos() throws Exception {
+        var moto = requete();
+        vehicule(moto).put("categorie", 5);
+        vehicule(moto).put("puissanceFiscaleCv", 1);
+        vehicule(moto).put("nombrePlaces", 2);
+        vehicule(moto).put("valeurNeuve", 0);
+        vehicule(moto).put("valeurDeclaree", 0);
+        vehicule(moto).put("cylindreeCm3", 125);
+        vehicule(moto).put("engin", "MOTO");
+        vehicule(moto).put("usage", "PERSONNEL");
+        moto.put("garanties", List.of("RC", "PJ", "IA"));
+        moto.put("dureeMois", 3);
+
+        var r = simuler(moto);
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        var offres = lire(r).get("offres");
+        assertThat(codesCompagnies(offres)).containsExactly("BAOBAB", "TERANGA");
+        var teranga = offres.get(1);
+        assertLigne(teranga.get("lignes").get(0), "RC", "ACCORDEE", 6_500L);    // 26 000 F par an, 51 à 125 cm³
+        assertLigne(teranga.get("lignes").get(1), "PJ", "ACCORDEE", 1_500L);
+        assertLigne(teranga.get("lignes").get(2), "IA", "ACCORDEE", 1_000L);
+        assertThat(teranga.get("complete").asBoolean()).isTrue();
+        assertThat(teranga.get("totalPrime").asLong()).isEqualTo(11_163L);
+
+        var triporteur = requete();
+        triporteur.putAll(moto);
+        var v = new HashMap<>(vehicule(moto));
+        v.put("engin", "TRIPORTEUR");
+        triporteur.put("vehicule", v);
+        triporteur.put("compagnies", List.of("TERANGA"));
+        triporteur.put("garanties", List.of("RC"));
+        triporteur.put("dureeMois", 12);
+        assertLigne(lire(simuler(triporteur)).get("offres").get(0).get("lignes").get(0), "RC", "ACCORDEE", 42_000L);
+
+        // Une voiture ne voit pas les compagnies qui n'assurent que les motos.
+        assertThat(codesCompagnies(lire(simuler(requete())).get("offres"))).doesNotContain("BAOBAB", "TERANGA");
+
+        var sansCylindree = requete();
+        sansCylindree.putAll(moto);
+        var sc = new HashMap<>(vehicule(moto));
+        sc.remove("cylindreeCm3");
+        sansCylindree.put("vehicule", sc);
+        assertErreur(simuler(sansCylindree), 400, "VALIDATION_ECHOUEE", "vehicule.cylindreeCm3");
+    }
+
     @Test
     void validationEn400() throws Exception {
         var duree = requete();

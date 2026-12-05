@@ -6,9 +6,11 @@ import { BRANCHES, COMPAGNIES, fauxServeur, json, rendreApp } from './outils';
 const routes = { 'GET /branches': () => json(BRANCHES), 'GET /compagnies': () => json(COMPAGNIES) };
 const serveur = () => fauxServeur(routes).fetchFn;
 
-it('ne propose que la catégorie 1 (particuliers)', async () => {
+it('propose les catégories 1 (particuliers) et 5 (moto), les autres plus tard', async () => {
   const r = await rendreApp(serveur(), '/simulation/categorie');
-  expect(screen.getByLabelText('Moto (2, 3, 4 roues), bientôt disponible')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText(/^Particuliers \/ Tourisme/));
+  expect(screen.getByLabelText(/^Transport \(privé\) de marchandises.*bientôt disponible/)).toBeTruthy();
+  expect(screen.queryByLabelText('Moto (2, 3, 4 roues), bientôt disponible')).toBeNull();
+  await fireEvent.press(screen.getByLabelText(/^Moto \(2, 3, 4 roues\)/));
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
+  expect(await screen.findByText('Votre moto')).toBeTruthy();
 });

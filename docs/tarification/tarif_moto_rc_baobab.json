@@ -1,0 +1,14 @@
+// Barème RC moto (catégorie 5) de BAOBAB. COMPAGNIE ET MONTANTS FICTIFS, pour la démonstration :
+// à remplacer par le barème d'un assureur partenaire. Prime annuelle en FCFA par engin (MOTO,
+// TRIPORTEUR) et tranche de cylindrée en cm³ (bornes incluses ; cylindreeMax absente = sans limite).
+// Tranches d'Assuraf : jusqu'à 50, 125, 400 cm³ et au-delà.
+[
+	{ "compagnie": "BAOBAB", "engin": "MOTO", "cylindreeMin": 1, "cylindreeMax": 50, "tarif": 19500 },
+	{ "compagnie": "BAOBAB", "engin": "MOTO", "cylindreeMin": 51, "cylindreeMax": 125, "tarif": 24500 },
+	{ "compagnie": "BAOBAB", "engin": "MOTO", "cylindreeMin": 126, "cylindreeMax": 400, "tarif": 40000 },
+	{ "compagnie": "BAOBAB", "engin": "MOTO", "cylindreeMin": 401, "tarif": 49000 },
+	{ "compagnie": "BAOBAB", "engin": "TRIPORTEUR", "cylindreeMin": 1, "cylindreeMax": 50, "tarif": 28000 },
+	{ "compagnie": "BAOBAB", "engin": "TRIPORTEUR", "cylindreeMin": 51, "cylindreeMax": 125, "tarif": 45000 },
+	{ "compagnie": "BAOBAB", "engin": "TRIPORTEUR", "cylindreeMin": 126, "cylindreeMax": 400, "tarif": 54000 },
+	{ "compagnie": "BAOBAB", "engin": "TRIPORTEUR", "cylindreeMin": 401, "tarif": 72000 }
+]

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { JETONS, ROUTES, VOITURE } from './donnees';
+import { JETONS, MOTO, ROUTES, VOITURE } from './donnees';
 
 /**
  * Responsivité : chaque écran de src/app, sur chaque taille de téléphone, ne doit avoir
@@ -81,6 +81,9 @@ const ECRANS: Ecran[] = [
   { fichier: 'simulation/offres', url: '/simulation/offres', simulation: true },
   { fichier: 'simulation/garanties', url: '/simulation/garanties', simulation: true },
   { fichier: 'simulation/aucune-offre', url: '/simulation/aucune-offre', simulation: true },
+  { fichier: 'simulation/vehicule', url: '/simulation/vehicule', nom: 'moto', simulation: true, voiture: MOTO },
+  { fichier: 'simulation/formules', url: '/simulation/formules', nom: 'formules moto', simulation: true, voiture: MOTO },
+  { fichier: 'simulation/garanties', url: '/simulation/garanties', nom: 'garanties moto', simulation: true, voiture: MOTO },
   { fichier: 'simulations', url: '/simulations', connecte: true },
   // Sans plaque : avec une plaque valide, l'écran demande le devis tout de suite et n'affiche pas le formulaire.
   { fichier: 'souscription/nouveau', url: '/souscription/nouveau?compagnie=AXA', connecte: true, simulation: true, voiture: { ...VOITURE, immatriculation: '' } },

@@ -1,5 +1,8 @@
 import { appeler, referenceCourte } from '../api/client';
-import { bornerCv, bornerPlaces, energie, formaterSaisie, libelleCarburant, lireMontant, REPONSES_VIDES, verifierVehicule } from '../simulation/regles';
+import {
+  bornerCv, bornerPlaces, energie, formaterSaisie, libelleCarburant, libelleMoto, lireCylindree, lireMontant, REPONSES_VIDES, signatureTarif,
+  verifierMoto, verifierVehicule,
+} from '../simulation/regles';
 
 describe('Saisie de la simulation', () => {
   it('lit et formate les montants', () => {
@@ -52,5 +55,25 @@ describe('Classement des échecs d\'appel', () => {
   });
   it('fabrique une référence lisible même sans instance', () => {
     expect(referenceCourte(null)).toMatch(/^[0-9A-F]{4}-[0-9A-F]{4}$/);
+  });
+});
+
+describe('moto (catégorie 5)', () => {
+  const moto = { ...REPONSES_VIDES, brancheId: 1, categorie: 5 };
+
+  it('exige année et cylindrée, la valeur reste facultative', () => {
+    expect(verifierMoto(moto, new Date('2026-12-05'))).toEqual({
+      annee: "Écrivez l'année, par exemple 2018", cylindree: 'Écrivez la cylindrée, par exemple 125',
+    });
+    expect(verifierMoto({ ...moto, annee: '2021', cylindree: '125' }, new Date('2026-12-05'))).toEqual({});
+    expect(verifierMoto({ ...moto, annee: '2021', cylindree: '0' }).cylindree).toBe('Cylindrée entre 1 et 5000 cm³');
+  });
+
+  it('lit la cylindrée et résume la moto', () => {
+    expect(lireCylindree('125')).toBe(125);
+    expect(lireCylindree('')).toBeNull();
+    expect(lireCylindree('6000')).toBeNull();
+    expect(libelleMoto({ engin: 'TRIPORTEUR', cylindree: '150' })).toBe('Triporteur · 150 cm³');
+    expect(signatureTarif({ ...moto, cylindree: '125' })).not.toBe(signatureTarif({ ...moto, cylindree: '126' }));
   });
 });
