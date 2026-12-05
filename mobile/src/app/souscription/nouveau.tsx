@@ -23,7 +23,7 @@ export default function NouveauDevis() {
   const { compagnie } = useLocalSearchParams<{ compagnie: string }>();
   const api = useApi();
   const noter = useJournal();
-  const { reponses: r, modifier } = useSimulation();
+  const { reponses: r, modifier, oublierBrouillon } = useSimulation();
   const [type, setType] = useState(() => typeIdentifiant(r.immatriculation));
   const [immat, setImmat] = useState(() => identifiantRepris(r.immatriculation));
   const [erreur, setErreur] = useState<string | null>(null);
@@ -41,6 +41,7 @@ export default function NouveauDevis() {
     setEnvoi(false);
     if (res.ok) {
       noter('devis_cree', { compagnie, origine: 'simulation' });
+      oublierBrouillon(); // le devis est enregistré : il se retrouve dans « Mes simulations »
       modifier({ immatriculation: normaliserImmatriculation(plaque) });
       router.replace(`/souscription/devis/${res.donnees.id}`);
     } else if (res.panne.type === 'saisie') {
@@ -51,7 +52,7 @@ export default function NouveauDevis() {
       auto.current = false;
       setPanne(res.panne);
     }
-  }, [api, compagnie, modifier, noter, r]);
+  }, [api, compagnie, modifier, noter, oublierBrouillon, r]);
 
   useEffect(() => { if (auto.current) creer(r.immatriculation); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

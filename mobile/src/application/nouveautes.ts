@@ -10,6 +10,13 @@ export type Nouveaute = { version: string; date: string; points: string[] };
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    version: '1.2.0',
+    date: '2026-12-05',
+    points: [
+      "Votre simulation est gardée sur le téléphone : si l'application se ferme, reprenez-la depuis l'accueil.",
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-03',
     points: [

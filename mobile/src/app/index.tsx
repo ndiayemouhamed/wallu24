@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appeler, type Branche, type Compagnie, type Contrat, type Moi } from '../api/client';
 import { useApi } from '../api/ContexteApi';
 import { useSession } from '../session/ContexteSession';
+import { cheminsReprise, resumeBrouillon } from '../simulation/brouillon';
 import { useSimulation } from '../simulation/ContexteSimulation';
 import { aujourdhui, dateCourte } from '../simulation/offres';
 import { bientotFini, echeance, partEcoulee, reponsesDepuisVehicule } from '../souscription/outils';
@@ -83,6 +84,8 @@ function AccueilInvite() {
         </View>
 
         <View style={[s.corps, { marginTop: -72 }]}>
+          {/* Visiteur revenu après une coupure : la reprise passe avant tout le reste. */}
+          <CarteReprise />
           <View style={[s.carteOmbre, { gap: 16 }]}>
             <Texte style={{ fontFamily: F.tresGras, fontSize: 15, color: V3.bleu }}>Que voulez-vous assurer ?</Texte>
             <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -218,6 +221,8 @@ function AccueilClient({ moi }: { moi: Moi }) {
             </View>
           )}
 
+          <CarteReprise />
+
           <Pressable testID="nouvelle-simulation" accessibilityRole="button" accessibilityLabel="Nouvelle simulation. Comparez les prix" onPress={demarrer.toutes}
             style={({ pressed }) => [s.carteBleue, { padding: 18 }, pressed && { opacity: 0.9 }]}>
             <View style={[s.carreIcone, { width: 52, height: 52, borderRadius: 16, backgroundColor: C.orange }]}><Icone nom="plus" taille={26} couleur={C.blanc} epaisseur={2.2} /></View>
@@ -287,6 +292,34 @@ function CarteContrat({ contrat: c, surRenouveler }: { contrat: Contrat; surReno
   );
 }
 
+/** Simulation interrompue (application fermée, réseau coupé) : on la reprend là où on l'avait laissée. */
+function CarteReprise() {
+  const { brouillon, modifier, oublierBrouillon } = useSimulation();
+  if (!brouillon) return null;
+  const reprendre = () => {
+    modifier(brouillon.reponses);
+    for (const chemin of cheminsReprise(brouillon.etape)) router.push(chemin);
+  };
+  const resume = resumeBrouillon(brouillon.reponses);
+  return (
+    <View testID="reprendre-simulation" style={[s.carte, s.reprise]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Reprendre ma simulation. ${resume}`} onPress={reprendre}
+        style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 }, pressed && { opacity: 0.8 }]}>
+        <View style={[s.carreIcone, { backgroundColor: '#FFF3EC' }]}><Icone nom="recharger" taille={22} couleur={C.orange} epaisseur={2} /></View>
+        <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+          <Texte style={{ fontFamily: F.tresGras, fontSize: 15, color: V3.bleu }}>Reprendre ma simulation</Texte>
+          <Texte style={{ fontSize: 12, color: GRIS }}>{resume}</Texte>
+        </View>
+        <Icone nom="chevron" taille={20} couleur={V3.bleu} epaisseur={2.2} />
+      </Pressable>
+      <Pressable testID="oublier-simulation" accessibilityRole="button" accessibilityLabel="Effacer cette simulation" onPress={oublierBrouillon}
+        hitSlop={8} style={({ pressed }) => [s.oublier, pressed && { backgroundColor: C.doux }]}>
+        <Icone nom="fermer" taille={16} couleur={GRIS} epaisseur={2} />
+      </Pressable>
+    </View>
+  );
+}
+
 function Section({ titre, children }: { titre: string; children: ReactNode }) {
   return (
     <View style={{ gap: 12 }}>
@@ -339,6 +372,8 @@ function BarreBas({ onglets }: { onglets: Onglet[] }) {
 
 const s = StyleSheet.create({
   plein: { flex: 1 },
+  reprise: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: '#FFD2BC' },
+  oublier: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   bandeau: { backgroundColor: V3.bleu, paddingHorizontal: 20, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
   ligneEntre: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   connexion: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)' },
