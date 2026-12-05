@@ -44,7 +44,9 @@ public enum CodeErreur {
     PRODUIT_INCOMPLET(422, "Produit incomplet"),
     CONTROLE_TARIF_REQUIS(422, "Contrôle des tarifs requis"),
     CONTRAT_NON_ANNULABLE(409, "Contrat non annulable"),
+    CARTE_GRISE_ILLISIBLE(422, "Carte grise illisible"),
     TROP_DE_REQUETES(429, "Trop de requêtes"),
+    LECTURE_INDISPONIBLE(503, "Lecture indisponible"),
     ERREUR_INTERNE(500, "Erreur interne");
 
     private static final String PREFIXE_TYPE = "urn:walloo24:erreur:";

@@ -1,0 +1,98 @@
+import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
+import { aVerifier, reponsesLues, type CarteGriseLue } from '../simulation/carteGrise';
+import { REPONSES_VIDES } from '../simulation/regles';
+import { BRANCHES, COMPAGNIES, fauxServeur, json, rendreApp } from './outils';
+
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  launchCameraAsync: jest.fn(async () => ({ canceled: false, assets: [{ uri: 'file:///photo.jpg', mimeType: 'image/jpeg' }] })),
+  launchImageLibraryAsync: jest.fn(async () => ({ canceled: false, assets: [{ uri: 'file:///photo.jpg', mimeType: 'image/jpeg' }] })),
+}));
+
+// Sur téléphone, un menu propose l'appareil photo ou la galerie : on choisit l'appareil photo.
+beforeEach(() => {
+  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, boutons) => { boutons?.[0]?.onPress?.(); });
+});
+
+/** Carte fictive. */
+const LUE: CarteGriseLue = {
+  immatriculation: 'AA 123 BB', titulaire: 'NDIAYE MODOU', datePremiereMiseEnCirculation: '2019-06-01', genre: 'Voiture Particulière',
+  carrosserie: null, categorie: null, marque: 'Hyundai', modele: 'Tucson', energie: 'DIESEL', puissanceCv: 9, cylindreeCm3: 2000, places: 7,
+  engin: null, aVerifier: ['places', 'titulaire'],
+};
+const VOITURE = { ...REPONSES_VIDES, brancheId: 1, categorie: 1 };
+const base = { 'GET /branches': () => json(BRANCHES), 'GET /compagnies': () => json(COMPAGNIES) };
+
+async function photographierLesDeuxFaces() {
+  expect(await screen.findByText('Photo du devant de la carte grise')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('photo-recto'));
+  expect(await screen.findByText('Retournez la carte grise')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('photo-verso'));
+}
+
+it('lit le recto et le verso, puis ouvre le véhicule prérempli à vérifier', async () => {
+  const { fetchFn, appels } = fauxServeur({ ...base, 'POST /simulations/carte-grise/lecture': () => json(LUE) });
+  const r = await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
+  await photographierLesDeuxFaces();
+
+  await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
+  expect(appels.filter((a) => a.chemin === '/simulations/carte-grise/lecture')).toHaveLength(1);
+  expect(await screen.findByTestId('bandeau-carte-grise')).toHaveTextContent(/Vérifiez surtout : places\./);
+  expect(screen.getByTestId('cv')).toHaveTextContent('9');
+  expect(screen.getByTestId('places')).toHaveTextContent('7');
+  expect(screen.getByTestId('annee').props.value).toBe('2019');
+  expect(screen.getByTestId('marque').props.value).toBe('Hyundai Tucson');
+});
+
+it('lecture impossible : la saisie à la main, sans bandeau', async () => {
+  const { fetchFn } = fauxServeur({ ...base, 'POST /simulations/carte-grise/lecture': () => json({ code: 'LECTURE_INDISPONIBLE', status: 503 }, 503) });
+  const r = await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
+  await photographierLesDeuxFaces();
+
+  expect(await screen.findByText('Lecture impossible pour le moment')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('remplir-main'));
+  await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
+  expect(screen.queryByTestId('bandeau-carte-grise')).toBeNull();
+});
+
+it('carte illisible : on peut reprendre les photos', async () => {
+  const { fetchFn } = fauxServeur({ ...base, 'POST /simulations/carte-grise/lecture': () => json({ code: 'CARTE_GRISE_ILLISIBLE', status: 422 }, 422) });
+  await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
+  await photographierLesDeuxFaces();
+
+  expect(await screen.findByText('Carte difficile à lire')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('reprendre'));
+  expect(await screen.findByText('Photo du devant de la carte grise')).toBeTruthy();
+});
+
+it('« Saisir à la main » ouvre le véhicule vide', async () => {
+  const { fetchFn, appels } = fauxServeur(base);
+  const r = await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
+  await fireEvent.press(await screen.findByTestId('saisir-main'));
+  await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
+  expect(appels.some((a) => a.chemin.includes('carte-grise'))).toBe(false);
+});
+
+describe('reponsesLues', () => {
+  it('voiture : puissance, places, carburant, année, plaque et marque', () => {
+    expect(reponsesLues(LUE, { categorie: 1 })).toEqual({
+      immatriculation: 'AA 123 BB', annee: '2019', marque: 'Hyundai Tucson', places: 7, cv: 9, carburant: 'DIESEL', moteurHybride: null,
+    });
+  });
+
+  it('moto : cylindrée et engin, pas la puissance', () => {
+    const moto = { ...LUE, genre: 'Motocyclette', engin: 'MOTO' as const, cylindreeCm3: 125, puissanceCv: 2, marque: 'Yamaha', modele: null };
+    expect(reponsesLues(moto, { categorie: 5 })).toEqual({ immatriculation: 'AA 123 BB', annee: '2019', marque: 'Yamaha', cylindree: '125', engin: 'MOTO' });
+  });
+
+  it('un champ non lu garde la saisie', () => {
+    const vide: CarteGriseLue = { ...LUE, immatriculation: null, datePremiereMiseEnCirculation: null, marque: null, energie: null, puissanceCv: null, places: null };
+    expect(reponsesLues(vide, { categorie: 1 })).toEqual({});
+  });
+
+  it('ne cite que les champs de l’écran', () => {
+    expect(aVerifier(LUE, { categorie: 1 })).toBe('places');
+    expect(aVerifier({ ...LUE, aVerifier: ['puissanceCv', 'cylindreeCm3'] }, { categorie: 5 })).toBe('cylindrée');
+  });
+});

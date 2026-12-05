@@ -76,6 +76,8 @@ const ECRANS: Ecran[] = [
   { fichier: 'compte/supprimer', url: '/compte/supprimer', nom: 'supprimer (code secret)', connecte: true, preparer: async (p) => { await appuyer(p, 'case-compris'); await appuyer(p, 'supprimer'); } },
   { fichier: 'simulation/branche', url: '/simulation/branche' },
   { fichier: 'simulation/categorie', url: '/simulation/categorie', simulation: true },
+  { fichier: 'simulation/carte-grise', url: '/simulation/carte-grise', simulation: true },
+  { fichier: 'simulation/carte-grise', url: '/simulation/carte-grise', nom: 'carte grise (moto)', simulation: true, voiture: MOTO },
   { fichier: 'simulation/vehicule', url: '/simulation/vehicule', simulation: true },
   { fichier: 'simulation/formules', url: '/simulation/formules', simulation: true },
   { fichier: 'simulation/offres', url: '/simulation/offres', simulation: true },

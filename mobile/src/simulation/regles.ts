@@ -42,6 +42,8 @@ export type Reponses = {
   /** Étape 1 : la voiture. Immatriculation et année ne changent pas le prix : gardées pour la souscription (lot 2). */
   immatriculation: string;
   annee: string;
+  /** Marque et modèle lus sur la carte grise (facultatif, sans effet sur le prix). */
+  marque: string;
   places: number;
   carburant: Carburant | null;
   moteurHybride: MoteurHybride | null;
@@ -61,7 +63,7 @@ export type Reponses = {
 };
 export const REPONSES_VIDES: Reponses = {
   brancheId: null, categorie: null,
-  immatriculation: '', annee: '', places: PLACES_DEFAUT, carburant: null, moteurHybride: null, cv: CV_DEFAUT,
+  immatriculation: '', annee: '', marque: '', places: PLACES_DEFAUT, carburant: null, moteurHybride: null, cv: CV_DEFAUT,
   valeurNeuve: '', valeurDeclaree: '', remorque: false,
   engin: 'MOTO', cylindree: '', usage: 'PERSONNEL',
   dureeMois: 12, dateDebut: null, formule: 'CONFORT', garantiesPerso: ['RC'],

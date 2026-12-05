@@ -53,6 +53,7 @@ export function vehiculeApi(r: Reponses): Requete['vehicule'] {
       cylindreeCm3: lireCylindree(r.cylindree),
       engin: r.engin,
       usage: r.usage,
+      ...(r.marque ? { marque: r.marque } : {}),
     };
   }
   return {
@@ -63,6 +64,7 @@ export function vehiculeApi(r: Reponses): Requete['vehicule'] {
     nombrePlaces: r.places,
     valeurNeuve: lireMontant(r.valeurNeuve) ?? 0,
     valeurDeclaree: lireMontant(r.valeurDeclaree) ?? 0,
+    ...(r.marque ? { marque: r.marque } : {}),
   };
 }
 

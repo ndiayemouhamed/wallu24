@@ -55,3 +55,13 @@ it("ne demande que les pièces exigées pour le produit (BO-T6)", async () => {
   expect(screen.getByText('Carte grise (devant), Pièce d\'identité (devant)')).toBeTruthy();
   expect(screen.getByTestId('continuer')).not.toBeDisabled();
 });
+
+it("pièce d'identité facultative quand le produit n'exige que la carte grise", async () => {
+  const { fetchFn } = fauxServeur({ ...CONNECTE, 'GET /souscriptions/devis/devis-1': () => json(devis({
+    piecesRequises: ['CARTE_GRISE_RECTO', 'CARTE_GRISE_VERSO'], piecesDeposees: ['CARTE_GRISE_RECTO', 'CARTE_GRISE_VERSO'] })) });
+  await rendreApp(fetchFn, '/souscription/pieces/devis-1', undefined, 'r'.repeat(40));
+  expect(await screen.findByText('FACULTATIF')).toBeTruthy();
+  expect(screen.getByTestId('photo-PIECE_IDENTITE_RECTO')).toBeTruthy();
+  expect(screen.getByTestId('photo-PIECE_IDENTITE_VERSO')).toBeTruthy();
+  expect(screen.getByTestId('continuer')).not.toBeDisabled();
+});

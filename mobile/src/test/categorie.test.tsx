@@ -14,6 +14,8 @@ it('propose les catégories 1 (particuliers) et 5 (moto), les autres plus tard',
   const titres = screen.getAllByText(/^(Particuliers \/|Moto \(|Transport \()/).map((n) => String(n.props.children));
   expect(titres.slice(0, 3)).toEqual(['Particuliers / Tourisme', 'Moto (2, 3, 4 roues)', 'Transport (privé) de marchandises']);
   await fireEvent.press(screen.getByLabelText(/^Moto \(2, 3, 4 roues\)/));
+  await waitFor(() => expect(r.getPathname()).toBe('/simulation/carte-grise'));
+  await fireEvent.press(await screen.findByTestId('saisir-main'));
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
   expect(await screen.findByText('Votre moto')).toBeTruthy();
 });

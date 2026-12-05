@@ -30,6 +30,12 @@ spring:
         jdbc:
           time_zone: UTC
 
+  # Lecture de la carte grise : deux photos de 5 Mo au plus (vérifié par l'application).
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 13MB
+
   # Messages de validation en français, quel que soit Accept-Language.
   web:
     locale: fr_FR
@@ -97,6 +103,20 @@ walloo:
     api: ${WALLOO_EXPO_API:https://api.expo.dev/graphql}
     jeton: ${WALLOO_EXPO_JETON:}
     projet: ${WALLOO_EXPO_PROJET:d6348a78-a993-4c09-a379-1ae9d03e5a3e}
+
+  # Lecture automatique de la carte grise (modèle de vision). fournisseur claude (défaut) : API Claude,
+  # sans clé la lecture est désactivée (503 LECTURE_INDISPONIBLE) et l'application propose la saisie à
+  # la main. fournisseur ollama : modèle local (Qwen3-VL par défaut), pour essayer sans clé.
+  # Modèle vide : claude-sonnet-5-5 (claude) ou qwen3-vl:8b (ollama).
+  lecture-carte-grise:
+    fournisseur: ${WALLOO_LECTURE_CARTE_GRISE_FOURNISSEUR:claude}
+    api: ${WALLOO_LECTURE_CARTE_GRISE_API:https://api.anthropic.com/v1/messages}
+    ollama-api: ${WALLOO_OLLAMA_URL:http://localhost:11434}
+    # Ollama Cloud (WALLOO_OLLAMA_URL=https://ollama.com) : clé créée sur ollama.com/settings/keys.
+    ollama-cle: ${OLLAMA_API_KEY:}
+    cle-api: ${ANTHROPIC_API_KEY:}
+    modele: ${WALLOO_LECTURE_CARTE_GRISE_MODELE:}
+    lectures-par-minute: 5
 
   # Fuseau de référence pour les règles métier datées (ex. date de début ≥ aujourd'hui).
   fuseau-horaire: Africa/Dakar

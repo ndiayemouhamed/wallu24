@@ -49,7 +49,7 @@ function useDemarrer() {
       const auto = branches?.find((b) => b.type === 'AUTO');
       if (!auto) { router.push('/simulation/branche'); return; }
       modifier({ brancheId: auto.id, categorie: 1, ...(cv ? { cv } : {}) });
-      router.push('/simulation/vehicule');
+      router.push('/simulation/carte-grise');
     },
     /** Moto, scooter ou triporteur : catégorie 5. */
     moto: () => {
@@ -57,7 +57,7 @@ function useDemarrer() {
       const auto = branches?.find((b) => b.type === 'AUTO');
       if (!auto) { router.push('/simulation/branche'); return; }
       modifier({ brancheId: auto.id, categorie: 5 });
-      router.push('/simulation/vehicule');
+      router.push('/simulation/carte-grise');
     },
   };
 }

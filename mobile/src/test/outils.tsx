@@ -10,6 +10,7 @@ import Bientot from '../app/bientot';
 import ChoixBranche from '../app/simulation/branche';
 import ChoixCategorie from '../app/simulation/categorie';
 import Vehicule from '../app/simulation/vehicule';
+import CarteGrise from '../app/simulation/carte-grise';
 import Formules from '../app/simulation/formules';
 import Offres from '../app/simulation/offres';
 import AucuneOffre from '../app/simulation/aucune-offre';
@@ -87,7 +88,7 @@ export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Repo
   }
   return renderRouter({
     _layout: Disposition, index: Accueil, bientot: Bientot,
-    'simulation/branche': ChoixBranche, 'simulation/categorie': ChoixCategorie, 'simulation/vehicule': Vehicule, 'simulation/formules': Formules,
+    'simulation/branche': ChoixBranche, 'simulation/categorie': ChoixCategorie, 'simulation/carte-grise': CarteGrise, 'simulation/vehicule': Vehicule, 'simulation/formules': Formules,
     'compte/inscription': Inscription, 'compte/code': CodeRecu, 'compte/code-secret': CodeSecret, 'compte/connexion': Connexion, 'compte/index': Parametres,
     'compte/parrainage': Parrainage, 'compte/code-promo': CodePromo, 'compte/service-client': ServiceClient, 'compte/faq': Faq,
     'compte/modifier-code': ModifierCode, 'compte/appareils': Appareils, 'compte/deconnexion': Deconnexion, 'compte/supprimer': Supprimer,

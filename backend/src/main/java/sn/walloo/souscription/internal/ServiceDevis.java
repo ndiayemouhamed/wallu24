@@ -39,7 +39,11 @@ class ServiceDevis {
     static final int VALIDITE_MINUTES = 30;
     static final int CONSERVATION_JOURS = 15;
     /** Pièces exigées par défaut (P12) ; réglables par produit (BO-T6). */
-    static final List<TypePiece> PIECES_REQUISES = List.of(TypePiece.values());
+    /**
+     * Par défaut, la carte grise seule (recto et verso, lue au début du parcours) : la pièce d'identité est
+     * facultative (décision du 05/12/2026). Un produit peut l'exiger dans le back office (BO-T6).
+     */
+    static final List<TypePiece> PIECES_REQUISES = List.of(TypePiece.CARTE_GRISE_RECTO, TypePiece.CARTE_GRISE_VERSO);
 
     private final SimulateurAuto simulateur;
     private final FraisOperation fraisOperation;
@@ -166,7 +170,7 @@ class ServiceDevis {
         return Duration.ofDays(parametres.entier(sn.walloo.common.api.Parametres.CONSERVATION_DEVIS_JOURS, CONSERVATION_JOURS));
     }
 
-    /** Pièces exigées pour le produit Auto de la compagnie (BO-T6), toutes par défaut, dans l'ordre de {@link TypePiece}. */
+    /** Pièces exigées pour le produit Auto de la compagnie (BO-T6), carte grise par défaut, dans l'ordre de {@link TypePiece}. */
     List<TypePiece> piecesRequises(String compagnie) {
         return piecesRequisesProduit(compagnie + "-AUTO");
     }

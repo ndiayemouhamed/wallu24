@@ -15,10 +15,12 @@ describe('Accueil sans compte', () => {
     for (const t of ['Mes simulations', 'Mes contrats', 'Mes objets', 'Sinistres']) expect(screen.queryByText(t)).toBeNull();
     expect(await screen.findByLabelText('Logo AXA Sénégal')).toBeTruthy();
   });
-  it('« Voir les prix » ouvre directement la fiche de la voiture', async () => {
+  it('« Voir les prix » ouvre la photo de la carte grise, puis la fiche de la voiture', async () => {
     const r = await rendreApp(serveur());
     await screen.findByLabelText('Logo AXA Sénégal'); // les branches arrivent en même temps
     await fireEvent.press(screen.getByTestId('accueil-voir-prix'));
+    await waitFor(() => expect(r.getPathname()).toBe('/simulation/carte-grise'));
+    await fireEvent.press(await screen.findByTestId('saisir-main'));
     await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
   });
 });

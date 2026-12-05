@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Platform } from 'react-native';
 import { memoireAppareil, type Memoire } from '../application/stockage';
 import { aGarder, CLE_BROUILLON, estEtape, lireBrouillon, type Brouillon } from './brouillon';
+import type { CarteGriseSimulation } from './carteGrise';
 import type { Resultat } from './offres';
 import { REPONSES_VIDES, type Reponses } from './regles';
 
@@ -17,6 +18,9 @@ type Valeur = {
   brouillon: Brouillon | null;
   /** Oublie le brouillon (devis créé, ou « × » sur la carte de l'accueil). */
   oublierBrouillon: () => void;
+  /** Photos de la carte grise et champs lus, en mémoire seulement : préremplissage, puis pièces du devis. */
+  carteGrise: CarteGriseSimulation | null;
+  garderCarteGrise: (c: CarteGriseSimulation | null) => void;
 };
 const Contexte = createContext<Valeur | null>(null);
 
@@ -40,6 +44,7 @@ export function FournisseurSimulation({ children, initial = REPONSES_VIDES, memo
 }) {
   const [reponses, setReponses] = useState<Reponses>(() => ({ ...initial, ...reponsesDeTest() }));
   const [brouillon, setBrouillon] = useState<Brouillon | null>(null);
+  const [carteGrise, garderCarteGrise] = useState<CarteGriseSimulation | null>(null);
   const modifier = useCallback((c: Partial<Reponses>) => setReponses((r) => ({ ...r, ...c })), []);
   const cache = useRef(new Map<string, Resultat>()).current;
   const chemin = usePathname();
@@ -63,9 +68,9 @@ export function FournisseurSimulation({ children, initial = REPONSES_VIDES, memo
     setBrouillon(null);
     void memoire.ecrire('').catch(() => undefined);
   }, [memoire]);
-  const recommencer = useCallback(() => { setReponses(REPONSES_VIDES); cache.clear(); oublierBrouillon(); }, [cache, oublierBrouillon]);
-  const valeur = useMemo(() => ({ reponses, modifier, recommencer, cache, brouillon, oublierBrouillon }),
-    [reponses, modifier, recommencer, cache, brouillon, oublierBrouillon]);
+  const recommencer = useCallback(() => { setReponses(REPONSES_VIDES); cache.clear(); oublierBrouillon(); garderCarteGrise(null); }, [cache, oublierBrouillon]);
+  const valeur = useMemo(() => ({ reponses, modifier, recommencer, cache, brouillon, oublierBrouillon, carteGrise, garderCarteGrise }),
+    [reponses, modifier, recommencer, cache, brouillon, oublierBrouillon, carteGrise]);
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }
 

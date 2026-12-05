@@ -88,12 +88,12 @@ class ParametresSouscriptionIT {
     @Test
     void piecesExigeesParProduit() throws Exception {
         var chemin = "/catalogue/produits/NSIA-AUTO/pieces-requises";
-        assertThat(lire(envoyer("GET", chemin, gestionnaire, null)).get("pieces").size()).isEqualTo(4);
+        assertThat(lire(envoyer("GET", chemin, gestionnaire, null)).get("pieces").size()).isEqualTo(2); // carte grise par défaut
         var r = envoyer("PUT", chemin, gestionnaire, Map.of("pieces", List.of("PIECE_IDENTITE_RECTO", "CARTE_GRISE_RECTO")));
         assertThat(r.statusCode()).isEqualTo(200);
         assertThat(lire(r).get("pieces").toString()).isEqualTo("[\"CARTE_GRISE_RECTO\",\"PIECE_IDENTITE_RECTO\"]");
         assertThat(devis.piecesRequises("NSIA")).extracting(Enum::name).containsExactly("CARTE_GRISE_RECTO", "PIECE_IDENTITE_RECTO");
-        assertThat(devis.piecesRequises("AXA")).hasSize(4);
+        assertThat(devis.piecesRequises("AXA")).extracting(Enum::name).containsExactly("CARTE_GRISE_RECTO", "CARTE_GRISE_VERSO");
         assertThat(envoyer("PUT", chemin, vendeur, Map.of("pieces", List.of())).statusCode()).isEqualTo(403);
         assertThat(lire(envoyer("PUT", chemin, plateforme, Map.of("pieces", List.of()))).get("pieces").size()).isZero();
     }

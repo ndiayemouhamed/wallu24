@@ -1059,6 +1059,50 @@ paths:
         '422': { $ref: '#/components/responses/RegleMetier' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  /simulations/carte-grise/lecture:
+    post:
+      tags: [Simulation]
+      operationId: lireCarteGrise
+      summary: Lire la carte grise (recto et verso) pour préremplir le véhicule
+      description: |
+        Public, rien n'est enregistré, limité à 5 lectures par minute et par adresse IP.
+
+        Deux photos (`recto`, `verso`) : JPEG, PNG ou WebP reconnus à leurs premiers octets,
+        5 Mo au plus chacune (sinon `415 TYPE_MEDIA_NON_SUPPORTE` ou `413 FICHIER_TROP_VOLUMINEUX`).
+        Un modèle de vision lit les champs imprimés ; un champ absent ou illisible vaut `null`
+        et `aVerifier` cite ceux lus avec un doute. Le client vérifie toujours avant les prix.
+
+        - Photos qui ne montrent pas une carte grise lisible : `422 CARTE_GRISE_ILLISIBLE`.
+        - Lecture non configurée ou service de lecture en panne : `503 LECTURE_INDISPONIBLE`.
+        Dans les deux cas, l'application propose la saisie à la main.
+      security: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [recto, verso]
+              properties:
+                recto: { type: string, format: binary, description: "Face avec l'immatriculation et le titulaire." }
+                verso: { type: string, format: binary, description: "Face avec la marque, l'énergie, la puissance et les places." }
+            encoding:
+              recto: { contentType: 'image/jpeg, image/png, image/webp' }
+              verso: { contentType: 'image/jpeg, image/png, image/webp' }
+      responses:
+        '200':
+          description: Champs lus
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CarteGriseLue' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '413': { $ref: '#/components/responses/FichierTropVolumineux' }
+        '415': { $ref: '#/components/responses/TypeMediaNonSupporte' }
+        '422': { $ref: '#/components/responses/RegleMetier' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
+        '503': { $ref: '#/components/responses/LectureIndisponible' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
   # ======================= Lot 2 : souscription =======================
   /souscriptions/devis:
     post:
@@ -3202,6 +3246,11 @@ components:
             code: CATEGORIE_NON_SUPPORTEE
             erreurs:
               - { champ: vehicule.categorie, message: "valeur reçue 4, aucun barème" }
+    LectureIndisponible:
+      description: Lecture automatique non configurée ou en panne (`LECTURE_INDISPONIBLE`) ; saisir à la main.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
     TropDeRequetes:
       description: Limite de débit atteinte (`TROP_DE_REQUETES`).
       headers:
@@ -3275,7 +3324,9 @@ components:
         - PRODUIT_INCOMPLET
         - CONTROLE_TARIF_REQUIS
         - CONTRAT_NON_ANNULABLE
+        - CARTE_GRISE_ILLISIBLE
         - TROP_DE_REQUETES
+        - LECTURE_INDISPONIBLE
         - ERREUR_INTERNE
 
     # ---------- Inscription d'un client ----------
@@ -3750,6 +3801,37 @@ components:
             Facultatif, sans effet sur la prime (S6). L'application moto envoie PERSONNEL ou PROFESSIONNEL ;
             à la souscription, seules ces deux valeurs sont acceptées.
         visiteTechniqueValideJusquAu: { type: [string, 'null'], format: date, description: "Facultatif, sans effet sur la prime (S6)." }
+    CarteGriseLue:
+      type: object
+      description: |
+        Champs lus sur la carte grise (« Certificat d'immatriculation et d'aptitude technique »).
+        Recto : immatriculation, titulaire, date de 1re mise en circulation. Verso : le reste.
+      required: [aVerifier]
+      properties:
+        immatriculation: { type: [string, 'null'], description: "Au format des plaques de l'API, par exemple « AB 416 HV »." }
+        titulaire: { type: [string, 'null'], description: "Nom imprimé, sans la civilité." }
+        datePremiereMiseEnCirculation: { type: [string, 'null'], format: date }
+        genre: { type: [string, 'null'], maxLength: 50, description: "Tel qu'imprimé (J), par exemple « Voiture Particulière »." }
+        carrosserie: { type: [string, 'null'], maxLength: 50 }
+        categorie: { type: [string, 'null'], maxLength: 50, description: "Catégorie imprimée (J1), par exemple « Véhicule Particulier Personnel »." }
+        marque: { type: [string, 'null'], maxLength: 50 }
+        modele: { type: [string, 'null'], maxLength: 50, description: Appellation commerciale. }
+        energie:
+          type: [string, 'null']
+          enum: [ESSENCE, DIESEL, ELECTRIQUE, HYBRIDE, null]
+          description: Carburant reconnu ; null si l'énergie imprimée n'est pas reconnue.
+        puissanceCv: { type: [integer, 'null'], minimum: 1, maximum: 99, description: Puissance fiscale (P6). }
+        cylindreeCm3: { type: [integer, 'null'], minimum: 1, maximum: 10000 }
+        places: { type: [integer, 'null'], minimum: 1, maximum: 100 }
+        engin:
+          oneOf:
+            - $ref: '#/components/schemas/Engin'
+            - type: 'null'
+          description: Deux ou trois-roues d'après le genre (catégorie 5) ; null pour une voiture.
+        aVerifier:
+          type: array
+          description: Noms des champs ci-dessus lus avec un doute.
+          items: { type: string }
     SimulationAutoRequete:
       type: object
       required: [vehicule, garanties, dureeMois, dateDebut]

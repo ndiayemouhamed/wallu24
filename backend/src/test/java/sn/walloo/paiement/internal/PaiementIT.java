@@ -142,7 +142,7 @@ class PaiementIT {
         var r = payer("/souscriptions/devis/" + devis + "/paiements", "cle-" + UUID.randomUUID(), "WAVE");
         assertThat(r.statusCode()).isEqualTo(422);
         assertThat(lire(r).get("code").asString()).isEqualTo("PIECE_MANQUANTE");
-        assertThat(lire(r).get("erreurs").size()).isEqualTo(4);
+        assertThat(lire(r).get("erreurs").size()).isEqualTo(2); // carte grise recto et verso ; identité facultative
         assertThat(envoyer("POST", "/souscriptions/devis/" + devis + "/paiements", client, Map.of("moyen", "WAVE")).statusCode()).isEqualTo(400);
     }
 

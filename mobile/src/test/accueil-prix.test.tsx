@@ -17,6 +17,8 @@ it('affiche le prix « à partir de » de la puissance choisie, puis ouvre la fi
   expect(screen.getByTestId('a-partir-de')).toHaveTextContent(/2\s605\sF par mois/);
   await screen.findByLabelText('Logo AXA Sénégal'); // les branches arrivent en même temps
   await fireEvent.press(screen.getByTestId('accueil-voir-prix'));
+  await waitFor(() => expect(r.getPathname()).toBe('/simulation/carte-grise'));
+  await fireEvent.press(await screen.findByTestId('saisir-main'));
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
   expect(await screen.findByTestId('cv')).toHaveTextContent('3');
 });

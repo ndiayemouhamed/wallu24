@@ -88,7 +88,7 @@ class DevisIT {
         assertThat(d.get("fraisOperation").get("montant").asLong()).isEqualTo(attendu);
         assertThat(d.get("totalAPayer").asLong()).isEqualTo(d.get("primeTtc").asLong() + attendu);
         assertThat(d.get("dateFin").asString()).isEqualTo(demain.plusMonths(12).minusDays(1).toString());
-        assertThat(d.get("piecesRequises").size()).isEqualTo(4);
+        assertThat(d.get("piecesRequises").toString()).isEqualTo("[\"CARTE_GRISE_RECTO\",\"CARTE_GRISE_VERSO\"]");
         assertThat(d.get("reseau").isNull()).isTrue();
         assertThat(d.get("vehicule").get("immatriculation").asString()).isEqualTo(plaque('A'));
 
