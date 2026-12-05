@@ -61,6 +61,14 @@ const PUISSANCES = [
   { libelle: '8 CV +', min: 8, cv: 8 },
 ] as const;
 
+/**
+ * Prix mensuel affiché à l'accueil : le prix annuel divisé par 12, arrondi au franc supérieur.
+ * Le contrat reste annuel (le contrat d'un mois coûte plus cher au mois) : la ligne du dessous le dit.
+ */
+function parMois(annuel: number): number {
+  return Math.ceil(annuel / 12);
+}
+
 /** Prix « à partir de » par puissance (une lecture, mise en cache par le serveur) ; vide en cas d'échec. */
 function usePrixMinimum(): Record<number, number> {
   const api = useApi();
@@ -138,9 +146,12 @@ function AccueilInvite() {
               </View>
             </View>
             {aPartirDe !== undefined && (
-              <Texte testID="a-partir-de" accessibilityLiveRegion="polite" style={{ fontSize: 14, color: GRIS, textAlign: 'center' }}>
-                {'À partir de '}<Texte style={{ fontSize: 18, fontFamily: F.tresGras, color: V3.bleu }}>{`${formaterMontant(aPartirDe)}\u00a0F`}</Texte>{' par an'}
-              </Texte>
+              <View testID="a-partir-de" accessibilityLiveRegion="polite" style={{ gap: 2, alignItems: 'center' }}>
+                <Texte style={{ fontSize: 14, color: GRIS, textAlign: 'center' }}>
+                  {'À partir de '}<Texte style={{ fontSize: 18, fontFamily: F.tresGras, color: V3.bleu }}>{`${formaterMontant(parMois(aPartirDe))}\u00a0F`}</Texte>{' par mois'}
+                </Texte>
+                <Texte style={{ fontSize: 12, color: GRIS, textAlign: 'center' }}>{`Contrat d'un an : ${formaterMontant(aPartirDe)}\u00a0F`}</Texte>
+              </View>
             )}
             <Pressable testID="accueil-voir-prix" accessibilityRole="button" onPress={() => demarrer.voiture(PUISSANCES[puissance].cv)}
               style={({ pressed }) => [s.cta, pressed && { opacity: 0.88 }]}>
