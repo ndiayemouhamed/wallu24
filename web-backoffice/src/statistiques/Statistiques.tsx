@@ -7,7 +7,9 @@ import { jourDakar } from './outils';
 
 /** Étapes de l'entonnoir, dans l'ordre du parcours de souscription de l'application. */
 export const ETAPES: Record<string, string> = {
-  simulation_lancee: 'Simulation lancée',
+  simulation_commencee: 'Simulation commencée',
+  vehicule_renseigne: 'Véhicule renseigné',
+  simulation_lancee: 'Prix affichés',
   offre_choisie: 'Offre choisie',
   devis_cree: 'Devis créé',
   pieces_deposees: 'Pièces déposées',
@@ -19,6 +21,12 @@ const PLATEFORMES: Record<string, string> = { android: 'Android', ios: 'iPhone',
 
 const nombre = (n: number) => n.toLocaleString('fr-FR');
 const pourcent = (n: number, total: number) => (total === 0 ? '—' : `${Math.round((n / total) * 100)} %`);
+
+/** Part des sessions perdues entre deux étapes de l'entonnoir (null : première étape ou aucune session avant). */
+export function abandon(avant: number | undefined, apres: number): number | null {
+  if (avant === undefined || avant <= 0) return null;
+  return Math.max(0, Math.round(((avant - apres) / avant) * 100));
+}
 
 /** Statistiques d'usage : clients inscrits et actifs, appareils, entonnoir de souscription, écrans vus. */
 export function Statistiques() {
@@ -79,13 +87,17 @@ export function Statistiques() {
         <div className="deux-colonnes">
           <div className="carte">
             <h2 className="titre-carte">Parcours de souscription</h2>
-            <p className="aide">Sessions de l'application ayant atteint chaque étape ; le pourcentage compare à la première étape.</p>
+            <p className="aide">Sessions de l'application ayant atteint chaque étape ; le pourcentage compare à la première étape, « − » indique les abandons depuis l'étape précédente.</p>
             <ul className="barres entonnoir" aria-label="Entonnoir de souscription">
-              {donnees.entonnoir.map((e) => (
-                <li key={e.etape}><span>{ETAPES[e.etape] ?? e.etape}</span>
-                  <span className="barre"><span style={{ width: `${(e.sessions / maxEtape) * 100}%` }} /></span>
-                  <span className="chiffres">{nombre(e.sessions)} · {pourcent(e.sessions, premiere)}</span></li>
-              ))}
+              {donnees.entonnoir.map((e, i) => {
+                const perte = abandon(donnees.entonnoir[i - 1]?.sessions, e.sessions);
+                return (
+                  <li key={e.etape}><span>{ETAPES[e.etape] ?? e.etape}</span>
+                    <span className="barre"><span style={{ width: `${(e.sessions / maxEtape) * 100}%` }} /></span>
+                    <span className="chiffres">{nombre(e.sessions)} · {pourcent(e.sessions, premiere)}
+                      {perte !== null && <span className="abandon" title="Sessions perdues depuis l'étape précédente"> · −{perte} %</span>}</span></li>
+                );
+              })}
             </ul>
           </div>
           <div className="carte">

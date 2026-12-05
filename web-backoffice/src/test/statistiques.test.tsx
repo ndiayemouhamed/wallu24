@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { menuPour } from '../cadre/menu';
 import { resumeNavigateur } from '../statistiques/Connexions';
 import { csvActivite, graduations } from '../statistiques/GraphiqueActivite';
+import { abandon } from '../statistiques/Statistiques';
 import { fauxServeur, jetons, json, MOI_PLATEFORME } from './fauxServeur';
 import { rendreApp } from './rendu';
 
@@ -17,6 +18,7 @@ const STATISTIQUES = {
   utilisateurs: { inscrits: 1250, nouveaux: 84, actifs: 410, visiteurs: 530, appareils: 980, sessions: 3120 },
   parJour: [{ jour: '2026-11-30', nouveaux: 3, actifs: 40, visiteurs: 48, appareils: 90 }, { jour: '2026-12-01', nouveaux: 5, actifs: 52, visiteurs: 47, appareils: 101 }],
   entonnoir: [
+    { etape: 'simulation_commencee', sessions: 600 }, { etape: 'vehicule_renseigne', sessions: 480 },
     { etape: 'simulation_lancee', sessions: 400 }, { etape: 'offre_choisie', sessions: 220 }, { etape: 'devis_cree', sessions: 150 },
     { etape: 'pieces_deposees', sessions: 90 }, { etape: 'paiement_lance', sessions: 70 }, { etape: 'paiement_reussi', sessions: 60 },
   ],
@@ -46,6 +48,13 @@ describe('Statistiques', () => {
     expect(entrees(gestionnaire)).not.toContain('connexions');
   });
 
+  it('calcule les abandons entre deux étapes', () => {
+    expect(abandon(undefined, 10)).toBeNull();
+    expect(abandon(0, 0)).toBeNull();
+    expect(abandon(400, 220)).toBe(45);
+    expect(abandon(10, 12)).toBe(0); // une étape peut être atteinte sans la précédente (renouvellement)
+  });
+
   it("affiche les utilisateurs et l'entonnoir de souscription", async () => {
     const { fetchFn, appels } = connecte({ 'GET /statistiques': () => json(STATISTIQUES) });
     rendreApp(fetchFn, '/statistiques');
@@ -54,7 +63,11 @@ describe('Statistiques', () => {
     expect(screen.getByText('1 250 clients inscrits au total')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Activité par jour/ })).toBeInTheDocument();
     expect(screen.getByText('Paiement réussi')).toBeInTheDocument();
-    expect(screen.getByText('60 · 15 %')).toBeInTheDocument();
+    expect(screen.getByText('Simulation commencée')).toBeInTheDocument();
+    expect(screen.getByText('60 · 10 %')).toBeInTheDocument();
+    // Abandons depuis l'étape précédente : 600 → 480 (−20 %), 70 → 60 (−14 %).
+    expect(screen.getByText('· −20 %')).toBeInTheDocument();
+    expect(screen.getByText('· −14 %')).toBeInTheDocument();
     expect(screen.getByText('/simulation/offres')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '7 jours' }));
     await waitFor(() => expect(appels.filter((a) => a.chemin === '/statistiques')).toHaveLength(2));

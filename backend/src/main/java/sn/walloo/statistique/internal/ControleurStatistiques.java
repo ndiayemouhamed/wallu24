@@ -40,8 +40,8 @@ class ControleurStatistiques {
     static final int ECRANS_MAX = 15;
 
     /** Étapes de l'entonnoir, dans l'ordre du parcours de souscription de l'application. */
-    static final List<String> ETAPES = List.of("simulation_lancee", "offre_choisie", "devis_cree", "pieces_deposees",
-            "paiement_lance", "paiement_reussi");
+    static final List<String> ETAPES = List.of("simulation_commencee", "vehicule_renseigne", "simulation_lancee", "offre_choisie",
+            "devis_cree", "pieces_deposees", "paiement_lance", "paiement_reussi");
 
     static final List<String> ACTIONS_CONNEXION = List.of("IAM.CONNEXION", "IAM.DECONNEXION", "IAM.COMPTE_BLOQUE",
             "IAM.REFRESH_TOKEN_REUTILISE");

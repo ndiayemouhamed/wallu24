@@ -3746,7 +3746,7 @@ export interface components {
             }[];
             entonnoir: {
                 /** @enum {string} */
-                etape: "simulation_lancee" | "offre_choisie" | "devis_cree" | "pieces_deposees" | "paiement_lance" | "paiement_reussi";
+                etape: "simulation_commencee" | "vehicule_renseigne" | "simulation_lancee" | "offre_choisie" | "devis_cree" | "pieces_deposees" | "paiement_lance" | "paiement_reussi";
                 sessions: number;
             }[];
             /** @description Écrans les plus vus (15 au plus). */
