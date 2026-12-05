@@ -35,10 +35,10 @@ type Ecran = {
   /** Réponses de simulation propres à l'écran (par défaut VOITURE). */
   voiture?: Record<string, unknown>;
   simulation?: boolean;
-  /** Réseau coupé : aucun appel à l'API n'aboutit (bandeau « Pas de connexion internet »). */
-  horsLigne?: boolean;
   /** Gestes avant le contrôle (ex. passer à l'étape 2). */
   preparer?: (page: Page) => Promise<void>;
+  /** Réseau coupé : aucun appel à l'API n'aboutit (bandeau « Pas de connexion internet »). */
+  horsLigne?: boolean;
 };
 
 const appuyer = (page: Page, id: string) => page.getByTestId(id).click();
@@ -52,7 +52,6 @@ const etape1Sinistre = async (page: Page) => {
 const ECRANS: Ecran[] = [
   { fichier: 'index', url: '/', nom: 'accueil (visiteur)' },
   { fichier: 'index', url: '/', nom: 'accueil (client)', connecte: true },
-  { fichier: 'index', url: '/', nom: 'accueil (visiteur, hors ligne)', horsLigne: true },
   { fichier: 'bientot', url: '/bientot?titre=Assurance%20habitation%20et%20multirisque' },
   { fichier: 'compte/inscription', url: '/compte/inscription' },
   { fichier: 'compte/code', url: '/compte/code?id=insc-1&canal=SMS&destination=%2B221774120815&renvoi=30' },
@@ -96,6 +95,7 @@ const ECRANS: Ecran[] = [
   { fichier: 'sinistres/declarer', url: '/sinistres/declarer?contrat=contrat-1', nom: 'déclarer (étape 1, erreurs)', connecte: true, preparer: (p) => appuyer(p, 'suivant') },
   { fichier: 'sinistres/declarer', url: '/sinistres/declarer?contrat=contrat-1', nom: 'déclarer (étape 2, erreurs)', connecte: true, preparer: async (p) => { await etape1Sinistre(p); await appuyer(p, 'suivant'); } },
   { fichier: 'sinistres/envoye', url: '/sinistres/envoye?numero=SIN-2026-000027&compagnie=AXA&nom=AXA%20S%C3%A9n%C3%A9gal' },
+  { fichier: 'index', url: '/', nom: 'accueil (visiteur, hors ligne)', horsLigne: true },
 ];
 
 test('couverture : chaque écran de src/app est contrôlé', () => {
