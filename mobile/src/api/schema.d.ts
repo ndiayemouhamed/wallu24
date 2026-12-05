@@ -2683,11 +2683,16 @@ export interface components {
          */
         Energie: "ESSENCE" | "DIESEL" | "HYBRIDE_ESSENCE" | "HYBRIDE_DIESEL" | "ELECTRIQUE";
         /**
+         * @description Engin de la catégorie 5 (moto) ; le barème RC moto en dépend.
+         * @enum {string}
+         */
+        Engin: "MOTO" | "TRIPORTEUR";
+        /**
          * @description Champs de « Les données de la simulation ». Ceux qui n'entrent dans aucun calcul connu
          *     sont facultatifs et sans effet sur la prime (S6).
          */
         VehiculeSimulation: {
-            /** @description Acceptée si un barème existe pour cette catégorie, sinon `422 CATEGORIE_NON_SUPPORTEE` (T3). */
+            /** @description Acceptée si un barème existe pour cette catégorie, sinon `422 CATEGORIE_NON_SUPPORTEE` (T3). Catégorie 5 (moto, scooter, triporteur) : RC par engin et cylindrée ; énergie, puissance et remorque restent demandées mais n'entrent pas dans le prix. Sans liste `compagnies`, seules les compagnies qui tarifent la catégorie répondent. */
             categorie: number;
             energie: components["schemas"]["Energie"];
             /** @description Au-delà de 50 CV, le tarif 50 CV s'applique ; en dessous de 1, `400 VALIDATION_ECHOUEE` (T4). */
@@ -2710,11 +2715,13 @@ export interface components {
             marque?: string | null;
             /** @description Facultatif, sans effet sur la prime (S6). */
             carrosserie?: string | null;
-            /** @description Facultatif, sans effet sur la prime (S6). */
+            /** @description Cylindrée en cm³ (carte grise). **Obligatoire en catégorie 5** (moto) : la RC moto se tarife par tranche de cylindrée (`400 VALIDATION_ECHOUEE` sinon). Facultative et sans effet ailleurs (S6). */
             cylindreeCm3?: number | null;
+            /** @description Catégorie 5 seulement ; MOTO si absent. Ignoré ailleurs. */
+            engin?: components["schemas"]["Engin"] | null;
             /** @description Facultatif, sans effet sur la prime (S6). */
             poidsKg?: number | null;
-            /** @description Facultatif, sans effet sur la prime (S6). */
+            /** @description Facultatif, sans effet sur la prime (S6). L'application moto envoie PERSONNEL ou PROFESSIONNEL ; à la souscription, seules ces deux valeurs sont acceptées. */
             usage?: string | null;
             /**
              * Format: date
@@ -3308,6 +3315,16 @@ export interface components {
             /** @description Prime annuelle en FCFA. */
             montant: number;
         };
+        /** @description Tranche du barème RC moto (catégorie 5), par engin et cylindrée. */
+        TrancheMoto: {
+            engin: components["schemas"]["Engin"];
+            /** @description Cylindrée de début (cm³), incluse. */
+            de: number;
+            /** @description Cylindrée de fin (cm³), incluse ; null = sans limite (dernière tranche). */
+            a?: number | null;
+            /** @description Prime annuelle en FCFA. */
+            montant: number;
+        };
         /**
          * @description Règle de calcul d'une garantie hors RC, au format de docs/tarification/regles_garanties.json.
          *     Méthodes : POURCENT_VALEUR_DECLAREE et POURCENT_VALEUR_NEUVE (taux, minimum et maximum facultatifs),
@@ -3345,7 +3362,7 @@ export interface components {
             montant?: number | null;
         };
         DifferencesTarif: {
-            /** @description Plages RC ajoutées, modifiées ou retirées. */
+            /** @description Plages RC (Auto et moto) ajoutées, modifiées ou retirées. */
             rc: number;
             regles: number;
             frais: number;
@@ -3387,6 +3404,8 @@ export interface components {
             rc: components["schemas"]["PlageRc"][];
             regles: components["schemas"]["RegleGarantie"][];
             frais: components["schemas"]["FraisTarif"][];
+            /** @description Barème RC moto (catégorie 5) ; vide si la compagnie n'assure pas les motos. */
+            rcMoto: components["schemas"]["TrancheMoto"][];
             /** @description Dernier contrôle d'un brouillon, s'il porte sur son contenu actuel. */
             controle?: components["schemas"]["ControleTarif"] | null;
             version: number;
@@ -3396,6 +3415,8 @@ export interface components {
             rc: components["schemas"]["PlageRc"][];
             regles: components["schemas"]["RegleGarantie"][];
             frais: components["schemas"]["FraisTarif"][];
+            /** @description Barème RC moto. Contrôle avant publication : pour chaque engin, tranches continues dès 1 cm³, la dernière sans limite. Absent ou null : celui du brouillon est gardé. */
+            rcMoto?: components["schemas"]["TrancheMoto"][] | null;
             version: number;
         };
         PublicationTarif: {

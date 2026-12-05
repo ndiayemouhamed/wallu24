@@ -168,7 +168,11 @@ class AttestationPdf {
             h = champ(x, h, "Clé de sécurité :", d.cleSecurite() == null ? "-" : d.cleSecurite());
             h = champ(x, h, "Catégorie(s) :", genre(v));
             h = champ(x, h, "Nombre de places :", txt(v, "nombrePlaces"));
-            champ(x, h, "Puissance fiscale :", txt(v, "puissanceFiscaleCv") + " CV");
+            if (estMoto(v)) {
+                champ(x, h, "Cylindrée :", txt(v, "cylindreeCm3") + " cm³");
+            } else {
+                champ(x, h, "Puissance fiscale :", txt(v, "puissanceFiscaleCv") + " CV");
+            }
 
             // Volet de droite (à présenter lors d'un contrôle).
             var xv = 372f;
@@ -239,6 +243,11 @@ class AttestationPdf {
             texteAjuste(GRAS, 12.5f, x, h + 15, 310, ENCRE, valeur);
             return h + 35;
         }
+    }
+
+    /** Catégorie 5 avec cylindrée : la puissance s'exprime en cm³, pas en CV. */
+    static boolean estMoto(JsonNode v) {
+        return v.path("categorie").asInt() == 5 && v.path("cylindreeCm3").isIntegralNumber();
     }
 
     static String genre(JsonNode v) {

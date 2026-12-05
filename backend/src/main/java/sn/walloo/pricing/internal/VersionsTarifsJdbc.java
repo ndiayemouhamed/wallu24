@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import sn.walloo.pricing.internal.ContenuTarif.FraisTarif;
 import sn.walloo.pricing.internal.ContenuTarif.PlageRc;
+import sn.walloo.pricing.internal.ContenuTarif.TrancheMoto;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -28,10 +29,12 @@ class VersionsTarifsJdbc {
 
     private static final TypeReference<List<PlageRc>> PLAGES = new TypeReference<>() {};
     private static final TypeReference<List<FraisTarif>> FRAIS = new TypeReference<>() {};
+    private static final TypeReference<List<TrancheMoto>> MOTO = new TypeReference<>() {};
     private static final TypeReference<List<JsonNode>> NOEUDS = new TypeReference<>() {};
 
     private static final String COLONNES = """
             id, compagnie, numero, statut, commentaire, rc::text AS rc, regles::text AS regles, frais::text AS frais,
+            rc_moto::text AS rc_moto,
             controle::text AS controle, controle_empreinte, differences::text AS differences, cree_par, cree_le,
             publie_par, publie_le, version
             """;
@@ -79,7 +82,7 @@ class VersionsTarifsJdbc {
     List<String> compagniesTarifees() {
         return jdbc.sql("""
                 SELECT compagnie FROM pricing.version_tarif UNION SELECT compagnie FROM pricing.tarif_rc
-                UNION SELECT compagnie FROM pricing.frais_compagnie ORDER BY 1
+                UNION SELECT compagnie FROM pricing.tarif_rc_moto UNION SELECT compagnie FROM pricing.frais_compagnie ORDER BY 1
                 """).query(String.class).list();
     }
 
@@ -88,11 +91,12 @@ class VersionsTarifsJdbc {
         var numero = jdbc.sql("SELECT coalesce(max(numero), 0) + 1 FROM pricing.version_tarif WHERE compagnie = :c")
                 .param("c", compagnie).query(Integer.class).single();
         jdbc.sql("""
-                INSERT INTO pricing.version_tarif (id, compagnie, numero, statut, commentaire, rc, regles, frais, cree_par,
+                INSERT INTO pricing.version_tarif (id, compagnie, numero, statut, commentaire, rc, regles, frais, rc_moto, cree_par,
                                                    cree_le, modifie_le, publie_par, publie_le)
-                VALUES (:id, :c, :n, :s, :com, CAST(:rc AS jsonb), CAST(:regles AS jsonb), CAST(:frais AS jsonb), :auteur,
-                        :m, :m, :publiePar, :publieLe)
+                VALUES (:id, :c, :n, :s, :com, CAST(:rc AS jsonb), CAST(:regles AS jsonb), CAST(:frais AS jsonb),
+                        CAST(:moto AS jsonb), :auteur, :m, :m, :publiePar, :publieLe)
                 """).param("id", id).param("c", compagnie).param("n", numero).param("s", statut.name()).param("com", commentaire)
+                .param("moto", json.writeValueAsString(contenu.rcMoto()))
                 .param("rc", json.writeValueAsString(contenu.rc())).param("regles", json.writeValueAsString(contenu.regles()))
                 .param("frais", json.writeValueAsString(contenu.frais())).param("auteur", auteur).param("m", utc(maintenant))
                 .param("publiePar", statut == Statut.PUBLIEE ? auteur : null)
@@ -104,9 +108,10 @@ class VersionsTarifsJdbc {
     int modifier(UUID id, String commentaire, ContenuTarif contenu, int version, Instant maintenant) {
         return jdbc.sql("""
                 UPDATE pricing.version_tarif SET commentaire = :com, rc = CAST(:rc AS jsonb), regles = CAST(:regles AS jsonb),
-                       frais = CAST(:frais AS jsonb), modifie_le = :m, version = version + 1
+                       frais = CAST(:frais AS jsonb), rc_moto = CAST(:moto AS jsonb), modifie_le = :m, version = version + 1
                 WHERE id = :id AND version = :v AND statut = 'BROUILLON'
                 """).param("id", id).param("com", commentaire).param("rc", json.writeValueAsString(contenu.rc()))
+                .param("moto", json.writeValueAsString(contenu.rcMoto()))
                 .param("regles", json.writeValueAsString(contenu.regles())).param("frais", json.writeValueAsString(contenu.frais()))
                 .param("v", version).param("m", utc(maintenant)).update();
     }
@@ -146,6 +151,14 @@ class VersionsTarifsJdbc {
                     """).param("c", compagnie).param("cat", l.categorie()).param("e", l.energie().name())
                     .param("p", l.puissanceCv()).param("r", l.remorque()).param("m", l.montant()).param("s", l.source()).update();
         }
+        jdbc.sql("DELETE FROM pricing.tarif_rc_moto WHERE compagnie = :c").param("c", compagnie).update();
+        for (var m : contenu.rcMoto()) {
+            jdbc.sql("""
+                    INSERT INTO pricing.tarif_rc_moto (compagnie, engin, cylindree_min, cylindree_max, montant_fcfa, source)
+                    VALUES (:c, :e, :min, :max, :m, :s)
+                    """).param("c", compagnie).param("e", m.engin().name()).param("min", m.de()).param("max", m.a())
+                    .param("m", m.montant()).param("s", source).update();
+        }
         jdbc.sql("DELETE FROM pricing.frais_compagnie WHERE compagnie = :c").param("c", compagnie).update();
         for (var f : contenu.frais()) {
             var p = ContenuTarif.parametre(f);
@@ -168,6 +181,24 @@ class VersionsTarifsJdbc {
                         rs.getString(6))).list();
     }
 
+    List<LecteurBaremesMoto.Ligne> lignesMoto(String compagnie) {
+        return jdbc.sql("""
+                SELECT engin, cylindree_min, cylindree_max, montant_fcfa, source FROM pricing.tarif_rc_moto WHERE compagnie = :c
+                """).param("c", compagnie).query((rs, n) -> new LecteurBaremesMoto.Ligne(compagnie,
+                        sn.walloo.pricing.api.Engin.valueOf(rs.getString(1)), rs.getInt(2),
+                        rs.getObject(3) == null ? null : rs.getInt(3), rs.getInt(4), rs.getString(5))).list();
+    }
+
+    /**
+     * Reprise moto d'une version publiée avant l'assurance moto : son barème moto (vide) et ses règles
+     * reçoivent ceux chargés au premier démarrage, sans changer son numéro (les primes Auto ne bougent pas).
+     */
+    void completerPubliee(UUID id, List<TrancheMoto> rcMoto, List<JsonNode> regles) {
+        jdbc.sql("UPDATE pricing.version_tarif SET rc_moto = CAST(:moto AS jsonb), regles = CAST(:regles AS jsonb) WHERE id = :id")
+                .param("id", id).param("moto", json.writeValueAsString(rcMoto)).param("regles", json.writeValueAsString(regles))
+                .update();
+    }
+
     List<FraisTarif> frais(String compagnie) {
         return jdbc.sql("""
                 SELECT ordre, code, libelle, type, taux_pourcent, base, montant FROM pricing.frais_compagnie
@@ -181,7 +212,7 @@ class VersionsTarifsJdbc {
 
     private Ligne ligne(ResultSet rs, int n) throws SQLException {
         var contenu = new ContenuTarif(json.readValue(rs.getString("rc"), PLAGES), json.readValue(rs.getString("regles"), NOEUDS),
-                json.readValue(rs.getString("frais"), FRAIS));
+                json.readValue(rs.getString("frais"), FRAIS), json.readValue(rs.getString("rc_moto"), MOTO));
         return new Ligne(rs.getObject("id", UUID.class), rs.getString("compagnie"), rs.getInt("numero"),
                 Statut.valueOf(rs.getString("statut")), rs.getString("commentaire"), contenu, rs.getString("controle"),
                 rs.getString("controle_empreinte"), rs.getString("differences"), rs.getObject("cree_par", UUID.class),

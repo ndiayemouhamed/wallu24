@@ -65,5 +65,38 @@
 		"description":"Données de démonstration",
 		"slogan":"",
 		"actif":true
+	},
+	{
+		"id":7,
+		"code":"AXA-CAT5",
+		"brancheId":1,
+		"categorie":"CAT5",
+		"compagnie":"AXA",
+		"libelle":"Moto Axa",
+		"description":"Données de démonstration (barème moto fictif)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":8,
+		"code":"NSIA-CAT5",
+		"brancheId":1,
+		"categorie":"CAT5",
+		"compagnie":"NSIA",
+		"libelle":"Moto NSIA",
+		"description":"Données de démonstration (barème moto fictif)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":9,
+		"code":"ALLIANZ-CAT5",
+		"brancheId":1,
+		"categorie":"CAT5",
+		"compagnie":"ALLIANZ",
+		"libelle":"Moto Allianz",
+		"description":"Données de démonstration (barème moto fictif)",
+		"slogan":"",
+		"actif":true
 	}
 ]

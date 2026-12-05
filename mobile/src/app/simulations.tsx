@@ -7,7 +7,7 @@ import { accueil, retour } from '../session/navigation';
 import { useSimulation } from '../simulation/ContexteSimulation';
 import { ajouterJours, aujourdhui, dateCourte } from '../simulation/offres';
 import { formaterMontant } from '../simulation/regles';
-import { demandeDepuisDevis, nomFormule } from '../souscription/outils';
+import { demandeDepuisDevis, nomBranche, nomFormule } from '../souscription/outils';
 import { EcranPanne } from '../ui/EcranPanne';
 import { Icone } from '../ui/Icone';
 import { MessageErreur, Texte } from '../ui/composants';
@@ -81,7 +81,7 @@ export default function MesSimulations() {
       {visibles.map((d) => {
         const valide = d.statut === 'VALIDE' && Date.parse(d.valideJusquA) > maintenant;
         const minutes = Math.max(1, Math.ceil((Date.parse(d.valideJusquA) - maintenant) / 60_000));
-        const titre = `Auto · ${nomCourt(d.compagnie.nom)} ${nomFormule(d.lignes.map((l) => l.garantie.code))}`;
+        const titre = `${nomBranche(d.vehicule)} · ${nomCourt(d.compagnie.nom)} ${nomFormule(d.lignes.map((l) => l.garantie.code))}`;
         return (
           <View key={d.id} testID={`devis-${d.id}`} style={s.carte}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${titre}, ${formaterMontant(d.totalAPayer)} francs`}

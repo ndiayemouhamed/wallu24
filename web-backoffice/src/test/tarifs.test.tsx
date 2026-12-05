@@ -13,6 +13,10 @@ const VERSION = {
   publiePar: null, publieLe: null, differences: null, rc: [PLAGE],
   regles: [{ categorie: 'CAT1', garantie: 'VOL', methode: 'POURCENT_VALEUR_DECLAREE' as const, taux: '0.0021', minimum: 1680 }],
   frais: [{ ordre: 1, code: 'FGA', libelle: 'Fonds de garantie automobile', type: 'TAUX' as const, tauxPourcent: '2.5', base: 'RC' as const, montant: null }],
+  rcMoto: [
+    { engin: 'MOTO' as const, de: 1, a: 125, montant: 26000 },
+    { engin: 'MOTO' as const, de: 126, a: null, montant: 40000 },
+  ],
   controle: null, version: 4,
 };
 const CONTROLE = {
@@ -77,6 +81,28 @@ describe('Version de tarif', () => {
     await waitFor(() => expect(appels.find((a) => a.methode === 'PUT')?.corps).toMatchObject({
       rc: [{ ...PLAGE, montant: 110000 }], version: 4, frais: [{ code: 'FGA', ordre: 1 }] }));
     expect(await screen.findByText(/Brouillon enregistré/)).toBeInTheDocument();
+  });
+
+  it('barème moto : modifie une prime, ajoute une tranche triporteur et envoie le tout', async () => {
+    const { fetchFn, appels } = connecte({
+      [`GET /tarifs/versions/${ID}`]: () => json(VERSION),
+      [`PUT /tarifs/versions/${ID}`]: (_r, corps) => json({ ...VERSION, ...(corps as object), version: 5 }),
+    });
+    rendreApp(fetchFn, `/tarifs/versions/${ID}`);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Barème RC moto' }));
+    expect(screen.getByLabelText('À, tranche 2')).toHaveValue('');
+    const prime = screen.getByLabelText('Prime, tranche 1');
+    await userEvent.clear(prime);
+    await userEvent.type(prime, '28000');
+    await userEvent.click(screen.getByRole('button', { name: 'Tranche triporteur' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
+    await waitFor(() => expect(appels.find((a) => a.methode === 'PUT')?.corps).toMatchObject({
+      rcMoto: [
+        { engin: 'MOTO', de: 1, a: 125, montant: 28000 },
+        { engin: 'MOTO', de: 126, a: null, montant: 40000 },
+        { engin: 'TRIPORTEUR', de: 1, a: null, montant: 1 },
+      ],
+    }));
   });
 
   it('demande de confirmer un écart de plus de 10 % avant de publier', async () => {

@@ -78,7 +78,68 @@ class TarifsIT {
         assertThat(v1.get("rc").size()).isPositive();
         assertThat(v1.get("frais").size()).isEqualTo(3);
         assertThat(v1.get("regles").size()).isPositive();
+        assertThat(v1.get("rcMoto").size()).isEqualTo(8);   // moto : 2 engins × 4 tranches (montants fictifs)
         assertThat(envoyer("GET", "/tarifs/compagnies", vendeur, null).statusCode()).isEqualTo(403);
+    }
+
+    /** Barème moto dans le back office : tranches contrôlées avant publication, primes comparées. */
+    @Test
+    void baremeMotoControleEtCompare() throws Exception {
+        var brouillon = lire(envoyer("POST", "/tarifs/compagnies/AXA/versions", plateforme, Map.of("commentaire", "Moto")));
+        var id = brouillon.get("id").asString();
+        try {
+            var tranches = new java.util.ArrayList<Map<String, Object>>();
+            brouillon.get("rcMoto").forEach(m -> {
+                var tranche = new HashMap<String, Object>();
+                tranche.put("engin", m.get("engin").asString());
+                tranche.put("de", m.get("de").asInt());
+                tranche.put("a", m.get("a") == null || m.get("a").isNull() ? null : m.get("a").asInt());
+                tranche.put("montant", m.get("montant").asLong());
+                tranches.add(tranche);
+            });
+            assertThat(tranches).hasSize(8);
+
+            // Trou de 51 à 60 cm³ pour les motos : bloquant.
+            var trou = new java.util.ArrayList<Map<String, Object>>();
+            for (var m : tranches) {
+                var copie = new HashMap<>(m);
+                if ("MOTO".equals(copie.get("engin")) && Integer.valueOf(51).equals(copie.get("de"))) {
+                    copie.put("de", 61);
+                }
+                trou.add(copie);
+            }
+            var modif = modification(brouillon, brouillon.get("rc"));
+            modif.put("rcMoto", trou);
+            var enregistre = lire(envoyer("PUT", "/tarifs/versions/" + id, plateforme, modif));
+            var controle = lire(envoyer("POST", "/tarifs/versions/" + id + "/controle", plateforme, null));
+            assertThat(controle.get("bloquants").toString()).contains("Moto · MOTO : aucune prime de 51 à 60 cm³.");
+
+            // Prime 51–125 cm³ relevée : pas de bloquant, écart sur la moto 125 cm³.
+            var hausse = new java.util.ArrayList<Map<String, Object>>();
+            for (var m : tranches) {
+                var copie = new HashMap<>(m);
+                if ("MOTO".equals(copie.get("engin")) && Integer.valueOf(51).equals(copie.get("de"))) {
+                    copie.put("montant", ((Number) copie.get("montant")).longValue() + 5_000);
+                }
+                hausse.add(copie);
+            }
+            var modif2 = modification(enregistre, enregistre.get("rc"));
+            modif2.put("rcMoto", hausse);
+            assertThat(envoyer("PUT", "/tarifs/versions/" + id, plateforme, modif2).statusCode()).isEqualTo(200);
+            controle = lire(envoyer("POST", "/tarifs/versions/" + id + "/controle", plateforme, null));
+            assertThat(controle.get("bloquants").size()).isZero();
+            var ecarts = new HashMap<String, Long>();
+            controle.get("comparaisons").forEach(c -> {
+                if (c.get("categorie").asString().equals("CAT5")) {
+                    ecarts.put(c.get("vehicule").asString(), c.get("ecart").asLong());
+                }
+            });
+            assertThat(ecarts).containsKeys("Scooter 50 cm³", "Moto 125 cm³", "Moto 600 cm³", "Triporteur 150 cm³");
+            assertThat(ecarts.get("Moto 125 cm³")).isPositive();
+            assertThat(ecarts.get("Scooter 50 cm³")).isZero();
+        } finally {
+            assertThat(envoyer("DELETE", "/tarifs/versions/" + id, plateforme, null).statusCode()).isEqualTo(204);
+        }
     }
 
     /** Critère de sortie de BO-T3. */

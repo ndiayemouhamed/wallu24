@@ -34,8 +34,9 @@ class CalculPrimeTest {
 
     @Test
     void lesReglesDuClasseurSontChargees() {
-        assertThat(regles).hasSize(21);
-        assertThat(regles.keySet()).filteredOn(k -> k.startsWith("CAT5/")).containsExactly("CAT5/PJ");
+        assertThat(regles).hasSize(24);
+        assertThat(regles.keySet()).filteredOn(k -> k.startsWith("CAT5/"))
+                .containsExactlyInAnyOrder("CAT5/PJ", "CAT5/IA", "CAT5/VOL", "CAT5/INC");   // moto (05/12/2026)
     }
 
     @Test

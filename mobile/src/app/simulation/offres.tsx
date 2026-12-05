@@ -3,8 +3,8 @@ import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSession } from '../../session/ContexteSession';
 import { useSimulation } from '../../simulation/ContexteSimulation';
-import { ajouterJours, aujourdhui, classerOffres, construireRequete, FORMULES, type OffreClassee } from '../../simulation/offres';
-import { formaterMontant, signatureTarif } from '../../simulation/regles';
+import { ajouterJours, aujourdhui, classerOffres, construireRequete, formulesPour, type OffreClassee } from '../../simulation/offres';
+import { estMoto, formaterMontant, libelleMoto, signatureTarif } from '../../simulation/regles';
 import { useTarifs } from '../../simulation/useTarifs';
 import { EcranPanne } from '../../ui/EcranPanne';
 import { Pastille } from '../../ui/Garantie';
@@ -65,7 +65,9 @@ export default function Offres() {
   const { reponses: r } = useSimulation();
   const { etat } = useSession();
   const dateDebut = r.dateDebut ?? ajouterJours(aujourdhui(), 1);
-  const formule = FORMULES.find((f) => f.code === r.formule);
+  const formule = formulesPour(r).find((f) => f.code === r.formule);
+  const moto = estMoto(r);
+  const vehicule = moto ? libelleMoto(r) : `${r.cv} CV`;
   const garanties = formule ? formule.garanties : r.garantiesPerso;
   const requetes = useMemo(() => ({ offres: construireRequete(r, garanties, r.dureeMois, dateDebut) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -83,8 +85,8 @@ export default function Offres() {
       <BarreEtapes etape={3} libelle="Étape 3 sur 3 : les offres" surRetour={() => router.back()} />
       <ScrollView contentContainerStyle={s.contenu}>
         <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Les prix des assureurs</Texte>
-        <View style={s.resume} accessible accessibilityLabel={`${r.cv} chevaux, ${r.dureeMois} mois, ${formule?.nom ?? 'garanties choisies'}`}>
-          <Icone nom="auto" taille={22} couleur={C.bleu} epaisseur={2} /><Texte style={s.resumeTexte}>{`${r.cv} CV`}</Texte>
+        <View style={s.resume} accessible accessibilityLabel={`${moto ? vehicule : `${r.cv} chevaux`}, ${r.dureeMois} mois, ${formule?.nom ?? 'garanties choisies'}`}>
+          <Icone nom={moto ? 'moto' : 'auto'} taille={22} couleur={C.bleu} epaisseur={2} /><Texte style={s.resumeTexte}>{vehicule}</Texte>
           <Texte style={{ color: '#C9CCD8' }}>|</Texte>
           <Icone nom="calendrier" taille={20} couleur={C.bleu} epaisseur={2} /><Texte style={s.resumeTexte}>{`${r.dureeMois} mois`}</Texte>
           <Texte style={{ color: '#C9CCD8' }}>|</Texte>

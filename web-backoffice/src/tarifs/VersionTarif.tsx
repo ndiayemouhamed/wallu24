@@ -18,7 +18,13 @@ type Version = components['schemas']['VersionTarif'];
 type Regle = components['schemas']['RegleGarantie'];
 type Frais = components['schemas']['FraisTarif'];
 type Controle = components['schemas']['ControleTarif'];
-type Onglet = 'rc' | 'regles' | 'frais' | 'controle';
+type TrancheMoto = components['schemas']['TrancheMoto'];
+type Onglet = 'rc' | 'moto' | 'regles' | 'frais' | 'controle';
+
+const ENGINS: [TrancheMoto['engin'], string][] = [['MOTO', 'Moto, scooter'], ['TRIPORTEUR', 'Triporteur']];
+/** Tranches par engin puis cylindrée croissante. */
+export const trierMoto = (t: readonly TrancheMoto[]) =>
+  [...t].sort((x, y) => x.engin.localeCompare(y.engin) || x.de - y.de);
 
 const METHODES: [Regle['methode'], string][] = [
   ['POURCENT_VALEUR_DECLAREE', '% de la valeur déclarée'], ['POURCENT_VALEUR_NEUVE', '% de la valeur à neuf'],
@@ -48,6 +54,7 @@ export function VersionTarif() {
   const [rc, setRc] = useState<PlageRc[]>([]);
   const [regles, setRegles] = useState<Regle[]>([]);
   const [frais, setFrais] = useState<Frais[]>([]);
+  const [moto, setMoto] = useState<TrancheMoto[]>([]);
   const [commentaire, setCommentaire] = useState('');
   const [modifie, setModifie] = useState(false);
   const [onglet, setOnglet] = useState<Onglet>('rc');
@@ -61,6 +68,7 @@ export function VersionTarif() {
     setRc(trier(v.rc));
     setRegles(v.regles);
     setFrais([...v.frais].sort((a, b) => a.ordre - b.ordre));
+    setMoto(trierMoto(v.rcMoto ?? []));
     setCommentaire(v.commentaire ?? '');
     setModifie(false);
   }
@@ -83,7 +91,7 @@ export function VersionTarif() {
     setErreur(null); setSucces(null); setEnvoi(true);
     const { data, error } = await api.client.PUT('/tarifs/versions/{id}', {
       params: { path: { id: id! } },
-      body: { commentaire: commentaire.trim() || null, rc, regles, frais: frais.map((f, i) => ({ ...f, ordre: i + 1 })), version: version!.version },
+      body: { commentaire: commentaire.trim() || null, rc, regles, frais: frais.map((f, i) => ({ ...f, ordre: i + 1 })), rcMoto: moto, version: version!.version },
     });
     setEnvoi(false);
     if (error) {
@@ -125,11 +133,12 @@ export function VersionTarif() {
         </label>
       )}
       <div role="tablist" aria-label="Contenu du tarif" className="segments onglets">
-        {([['rc', 'Barème RC'], ['regles', 'Autres garanties'], ['frais', 'Taxes et frais'], ['controle', 'Contrôle et publication']] as const).map(([o, l]) => (
+        {([['rc', 'Barème RC'], ['moto', 'Barème RC moto'], ['regles', 'Autres garanties'], ['frais', 'Taxes et frais'], ['controle', 'Contrôle et publication']] as const).map(([o, l]) => (
           <button key={o} type="button" role="tab" aria-selected={onglet === o} aria-pressed={onglet === o} onClick={() => setOnglet(o)}>{l}</button>
         ))}
       </div>
       {onglet === 'rc' && <BaremeRc plages={rc} modifiable={modifiable} surChange={changer(setRc)} />}
+      {onglet === 'moto' && <BaremeMoto tranches={moto} modifiable={modifiable} surChange={changer(setMoto)} />}
       {onglet === 'regles' && <ReglesGaranties regles={regles} modifiable={modifiable} surChange={changer(setRegles)} />}
       {onglet === 'frais' && <TaxesFrais frais={frais} modifiable={modifiable} surChange={changer(setFrais)} />}
       {onglet === 'controle' && <ControlePublication version={version} modifie={modifie} modifiable={modifiable} surPublie={remplir} />}
@@ -138,9 +147,9 @@ export function VersionTarif() {
 }
 
 function libelleChamp(champ: string) {
-  const r = /^(rc|regles|frais)\[(\d+)\]$/.exec(champ);
+  const r = /^(rc|rcMoto|regles|frais)\[(\d+)\]$/.exec(champ);
   if (!r) return champ;
-  const nature = { rc: 'Barème RC, plage', regles: 'Autres garanties, règle', frais: 'Taxes et frais, ligne' }[r[1] as 'rc'];
+  const nature = { rc: 'Barème RC, plage', rcMoto: 'Barème RC moto, tranche', regles: 'Autres garanties, règle', frais: 'Taxes et frais, ligne' }[r[1] as 'rc'];
   return `${nature} ${Number(r[2]) + 1}`;
 }
 
@@ -199,6 +208,51 @@ function BaremeRc({ plages, modifiable, surChange }: { plages: PlageRc[]; modifi
           </tbody>
         </table>
         {plages.length === 0 && <p className="vide">Barème vide : importez le modèle Excel rempli.</p>}
+      </div>
+    </section>
+  );
+}
+
+// ---------- Barème RC moto ----------
+
+/**
+ * RC moto (catégorie 5) : prime annuelle par engin et tranche de cylindrée (cm³). Pour chaque engin,
+ * les tranches partent de 1 cm³, se suivent sans trou et la dernière est sans limite (« À » vide).
+ */
+function BaremeMoto({ tranches, modifiable, surChange }: { tranches: TrancheMoto[]; modifiable: boolean; surChange: (t: TrancheMoto[]) => void }) {
+  const maj = (i: number, champ: keyof TrancheMoto, valeur: unknown) => surChange(tranches.map((t, j) => (j === i ? { ...t, [champ]: valeur } : t)));
+  const ajouter = (engin: TrancheMoto['engin']) => {
+    const memes = tranches.filter((t) => t.engin === engin);
+    const derniere = memes[memes.length - 1];
+    const de = derniere ? (derniere.a ?? derniere.de) + 1 : 1;
+    surChange(trierMoto([...tranches, { engin, de, a: null, montant: 1 }]));
+  };
+  return (
+    <section className="carte large" aria-label="Barème RC moto">
+      <p className="aide">Prime annuelle de la responsabilité civile des motos, scooters et triporteurs (catégorie 5), selon la cylindrée inscrite sur la carte grise. Pour chaque engin : tranches de 1 cm³ à la dernière, sans trou ; « À » vide = sans limite. Sans tranche, la compagnie n'assure pas les motos.</p>
+      {modifiable && (
+        <div className="ligne-actions">
+          {ENGINS.map(([e, l]) => <button key={e} type="button" className="bouton secondaire petit" onClick={() => ajouter(e)}><Icone nom="plus" taille={18} />Tranche {l.toLowerCase()}</button>)}
+        </div>
+      )}
+      <div className="tableau-cadre">
+        <table className="tableau compact">
+          <thead><tr><th scope="col">Engin</th><th scope="col">De (cm³)</th><th scope="col">À (cm³)</th><th scope="col" className="droite">Prime annuelle (FCFA)</th>{modifiable && <th scope="col"><span className="visuellement-cache">Supprimer</span></th>}</tr></thead>
+          <tbody>
+            {tranches.map((t, i) => (
+              <tr key={i}>
+                <td>{modifiable ? <select aria-label={`Engin, tranche ${i + 1}`} value={t.engin} onChange={(e) => maj(i, 'engin', e.target.value)}>{ENGINS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select> : ENGINS.find(([v]) => v === t.engin)?.[1]}</td>
+                <td>{modifiable ? <input className="nombre" inputMode="numeric" aria-label={`De, tranche ${i + 1}`} value={t.de} onChange={(e) => maj(i, 'de', Number(e.target.value) || 0)} /> : t.de}</td>
+                <td>{modifiable
+                  ? <input className="nombre" inputMode="numeric" aria-label={`À, tranche ${i + 1}`} placeholder="∞" title="Vide : sans limite" value={t.a ?? ''} onChange={(e) => maj(i, 'a', e.target.value.trim() === '' ? null : Number(e.target.value) || 0)} />
+                  : t.a ?? 'sans limite'}</td>
+                <td className="droite chiffres">{modifiable ? <input className="nombre large" inputMode="numeric" aria-label={`Prime, tranche ${i + 1}`} value={t.montant} onChange={(e) => maj(i, 'montant', Number(e.target.value.replace(/\s/g, '')) || 0)} /> : t.montant.toLocaleString('fr-FR')}</td>
+                {modifiable && <td><button type="button" className="bouton secondaire petit" aria-label={`Supprimer la tranche ${i + 1}`} onClick={() => surChange(tranches.filter((_, j) => j !== i))}><Icone nom="corbeille" taille={16} /></button></td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {tranches.length === 0 && <p className="vide">Aucune tranche : cette compagnie n'assure pas les motos.</p>}
       </div>
     </section>
   );
@@ -331,7 +385,7 @@ function ControlePublication({ version, modifie, modifiable, surPublie }: { vers
     return (
       <section className="carte large">
         <h2 className="titre-carte">Changements publiés</h2>
-        {d ? <><p>Plages RC : {d.rc} · règles : {d.regles} · frais : {d.frais}</p>{d.details.length > 0 && <ul className="liste-puces">{d.details.map((x) => <li key={x}>{x}</li>)}</ul>}</> : <p className="aide">Aucun résumé.</p>}
+        {d ? <><p>Plages RC (Auto et moto) : {d.rc} · règles : {d.regles} · frais : {d.frais}</p>{d.details.length > 0 && <ul className="liste-puces">{d.details.map((x) => <li key={x}>{x}</li>)}</ul>}</> : <p className="aide">Aucun résumé.</p>}
       </section>
     );
   }
@@ -357,7 +411,7 @@ function ControlePublication({ version, modifie, modifiable, surPublie }: { vers
   const publiable = !!controle && controle.bloquants.length === 0 && !modifie && (!controle.confirmationRequise || confirme);
   return (
     <section className="carte large" aria-label="Contrôle et publication">
-      <p className="aide">La simulation de contrôle vérifie le barème (plages de 1 à 50 CV sans trou ni chevauchement, toutes les énergies) et compare les primes de véhicules tests à la version publiée. Au-delà de 10 % d'écart, une confirmation est demandée.</p>
+      <p className="aide">La simulation de contrôle vérifie les barèmes (plages de 1 à 50 CV sans trou ni chevauchement, toutes les énergies ; tranches moto de 1 cm³ à « sans limite ») et compare les primes de véhicules et de motos tests à la version publiée. Au-delà de 10 % d'écart, une confirmation est demandée.</p>
       {modifie && <Alerte>Enregistrez le brouillon avant de lancer le contrôle.</Alerte>}
       {modifiable && <div className="ligne-actions"><button type="button" className="bouton secondaire" disabled={modifie || envoi} onClick={() => void controler()}>Lancer la simulation de contrôle</button></div>}
       {erreur && <Alerte>{erreur}</Alerte>}

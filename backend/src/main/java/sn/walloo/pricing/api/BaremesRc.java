@@ -16,6 +16,12 @@ public interface BaremesRc {
      */
     OptionalInt primeAnnuelle(String compagnie, String categorie, Energie energie, int puissanceCv, boolean remorque);
 
+    /**
+     * Prime annuelle de la RC moto (catégorie 5) en FCFA : tranche de cylindrée qui contient
+     * {@code cylindreeCm3}, ou vide si la compagnie n'a pas de barème pour cet engin.
+     */
+    OptionalInt primeAnnuelleMoto(String compagnie, Engin engin, int cylindreeCm3);
+
     /** Au moins une compagnie a-t-elle un barème pour cette catégorie (T3) ? */
     boolean categorieCouverte(String categorie);
 

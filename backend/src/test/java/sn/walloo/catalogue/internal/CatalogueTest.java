@@ -28,10 +28,10 @@ class CatalogueTest {
         assertThat(ref.branches()).hasSize(4);
         assertThat(ref.sousBranches()).extracting(ReferentielCatalogue.SousBranche::categorie)
                 .containsExactly("CAT1", "CAT2", "CAT3", "CAT4", "CAT5");
-        assertThat(ref.garanties()).hasSize(12);
+        assertThat(ref.garanties()).hasSize(13);
         assertThat(ref.produitsSousBranche()).extracting(ReferentielCatalogue.ProduitSousBranche::categorie)
-                .containsExactly("CAT1", "CAT2", "CAT1", "CAT2", "CAT1", "CAT2");            // C7 (NSIA)
-        assertThat(ref.garantiesCompagnies()).hasSize(18);                               // C10 : 6 garanties × 3 compagnies
+                .containsExactly("CAT1", "CAT2", "CAT1", "CAT2", "CAT1", "CAT2", "CAT5", "CAT5", "CAT5"); // C7 (NSIA) ; moto
+        assertThat(ref.garantiesCompagnies()).hasSize(21);                               // C10 : 7 garanties × 3 compagnies
         assertThat(ref.produitsBranche()).filteredOn(p -> p.compagnie().equals("ALLIANZ")).hasSize(1);
         assertThat(ControleCatalogue.anomalies(ref)).isEmpty();
     }

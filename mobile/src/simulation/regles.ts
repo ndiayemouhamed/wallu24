@@ -12,6 +12,20 @@ export type MoteurHybride = 'ESSENCE' | 'DIESEL';
 /** Énergie au sens des barèmes RC (contrat de l'API). */
 export type Energie = 'ESSENCE' | 'DIESEL' | 'ELECTRIQUE' | 'HYBRIDE_ESSENCE' | 'HYBRIDE_DIESEL';
 
+/** Catégorie 5 : motos, scooters et triporteurs. La RC se tarife par cylindrée (décision du 05/12/2026). */
+export const CATEGORIE_MOTO = 5;
+export type Engin = 'MOTO' | 'TRIPORTEUR';
+export type Usage = 'PERSONNEL' | 'PROFESSIONNEL';
+export const ENGINS: { code: Engin; libelle: string; aide: string }[] = [
+  { code: 'MOTO', libelle: 'Moto', aide: 'Moto, scooter' },
+  { code: 'TRIPORTEUR', libelle: 'Triporteur', aide: 'Tricycle, 3 roues' },
+];
+export const USAGES: { code: Usage; libelle: string; aide: string }[] = [
+  { code: 'PERSONNEL', libelle: 'Personnel', aide: 'Trajets, famille' },
+  { code: 'PROFESSIONNEL', libelle: 'Professionnel', aide: 'Livraison, taxi-moto' },
+];
+export const CYLINDREE_MAX = 5000;
+
 export const CV_MIN = 1;
 export const CV_MAX = 50; // au-delà, le tarif 50 CV s'applique (T4)
 export const CV_DEFAUT = 8;
@@ -35,6 +49,10 @@ export type Reponses = {
   valeurNeuve: string;
   valeurDeclaree: string;
   remorque: boolean;
+  /** Moto (catégorie 5) : engin, cylindrée en cm³ (saisie) et usage, sans effet sur le prix. */
+  engin: Engin;
+  cylindree: string;
+  usage: Usage;
   /** Étape 2 : durée en mois, date de début (AAAA-MM-JJ, null = demain), formule ou garanties choisies. */
   dureeMois: number;
   dateDebut: string | null;
@@ -45,6 +63,7 @@ export const REPONSES_VIDES: Reponses = {
   brancheId: null, categorie: null,
   immatriculation: '', annee: '', places: PLACES_DEFAUT, carburant: null, moteurHybride: null, cv: CV_DEFAUT,
   valeurNeuve: '', valeurDeclaree: '', remorque: false,
+  engin: 'MOTO', cylindree: '', usage: 'PERSONNEL',
   dureeMois: 12, dateDebut: null, formule: 'CONFORT', garantiesPerso: ['RC'],
 };
 
@@ -62,7 +81,25 @@ export function libelleCarburant(r: Pick<Reponses, 'carburant' | 'moteurHybride'
 
 /** Ce qui change le prix : sert de clé aux calculs mis en cache. */
 export function signatureTarif(r: Reponses): string {
+  if (estMoto(r)) return [r.categorie, r.engin, r.cylindree, r.valeurDeclaree].join('|');
   return [r.categorie, energie(r), r.cv, r.places, r.valeurNeuve, r.valeurDeclaree, r.remorque].join('|');
+}
+
+export function estMoto(r: Pick<Reponses, 'categorie'>): boolean {
+  return r.categorie === CATEGORIE_MOTO;
+}
+
+/** « 125 » → 125 ; null si ce n'est pas une cylindrée. */
+export function lireCylindree(saisie: string | undefined): number | null {
+  const n = Number((saisie ?? '').replace(/\D/g, ''));
+  return Number.isInteger(n) && n >= 1 && n <= CYLINDREE_MAX ? n : null;
+}
+
+/** « Moto · 125 cm³ » */
+export function libelleMoto(r: Pick<Reponses, 'engin' | 'cylindree'>): string {
+  const engin = ENGINS.find((e) => e.code === r.engin)?.libelle ?? 'Moto';
+  const cc = lireCylindree(r.cylindree);
+  return cc ? `${engin} · ${cc}\u00a0cm³` : engin;
 }
 
 /** « 6 000 000 », « 6.000.000 F » → 6000000 ; null si ce n'est pas un montant. */
@@ -89,7 +126,7 @@ export function borner(n: number, min: number, max: number): number {
 export const bornerCv = (cv: number) => borner(cv, CV_MIN, CV_MAX);
 export const bornerPlaces = (p: number) => borner(p, PLACES_MIN, PLACES_MAX);
 
-export type ChampVehicule = 'annee' | 'carburant' | 'moteurHybride' | 'valeurNeuve' | 'valeurDeclaree';
+export type ChampVehicule = 'annee' | 'carburant' | 'moteurHybride' | 'valeurNeuve' | 'valeurDeclaree' | 'cylindree';
 export type ErreursVehicule = Partial<Record<ChampVehicule, string>>;
 
 function verifierValeur(saisie: string, exemple: string): string | undefined {
@@ -111,6 +148,28 @@ export function verifierVehicule(r: Reponses, maintenant = new Date()): ErreursV
   if (neuve) e.valeurNeuve = neuve;
   const declaree = verifierValeur(r.valeurDeclaree, '5 000 000');
   if (declaree) e.valeurDeclaree = declaree;
+  return e;
+}
+
+function verifierAnnee(saisie: string, maintenant: Date): string | undefined {
+  const anneeMax = maintenant.getUTCFullYear() + 1;
+  const annee = Number(saisie);
+  if (!/^\d{4}$/.test(saisie)) return "Écrivez l'année, par exemple 2018";
+  if (annee < ANNEE_MIN || annee > anneeMax) return `Année entre ${ANNEE_MIN} et ${anneeMax}`;
+  return undefined;
+}
+
+/** Moto : année et cylindrée obligatoires ; valeur facultative (vol et incendie seulement). */
+export function verifierMoto(r: Reponses, maintenant = new Date()): ErreursVehicule {
+  const e: ErreursVehicule = {};
+  const annee = verifierAnnee(r.annee, maintenant);
+  if (annee) e.annee = annee;
+  if (!r.cylindree) e.cylindree = 'Écrivez la cylindrée, par exemple 125';
+  else if (lireCylindree(r.cylindree) === null) e.cylindree = `Cylindrée entre 1 et ${CYLINDREE_MAX} cm³`;
+  if (r.valeurDeclaree) {
+    const v = lireMontant(r.valeurDeclaree);
+    if (v !== null && v > VALEUR_MAX) e.valeurDeclaree = 'Valeur trop grande : vérifiez le nombre de zéros';
+  }
   return e;
 }
 

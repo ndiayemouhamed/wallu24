@@ -1,6 +1,6 @@
 // #### Garanties ####
 // Garanties accordées par compagnie. Données de démonstration : les assureurs les saisiront
-// dans le back office. Chaque compagnie accorde les 6 garanties Auto actives.
+// dans le back office. Chaque compagnie accorde les 7 garanties Auto actives (dont IA, pour les motos).
 [
 	{
 		"id":1,
@@ -198,6 +198,39 @@
 		"libelle":"Défense et recours Allianz",
 		"description":"Défense et recours proposée par Allianz (données de démonstration)",
 		"slogan":"Défense et recours Allianz",
+		"actif":true
+	},
+	{
+		"id":19,
+		"code":"AXA-IA",
+		"brancheId":1,
+		"garantie":"IA",
+		"compagnie":"AXA",
+		"libelle":"",
+		"description":"Données de démonstration (moto)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":20,
+		"code":"NSIA-IA",
+		"brancheId":1,
+		"garantie":"IA",
+		"compagnie":"NSIA",
+		"libelle":"",
+		"description":"Données de démonstration (moto)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":21,
+		"code":"ALLIANZ-IA",
+		"brancheId":1,
+		"garantie":"IA",
+		"compagnie":"ALLIANZ",
+		"libelle":"",
+		"description":"Données de démonstration (moto)",
+		"slogan":"",
 		"actif":true
 	}
 ]

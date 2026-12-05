@@ -1,5 +1,9 @@
-import { ajouterJours, aujourdhui, classerOffres, construireRequete, dateCourte, dateLongue, prixDepart, type Resultat } from '../simulation/offres';
+import {
+  ajouterJours, aujourdhui, classerOffres, construireRequete, dateCourte, dateLongue, formulesPour, garantieProposee, prixDepart, vehiculeApi,
+  type Resultat,
+} from '../simulation/offres';
 import { REPONSES_VIDES } from '../simulation/regles';
+import { nomFormule } from '../souscription/outils';
 
 const offre = (code: string, total: number, complete = true) => ({
   compagnie: { code, nom: code }, lignes: [{ garantie: { code: 'RC', libelle: 'RC' }, statut: 'ACCORDEE' as const, montant: total },
@@ -32,5 +36,25 @@ describe('Offres', () => {
     expect(ajouterJours('2026-11-30', 1)).toBe('2026-12-01');
     expect(dateCourte('2026-12-01')).toBe('01/12/2026');
     expect(dateLongue('2026-12-01')).toBe('mardi 1 décembre');
+  });
+});
+
+describe('moto (catégorie 5)', () => {
+  const moto = { ...REPONSES_VIDES, brancheId: 1, categorie: 5, cylindree: '125', annee: '2021' };
+
+  it('envoie engin et cylindrée ; puissance et énergie sans effet', () => {
+    expect(vehiculeApi(moto)).toEqual({
+      categorie: 5, energie: 'ESSENCE', puissanceFiscaleCv: 1, remorque: false, nombrePlaces: 2,
+      valeurNeuve: 0, valeurDeclaree: 0, cylindreeCm3: 125, engin: 'MOTO', usage: 'PERSONNEL',
+    });
+  });
+
+  it('propose les formules et garanties des motos', () => {
+    expect(formulesPour(moto).map((f) => f.garanties.join('+'))).toEqual(['RC', 'RC+PJ', 'RC+PJ+IA']);
+    expect(garantieProposee(moto, 'BDG')).toBe(false);
+    expect(garantieProposee(moto, 'IA')).toBe(true);
+    expect(garantieProposee({ categorie: 1 }, 'IA')).toBe(false);
+    expect(nomFormule(['PJ', 'RC'])).toBe('Étendu');
+    expect(nomFormule(['RC', 'PJ', 'IA'])).toBe('Confort');
   });
 });

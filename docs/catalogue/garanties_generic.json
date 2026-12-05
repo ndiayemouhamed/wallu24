@@ -95,5 +95,13 @@
 		"brancheId":1,
 		"description":"Pour couvrir les dommages accidentels survenus dans un autre pays membre de la CDEAO",
 		"actif":false
+	},
+	{
+		"id":13,
+		"code":"IA",
+		"libelle":"Individuelle accident",
+		"brancheId":1,
+		"description":"Pour indemniser le conducteur du véhicule assuré, ou ses proches, s'il est blessé ou décède lors d'un accident, même s'il en est responsable.",
+		"actif":true
 	}
 ]

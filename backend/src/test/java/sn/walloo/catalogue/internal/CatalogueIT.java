@@ -50,7 +50,7 @@ class CatalogueIT {
     @Test
     void garantiesActivesDeLaBrancheAuto() throws Exception {
         var garanties = get("/branches/1/garanties");
-        assertThat(codes(garanties)).containsExactly("RC", "VOL", "INC", "BDG", "ASR", "PJ");
+        assertThat(codes(garanties)).containsExactly("RC", "VOL", "INC", "BDG", "ASR", "PJ", "IA");
         assertThat(garanties.get(0).get("obligatoire").asBoolean()).isTrue();
         assertThat(garanties.get(1).get("obligatoire").asBoolean()).isFalse();
         assertThat(garanties.get(5).get("libelle").asString()).isEqualTo("Défense et recours");   // C4
@@ -78,7 +78,7 @@ class CatalogueIT {
     void garantiesAccordeesParCompagnie() {
         // C10 : données de démonstration, chaque compagnie accorde les 6 garanties Auto actives.
         for (var compagnie : List.of("AXA", "NSIA", "ALLIANZ")) {
-            for (var garantie : List.of("RC", "VOL", "INC", "BDG", "ASR", "PJ")) {
+            for (var garantie : List.of("RC", "VOL", "INC", "BDG", "ASR", "PJ", "IA")) {
                 assertThat(catalogue.garantieAccordee(compagnie, garantie)).as(compagnie + "/" + garantie).isTrue();
             }
         }
@@ -93,7 +93,7 @@ class CatalogueIT {
                 .query(String.class).single();
         assertThat(catalogue.charger(ref, empreinte, Instant.now())).isFalse();
         assertThat(catalogue.charger(ref, "0".repeat(64), Instant.now())).isTrue();
-        assertThat(jdbc.sql("SELECT count(*) FROM catalogue.garantie").query(Long.class).single()).isEqualTo(12);
+        assertThat(jdbc.sql("SELECT count(*) FROM catalogue.garantie").query(Long.class).single()).isEqualTo(13);
         assertThat(catalogue.charger(ref, empreinte, Instant.now())).isTrue();   // remet l'empreinte réelle
     }
 
