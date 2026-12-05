@@ -12,6 +12,7 @@ import { FournisseurSession } from '../session/ContexteSession';
 import { FournisseurSimulation } from '../simulation/ContexteSimulation';
 import { FournisseurJournal } from '../suivi/ContexteJournal';
 import { FournisseurApplication } from '../application/ContexteApplication';
+import { BandeauReseau } from '../ui/BandeauReseau';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -37,6 +38,7 @@ export default function Racine() {
               {/* Déconnexion : feuille de confirmation posée sur les paramètres. */}
               <Stack.Screen name="compte/deconnexion" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }} />
             </Stack>
+            <BandeauReseau />
           </View>
           </View>
         </FournisseurSimulation>

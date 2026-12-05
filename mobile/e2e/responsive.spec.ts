@@ -39,6 +39,8 @@ type Ecran = {
   brouillon?: boolean;
   /** Gestes avant le contrôle (ex. passer à l'étape 2). */
   preparer?: (page: Page) => Promise<void>;
+  /** Réseau coupé : aucun appel à l'API n'aboutit (bandeau « Pas de connexion internet »). */
+  horsLigne?: boolean;
 };
 
 const appuyer = (page: Page, id: string) => page.getByTestId(id).click();
@@ -98,6 +100,7 @@ const ECRANS: Ecran[] = [
   { fichier: 'sinistres/declarer', url: '/sinistres/declarer?contrat=contrat-1', nom: 'déclarer (étape 1, erreurs)', connecte: true, preparer: (p) => appuyer(p, 'suivant') },
   { fichier: 'sinistres/declarer', url: '/sinistres/declarer?contrat=contrat-1', nom: 'déclarer (étape 2, erreurs)', connecte: true, preparer: async (p) => { await etape1Sinistre(p); await appuyer(p, 'suivant'); } },
   { fichier: 'sinistres/envoye', url: '/sinistres/envoye?numero=SIN-2026-000027&compagnie=AXA&nom=AXA%20S%C3%A9n%C3%A9gal' },
+  { fichier: 'index', url: '/', nom: 'accueil (visiteur, hors ligne)', horsLigne: true },
 ];
 
 test('couverture : chaque écran de src/app est contrôlé', () => {
@@ -112,6 +115,7 @@ test('couverture : chaque écran de src/app est contrôlé', () => {
 /** Faux backend, session et réponses de simulation, posés avant le chargement. */
 async function preparer(page: Page, ecran: Ecran, inconnues: string[]) {
   await page.route('**/api/**', async (route) => {
+    if (ecran.horsLigne) return route.abort('internetdisconnected');
     const req = route.request();
     const chemin = new URL(req.url()).pathname.replace(/^\/api/, '');
     const r = ROUTES[`${req.method()} ${chemin}`];
@@ -254,7 +258,8 @@ for (const appareil of APPAREILS) {
         expect(inconnues, 'appels API sans réponse simulée (e2e/donnees.ts)').toEqual([]);
         const texte = (await page.locator('body').innerText()).trim();
         expect(texte.length, 'écran vide').toBeGreaterThan(20);
-        expect(texte, "écran de panne au lieu de l'écran testé (données simulées à compléter ?)").not.toMatch(/Un problème de notre côté|Pas de connexion internet/);
+        if (ecran.horsLigne) await expect(page.getByTestId('bandeau-reseau')).toContainText('Pas de connexion internet');
+        else expect(texte, "écran de panne au lieu de l'écran testé (données simulées à compléter ?)").not.toMatch(/Un problème de notre côté|Pas de connexion internet/);
         expect(bilan.problemes, `${ecran.nom ?? ecran.fichier} sur ${appareil.nom}`).toEqual([]);
       });
     }

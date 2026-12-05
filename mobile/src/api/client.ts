@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch';
 import { coffreAppareil, type Coffre } from '../session/coffre';
+import { SuiviReseau } from './reseau';
 import type { components, paths } from './schema';
 
 export type Probleme = components['schemas']['Probleme'];
@@ -95,9 +96,10 @@ export class Session {
 }
 
 export function creerApi(baseUrl = URL_API, fetchFn: (r: Request) => Promise<Response> = (r) => fetch(r), coffre: Coffre = coffreAppareil) {
-  const session = new Session(baseUrl, fetchFn, coffre);
+  const reseau = new SuiviReseau();
+  const session = new Session(baseUrl, reseau.surveiller(fetchFn), coffre);
   const client = createClient<paths>({ baseUrl, fetch: session.fetch });
-  return { session, client };
+  return { session, client, reseau };
 }
 export type Api = ReturnType<typeof creerApi>;
 export type ClientApi = Api['client'];
