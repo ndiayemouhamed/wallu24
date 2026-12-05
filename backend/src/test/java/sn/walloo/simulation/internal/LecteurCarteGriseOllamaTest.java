@@ -62,11 +62,19 @@ class LecteurCarteGriseOllamaTest {
         assertThat(lu.immatriculation()).isEqualTo("AA 123 BB");
         assertThat(lu.puissanceCv()).isEqualTo(9);
         var envoye = json.readTree(recu.get());
-        assertThat(envoye.get("model").asString()).isEqualTo("qwen3-vl:8b");
+        assertThat(envoye.get("model").asString()).isEqualTo("qwen3.5"); // Ollama Cloud (clé)
         assertThat(envoye.get("stream").asBoolean()).isFalse();
-        assertThat(envoye.get("format").get("properties").has("puissance_cv")).isTrue();
+        // Ollama Cloud ne prend pas « format » : le schéma est dans la consigne.
+        assertThat(envoye.has("format")).isFalse();
+        assertThat(envoye.get("messages").get(0).get("content").asString()).contains("puissance_cv");
         assertThat(envoye.get("messages").get(0).get("images").size()).isEqualTo(2);
         assertThat(autorisation.get()).isEqualTo("Bearer cle-ollama"); // Ollama Cloud
+    }
+
+    @Test
+    void unObjetEntoureDeTexteEstLu() {
+        assertThat(LecteurCarteGrise.objetJson("Voici :\n```json\n{\"lisible\": true}\n```")).isEqualTo("{\"lisible\": true}");
+        assertThat(LecteurCarteGrise.objetJson("{\"a\": {\"b\": 1}}")).isEqualTo("{\"a\": {\"b\": 1}}");
     }
 
     @Test
