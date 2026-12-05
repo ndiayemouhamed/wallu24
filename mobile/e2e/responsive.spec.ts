@@ -44,6 +44,13 @@ type Ecran = {
 };
 
 const appuyer = (page: Page, id: string) => page.getByTestId(id).click();
+/** Photo du devant choisie (version web : choix d'un fichier), pour voir l'étape « dos ». */
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const devantPris = async (page: Page) => {
+  const [choix] = await Promise.all([page.waitForEvent('filechooser'), appuyer(page, 'photo-recto')]);
+  await choix.setFiles({ name: 'recto.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByTestId('devant-enregistre').waitFor();
+};
 const etape1Sinistre = async (page: Page) => {
   await appuyer(page, 'type-ACCIDENT');
   await page.getByTestId('champ-heure').fill('18:30');
@@ -78,6 +85,7 @@ const ECRANS: Ecran[] = [
   { fichier: 'simulation/categorie', url: '/simulation/categorie', simulation: true },
   { fichier: 'simulation/carte-grise', url: '/simulation/carte-grise', simulation: true },
   { fichier: 'simulation/carte-grise', url: '/simulation/carte-grise', nom: 'carte grise (moto)', simulation: true, voiture: MOTO },
+  { fichier: 'simulation/carte-grise', url: '/simulation/carte-grise', nom: 'carte grise, le dos', simulation: true, preparer: devantPris },
   { fichier: 'simulation/vehicule', url: '/simulation/vehicule', simulation: true },
   { fichier: 'simulation/formules', url: '/simulation/formules', simulation: true },
   { fichier: 'simulation/offres', url: '/simulation/offres', simulation: true },

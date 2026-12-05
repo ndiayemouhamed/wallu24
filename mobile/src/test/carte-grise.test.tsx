@@ -25,9 +25,14 @@ const VOITURE = { ...REPONSES_VIDES, brancheId: 1, categorie: 1 };
 const base = { 'GET /branches': () => json(BRANCHES), 'GET /compagnies': () => json(COMPAGNIES) };
 
 async function photographierLesDeuxFaces() {
-  expect(await screen.findByText('Photo du devant de la carte grise')).toBeTruthy();
+  expect(await screen.findByText('Prenez en photo le devant')).toBeTruthy();
+  expect(screen.getByTestId('face-recto')).toHaveProp('accessibilityLabel', '1. Devant : À prendre');
   await fireEvent.press(screen.getByTestId('photo-recto'));
-  expect(await screen.findByText('Retournez la carte grise')).toBeTruthy();
+  // Le devant est pris : vignette, message et étape suivante bien visibles.
+  expect(await screen.findByText('Retournez la carte, prenez le dos')).toBeTruthy();
+  expect(screen.getByTestId('devant-enregistre')).toHaveTextContent('Devant enregistré. Maintenant, le dos.');
+  expect(screen.getByTestId('face-recto')).toHaveProp('accessibilityLabel', '1. Devant : Photo prise');
+  expect(screen.getByTestId('face-verso')).toHaveProp('accessibilityLabel', '2. Dos : À prendre');
   await fireEvent.press(screen.getByTestId('photo-verso'));
 }
 
@@ -63,7 +68,16 @@ it('carte illisible : on peut reprendre les photos', async () => {
 
   expect(await screen.findByText('Carte difficile à lire')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('reprendre'));
-  expect(await screen.findByText('Photo du devant de la carte grise')).toBeTruthy();
+  expect(await screen.findByText('Prenez en photo le devant')).toBeTruthy();
+});
+
+it('« Refaire » reprend la photo du devant', async () => {
+  const { fetchFn } = fauxServeur(base);
+  await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
+  await fireEvent.press(await screen.findByTestId('photo-recto'));
+  await fireEvent.press(await screen.findByTestId('face-recto-refaire'));
+  expect(await screen.findByText('Prenez en photo le devant')).toBeTruthy();
+  expect(screen.queryByTestId('devant-enregistre')).toBeNull();
 });
 
 it('« Saisir à la main » ouvre le véhicule vide', async () => {
