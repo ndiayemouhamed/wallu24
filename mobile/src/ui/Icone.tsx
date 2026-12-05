@@ -58,7 +58,8 @@ export const TRACES = {
   viser: 'M12 2v3M12 19v3M2 12h3M19 12h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
   // Accueil V4 (canevas, rangée « Proposition V4 ») : icônes au trait fin, arrondies.
   voiture: 'M5 17H3v-4l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v4h-2M3 13h18M9.5 17h5M7.5 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM16.5 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
-  moto: 'M5.5 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM18.5 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM5.5 16.5l4-6h5l4 6M9.5 10.5 8 7H6M14.5 10.5l1.5-4h2.5',
+  // Moto de profil : roues, selle, réservoir, fourche et guidon (lisible sans texte).
+  moto: 'M5 13.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM19 13.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM5 16.5l3-4.5M19 16.5 15.8 7.5H13.5M8.5 16.5h6l2-5.5M3.5 10.5h5.5M9 12h7l.8-2.2c-2.5-1.2-5.5-.8-7.8 2.2Z',
   calculatrice: 'M7.5 3h9A2.5 2.5 0 0 1 19 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.5v-13A2.5 2.5 0 0 1 7.5 3ZM8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5v3M8.5 17.5h.01M12 17.5h.01',
   paiementMobile: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5ZM11 18.5h2M9.5 10.5l2 2 3.5-3.5',
   attestation: 'M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5zM14 2.5v5h5M9 14.5l2 2 4-4',
@@ -93,7 +94,7 @@ const PICTOS = {
   camion: ['M2 7h11v9H2zM13 10h4l3 3v3h-7', 'M6 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01'],
   camion2: ['M2 6h12v10H2zM14 9h4l3 4v3h-7', 'M5 9h6M5 12h6'],
   bus: ['M4 4h16v12H4zM4 10h16M7 19v-3M17 19v-3', 'M7 13h.5M16.5 13h.5'],
-  moto: ['M5 17a3 3 0 1 0 0-.01M19 17a3 3 0 1 0 0-.01M8 17h5l3-6h-4', 'M12 7h3l1 4'],
+  moto: ['M5 13.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM19 13.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM5 16.5l3-4.5M19 16.5 15.8 7.5H13.5M8.5 16.5h6l2-5.5M3.5 10.5h5.5', 'M9 12h7l.8-2.2c-2.5-1.2-5.5-.8-7.8 2.2Z'],
 } as const;
 export type NomPicto = keyof typeof PICTOS;
 
