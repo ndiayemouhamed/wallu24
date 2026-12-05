@@ -110,6 +110,9 @@ export const ROUTES: Record<string, (corps: unknown) => Reponse> = {
   'GET /souscriptions/devis': () => ({ corps: [devis({ statut: 'PAYE', contratId: 'contrat-1' }), devis({ id: 'devis-2', compagnie: COMPAGNIES[2] }), devis({ id: 'devis-3', valideJusquA: iso(-1) })] }),
   'GET /souscriptions/devis/devis-1': () => ({ corps: devis() }),
   'GET /moyens-paiement': () => ({ corps: ['WAVE', 'ORANGE_MONEY', 'FREE_MONEY', 'CARTE'] }),
+  'GET /simulations/auto/prix-minimum': () => ({
+    corps: { categorie: 1, dureeMois: 12, devise: 'XOF', prix: [{ puissanceFiscaleCv: 2, montant: 31250 }, { puissanceFiscaleCv: 5, montant: 41250 }, { puissanceFiscaleCv: 8, montant: 152800 }] },
+  }),
   'GET /paiements/paie-1': () => ({
     corps: { id: 'paie-1', devisId: 'devis-1', statut: 'EN_ATTENTE_CONFIRMATION', moyen: 'ORANGE_MONEY', montant: 143374, telephonePaiement: MOI.telephone, urlPaiement: null, contratId: null, simulateur: true, creeLe: new Date().toISOString(), confirmeLe: null },
   }),

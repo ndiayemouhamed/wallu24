@@ -204,6 +204,53 @@ class SimulationIT {
 
     // ---------- Outils ----------
 
+    @Test
+    void prixMinimumParPuissanceSansCompteNiLimite() throws Exception {
+        var r = prixMinimum("puissanceCv=8&puissanceCv=2&puissanceCv=5");
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        assertThat(r.headers().firstValue("Cache-Control")).hasValueSatisfying(v -> assertThat(v).contains("max-age=600").contains("public"));
+        var resultat = lire(r);
+        assertThat(resultat.get("categorie").asInt()).isEqualTo(1);
+        assertThat(resultat.get("dureeMois").asInt()).isEqualTo(12);
+        var prix = resultat.get("prix");
+        assertThat(prix.size()).isEqualTo(3);
+        // Triées par puissance ; le minimum ne dépasse aucune offre « RC seule » de la même puissance.
+        assertThat(prix.get(0).get("puissanceFiscaleCv").asInt()).isEqualTo(2);
+        for (var p : prix) {
+            var cv = p.get("puissanceFiscaleCv").asInt();
+            var montant = p.get("montant").asLong();
+            assertThat(montant).isPositive();
+            for (var energie : List.of("ESSENCE", "DIESEL")) {
+                var demande = requete();
+                demande.put("garanties", List.of("RC"));
+                vehicule(demande).put("puissanceFiscaleCv", cv);
+                vehicule(demande).put("energie", energie);
+                limiteur.reinitialiser();
+                var offres = lire(simuler(demande)).get("offres");
+                long plusBas = Long.MAX_VALUE;
+                for (var o : offres) {
+                    plusBas = Math.min(plusBas, o.get("totalPrime").asLong());
+                    assertThat(montant).as(cv + " CV " + energie).isLessThanOrEqualTo(o.get("totalPrime").asLong());
+                }
+                if (energie.equals("ESSENCE")) {
+                    assertThat(montant).isLessThanOrEqualTo(plusBas);
+                }
+            }
+        }
+
+        // Pas compté dans la limite des simulations : 15 appels de suite passent.
+        for (int i = 0; i < 15; i++) {
+            assertThat(prixMinimum("puissanceCv=5").statusCode()).isEqualTo(200);
+        }
+        assertErreur(prixMinimum("puissanceCv=0"), 400, "VALIDATION_ECHOUEE", "puissanceCv");
+        assertErreur(prixMinimum("categorie=9&puissanceCv=5"), 400, "VALIDATION_ECHOUEE", "categorie");
+    }
+
+    private HttpResponse<String> prixMinimum(String requete) throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/simulations/auto/prix-minimum?" + requete)).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
     private static LocalDate aujourdhui() {
         return LocalDate.now(ZoneId.of("Africa/Dakar"));
     }

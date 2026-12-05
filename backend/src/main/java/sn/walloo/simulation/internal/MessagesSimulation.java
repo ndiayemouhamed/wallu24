@@ -49,4 +49,9 @@ final class MessagesSimulation {
                  long totalFrais, long totalPrime, boolean complete) {}
 
     record Resultat(Instant calculeLe, LocalDate dateDebut, int dureeMois, String devise, List<Offre> offres) {}
+
+    /** Prix le plus bas pour une puissance : responsabilité civile seule (obligatoire), 12 mois, taxes et frais compris. */
+    record PrixMinimum(int puissanceFiscaleCv, long montant) {}
+
+    record PrixMinimums(int categorie, int dureeMois, String devise, List<PrixMinimum> prix) {}
 }
