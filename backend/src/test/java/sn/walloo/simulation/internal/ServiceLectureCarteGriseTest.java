@@ -26,7 +26,7 @@ class ServiceLectureCarteGriseTest {
                  "categorie": "Véhicule Particulier Personnel", "a_verifier": ["puissance_cv", "inconnu"]}
                 """));
 
-        assertThat(lue.immatriculation()).isEqualTo("DK-1234-AB");
+        assertThat(lue.immatriculation()).isEqualTo("DK 1234 AB");
         assertThat(lue.titulaire()).isEqualTo("DIOP AWA");
         assertThat(lue.datePremiereMiseEnCirculation()).isEqualTo(LocalDate.of(2018, 3, 15));
         assertThat(lue.energie()).isEqualTo("DIESEL");

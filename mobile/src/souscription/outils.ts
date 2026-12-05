@@ -16,10 +16,20 @@ export function piecesAFournir(requises: readonly TypePiece[]) {
   return PIECES.filter((p) => requises.includes(p.type));
 }
 
+/**
+ * Pièce d'identité facultative (décision du 05/12/2026) : proposée quand le produit n'en exige aucune
+ * face. Un produit qui exige une face de l'identité ne montre que celle-ci, obligatoire.
+ */
+export function piecesFacultatives(requises: readonly TypePiece[]) {
+  if (requises.some((t) => t.startsWith('PIECE_IDENTITE'))) return [];
+  return PIECES.filter((p) => p.type.startsWith('PIECE_IDENTITE'));
+}
+
 /** « Carte grise et pièce d'identité, devant et dos », ou le détail quand toutes ne sont pas exigées. */
 export function sousTitrePieces(pieces: readonly { type: TypePiece; titre: string; face: string }[]): string {
   if (pieces.length === PIECES.length) return "Carte grise et pièce d'identité, devant et dos";
   if (pieces.length === 0) return 'Aucune pièce à fournir';
+  if (pieces.length === 2 && pieces.every((p) => p.type.startsWith('CARTE_GRISE'))) return 'Carte grise, devant et dos';
   return pieces.map((p) => `${p.titre} (${p.face})`).join(', ');
 }
 

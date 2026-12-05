@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { aVerifier } from '../../simulation/carteGrise';
 import { CATEGORIES } from '../../simulation/categories';
 import { useSimulation } from '../../simulation/ContexteSimulation';
 import {
@@ -56,6 +57,33 @@ function Champ({ id, libelle, aide, erreur, suffixe, children }: { id: string; l
       </View>
       {erreur ? <MessageErreur>{erreur}</MessageErreur> : aide ? <Texte style={{ fontSize: 12, color: C.gris }}>{aide}</Texte> : null}
     </View>
+  );
+}
+
+/** Après la lecture de la carte grise : rappel de vérifier, et les champs lus avec un doute. */
+function BandeauCarteGrise() {
+  const { reponses, carteGrise } = useSimulation();
+  const lue = carteGrise?.lue;
+  if (!lue) return null;
+  const doute = aVerifier(lue, reponses);
+  return (
+    <View testID="bandeau-carte-grise" accessibilityRole="summary" style={s.lu}>
+      <Icone nom="coche" taille={24} couleur={C.vert} epaisseur={2.6} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Texte style={{ fontSize: 15, fontFamily: F.tresGras, color: C.vert }}>Lu sur votre carte grise</Texte>
+        <Texte style={{ fontSize: 13, lineHeight: 18, color: C.encre }}>{doute ? `Vérifiez surtout : ${doute}.` : 'Vérifiez les réponses, puis voyez les prix.'}</Texte>
+      </View>
+    </View>
+  );
+}
+
+/** Marque et modèle : facultatifs, sans effet sur le prix ; préremplis par la lecture de la carte grise. */
+function ChampMarque({ valeur, surChangement }: { valeur: string; surChangement: (v: string) => void }) {
+  return (
+    <Champ id="marque" libelle="Marque et modèle" aide="Facultatif.">
+      <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="marque" accessibilityLabel="Marque et modèle, facultatif" autoCapitalize="words" autoCorrect={false}
+        maxLength={50} placeholder="Toyota Corolla" placeholderTextColor="#9A9DA6" value={valeur} onChangeText={surChangement} style={s.champTexte} />
+    </Champ>
   );
 }
 
@@ -118,6 +146,7 @@ function VehiculeVoiture() {
           </View>
         </View>
 
+        <BandeauCarteGrise />
         <TitreSection icone="auto">La voiture</TitreSection>
         <ChoixIdentifiant type={identifiant} surChoix={(t) => { if (t !== identifiant) { setIdentifiant(t); changer({ immatriculation: '' }); } }} />
         <Champ id="immat" libelle={IDENTIFIANT[identifiant].libelle} aide={`Facultatif : utile pour l'attestation. ${IDENTIFIANT[identifiant].aide}`}>
@@ -130,6 +159,7 @@ function VehiculeVoiture() {
             value={r.annee} onChangeText={(t) => changer({ annee: t.replace(/\D/g, '').slice(0, 4) })} style={s.champTexte} />
           <Icone nom="calendrier" taille={22} couleur={C.gris} epaisseur={2} />
         </Champ>
+        <ChampMarque valeur={r.marque} surChangement={(t) => changer({ marque: t })} />
         <View style={{ gap: 6 }}>
           <Texte style={{ fontSize: 14, fontFamily: F.gras }}>Nombre de places assises *</Texte>
           <Compteur id="places" valeur={r.places} unite="places" min={PLACES_MIN} max={PLACES_MAX} surChangement={(p) => changer({ places: bornerPlaces(p) })} />
@@ -256,6 +286,7 @@ function VehiculeMoto() {
           </View>
         </View>
 
+        <BandeauCarteGrise />
         <TitreSection icone="moto">Moto ou triporteur ?</TitreSection>
         <View accessibilityRole="radiogroup" accessibilityLabel="Moto ou triporteur" style={s.rangee}>
           {ENGINS.map((e) => (
@@ -312,6 +343,7 @@ function VehiculeMoto() {
             value={r.annee} onChangeText={(t) => changer({ annee: t.replace(/\D/g, '').slice(0, 4) })} style={s.champTexte} />
           <Icone nom="calendrier" taille={22} couleur={C.gris} epaisseur={2} />
         </Champ>
+        <ChampMarque valeur={r.marque} surChangement={(t) => changer({ marque: t })} />
         <Champ id="valeur-declaree" libelle="Valeur de la moto" erreur={erreurs.valeurDeclaree} aide="Facultatif : seulement pour assurer le vol et l'incendie." suffixe="F CFA">
           <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="valeur-declaree" accessibilityLabel="Valeur de la moto en francs CFA, facultatif" inputMode="numeric" keyboardType="number-pad" placeholder="0" placeholderTextColor="#9A9DA6"
             value={r.valeurDeclaree} onChangeText={(t) => changer({ valeurDeclaree: formaterSaisie(t) })} style={s.champMontant} maxLength={14} />
@@ -340,6 +372,7 @@ const s = StyleSheet.create({
   carteGrise: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: C.lavande },
   carteGriseDessin: { width: 96, height: 62, borderRadius: 8, backgroundColor: C.blanc, borderWidth: 1, borderColor: '#C9CCD8', padding: 6, gap: 4 },
   trait: { height: 5, borderRadius: 3, backgroundColor: '#D5D7DE' },
+  lu: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#F6FFF2', borderWidth: 1, borderColor: '#BFE3AE' },
   champ: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingHorizontal: 16, borderRadius: 16, backgroundColor: C.doux },
   champErreur: { backgroundColor: C.rougeChamp, borderWidth: 2, borderColor: C.rouge },
   champTexte: { flex: 1, minWidth: 0, fontSize: 18, fontFamily: F.gras, color: C.encre, paddingVertical: 12 },

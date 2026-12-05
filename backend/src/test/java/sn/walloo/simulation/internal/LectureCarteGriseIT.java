@@ -75,7 +75,7 @@ class LectureCarteGriseIT {
 
         assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
         var lue = json.readTree(r.body());
-        assertThat(lue.get("immatriculation").asString()).isEqualTo("AA-123-BB");
+        assertThat(lue.get("immatriculation").asString()).isEqualTo("AA 123 BB");
         assertThat(lue.get("titulaire").asString()).isEqualTo("NDIAYE MODOU");
         assertThat(lue.get("datePremiereMiseEnCirculation").asString()).isEqualTo("2019-06-01");
         assertThat(lue.get("energie").asString()).isEqualTo("ESSENCE");

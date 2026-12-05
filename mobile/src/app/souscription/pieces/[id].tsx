@@ -1,11 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { appeler, type Panne, type TypePiece } from '../../../api/client';
 import { useApiComplete } from '../../../api/ContexteApi';
 import { accueil, retour } from '../../../session/navigation';
-import { envoyerPiece, PIECES, piecesAFournir, sousTitrePieces } from '../../../souscription/outils';
+import { envoyerPiece, PIECES, piecesAFournir, piecesFacultatives, sousTitrePieces } from '../../../souscription/outils';
+import { useSimulation } from '../../../simulation/ContexteSimulation';
 import { EcranPanne } from '../../../ui/EcranPanne';
 import { Icone } from '../../../ui/Icone';
 import { MessageErreur, Texte } from '../../../ui/composants';
@@ -14,7 +15,11 @@ import { C, F } from '../../../ui/theme';
 import { BoutonPilule, EcranCarte, EtapesSouscription, IllustrationPiece, Note, V3 } from '../../../ui/v3';
 import { useJournal } from '../../../suivi/ContexteJournal';
 
-/** Pièces justificatives : carte grise et pièce d'identité, devant et dos (P31). */
+/**
+ * Pièces justificatives (P31) : celles exigées pour le produit (carte grise par défaut), et la pièce
+ * d'identité, facultative sauf si le produit l'exige (décision du 05/12/2026). Les photos de la carte
+ * grise prises au début de la simulation sont envoyées d'elles-mêmes.
+ */
 export default function Pieces() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useApiComplete();
@@ -25,6 +30,8 @@ export default function Pieces() {
   const [enCours, setEnCours] = useState<TypePiece | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [panne, setPanne] = useState<Exclude<Panne, { type: 'saisie' }> | null>(null);
+  const { carteGrise } = useSimulation();
+  const dejaEnvoyees = useRef(false);
 
   const charger = useCallback(async () => {
     setPanne(null);
@@ -34,6 +41,22 @@ export default function Pieces() {
     else setPanne(r.panne);
   }, [api, id]);
   useEffect(() => { charger(); }, [charger]);
+
+  // Photos de la carte grise prises au début du parcours : déposées une fois, sans rien demander.
+  useEffect(() => {
+    if (!deposees || !carteGrise || dejaEnvoyees.current) return;
+    dejaEnvoyees.current = true;
+    const aEnvoyer = ([['CARTE_GRISE_RECTO', carteGrise.recto], ['CARTE_GRISE_VERSO', carteGrise.verso]] as const)
+      .filter(([type]) => !deposees.includes(type));
+    void (async () => {
+      for (const [type, photo] of aEnvoyer) {
+        setEnCours(type);
+        const p = await envoyerPiece(api, id, type, photo.file ?? photo.uri, photo.typeMime);
+        setEnCours(null);
+        if (!p) setDeposees((d) => [...(d ?? []).filter((t) => t !== type), type]);
+      }
+    })();
+  }, [deposees, carteGrise, api, id]);
 
   const envoyer = async (type: TypePiece, camera: boolean) => {
     setErreur(null);
@@ -79,7 +102,28 @@ export default function Pieces() {
   if (panne) return <EcranPanne panne={panne} surReessayer={charger} surRevenir={retour} />;
   if (!deposees) return erreur ? <View style={{ flex: 1, padding: 24 }}><MessageErreur>{erreur}</MessageErreur></View> : <Chargement libelle="Chargement" />;
   const aFournir = piecesAFournir(requises);
+  const facultatives = piecesFacultatives(requises);
   const complet = aFournir.every((p) => deposees.includes(p.type));
+
+  const tuile = (p: (typeof PIECES)[number]) => {
+    const ok = deposees.includes(p.type);
+    const envoi = enCours === p.type;
+    return (
+      <Pressable key={p.type} testID={`piece-${p.type}`} accessibilityRole="button"
+        accessibilityLabel={`${p.titre}, ${p.face} : ${ok ? 'photo ajoutée, toucher pour refaire' : 'prendre en photo'}`}
+        disabled={!!enCours} onPress={() => ajouter(p.type)} style={[s.tuile, ok ? s.tuileOk : s.tuileVide]}>
+        <IllustrationPiece identite={p.type.startsWith('PIECE')} recto={p.type.endsWith('RECTO')} />
+        <Texte style={{ fontSize: 13, fontFamily: F.tresGras, textAlign: 'center', lineHeight: 16 }}>
+          {`${p.titre}\n`}<Texte style={{ fontSize: 13, fontFamily: F.demi, color: C.gris }}>{p.face}</Texte>
+        </Texte>
+        <View testID={`photo-${p.type}`} style={[s.etat, { backgroundColor: ok ? V3.vertFond : V3.bleu }]}>
+          {envoi ? <ActivityIndicator size="small" color={ok ? C.vert : C.blanc} />
+            : <Icone nom={ok ? 'coche' : 'appareil'} taille={16} couleur={ok ? C.vert : C.blanc} epaisseur={2.4} />}
+          <Texte style={{ fontSize: 12, fontFamily: F.tresGras, color: ok ? C.vert : C.blanc }}>{ok ? 'Ajoutée' : 'Photo'}</Texte>
+        </View>
+      </Pressable>
+    );
+  };
 
   const pied = (
     <>
@@ -99,27 +143,17 @@ export default function Pieces() {
           <Texte style={{ fontSize: 13, color: C.gris }}>{sousTitrePieces(aFournir)}</Texte>
         </View>
       </View>
-      <View style={s.grille}>
-        {aFournir.map((p) => {
-          const ok = deposees.includes(p.type);
-          const envoi = enCours === p.type;
-          return (
-            <Pressable key={p.type} testID={`piece-${p.type}`} accessibilityRole="button"
-              accessibilityLabel={`${p.titre}, ${p.face} : ${ok ? 'photo ajoutée, toucher pour refaire' : 'prendre en photo'}`}
-              disabled={!!enCours} onPress={() => ajouter(p.type)} style={[s.tuile, ok ? s.tuileOk : s.tuileVide]}>
-              <IllustrationPiece identite={p.type.startsWith('PIECE')} recto={p.type.endsWith('RECTO')} />
-              <Texte style={{ fontSize: 13, fontFamily: F.tresGras, textAlign: 'center', lineHeight: 16 }}>
-                {`${p.titre}\n`}<Texte style={{ fontSize: 13, fontFamily: F.demi, color: C.gris }}>{p.face}</Texte>
-              </Texte>
-              <View testID={`photo-${p.type}`} style={[s.etat, { backgroundColor: ok ? V3.vertFond : V3.bleu }]}>
-                {envoi ? <ActivityIndicator size="small" color={ok ? C.vert : C.blanc} />
-                  : <Icone nom={ok ? 'coche' : 'appareil'} taille={16} couleur={ok ? C.vert : C.blanc} epaisseur={2.4} />}
-                <Texte style={{ fontSize: 12, fontFamily: F.tresGras, color: ok ? C.vert : C.blanc }}>{ok ? 'Ajoutée' : 'Photo'}</Texte>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+      <View style={s.grille}>{aFournir.map(tuile)}</View>
+      {facultatives.length > 0 && (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <Texte style={{ fontSize: 15, fontFamily: F.tresGras, color: V3.bleu }}>Pièce d'identité</Texte>
+            <View style={s.facultatif}><Texte style={{ fontSize: 11, fontFamily: F.tresGras, color: V3.grisTexte }}>FACULTATIF</Texte></View>
+          </View>
+          <Texte style={{ fontSize: 13, color: C.gris }}>Vous pouvez l'ajouter maintenant ou plus tard.</Texte>
+          <View style={s.grille}>{facultatives.map(tuile)}</View>
+        </>
+      )}
       {erreur && <MessageErreur>{erreur}</MessageErreur>}
       <Note icone="info">Photo nette, papier en entier, sans reflet.</Note>
     </EcranCarte>
@@ -132,5 +166,6 @@ const s = StyleSheet.create({
   tuile: { width: '48%', flexGrow: 1, minHeight: 150, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', gap: 8 },
   tuileOk: { borderWidth: 3, borderColor: C.vert, backgroundColor: '#F6FFF2' },
   tuileVide: { borderWidth: 2, borderStyle: 'dashed', borderColor: V3.pointille, backgroundColor: C.blanc },
+  facultatif: { height: 24, paddingHorizontal: 8, borderRadius: 999, backgroundColor: V3.gris, justifyContent: 'center' },
   etat: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999 },
 });

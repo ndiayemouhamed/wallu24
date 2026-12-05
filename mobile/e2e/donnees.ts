@@ -41,7 +41,7 @@ const devis = (c: Record<string, unknown> = {}) => ({
   totalFrais: 3000, primeTtc: 136547, fraisOperation: { taux: 5, montant: 6827 }, totalAPayer: 142009,
   remise: { code: 'BIENVENUE-TABASKI', pourcentage: 20, montant: 1365 },
   valideJusquA: new Date(Date.now() + 25 * 60_000).toISOString(),
-  piecesRequises: ['CARTE_GRISE_RECTO', 'CARTE_GRISE_VERSO', 'PIECE_IDENTITE_RECTO', 'PIECE_IDENTITE_VERSO'], piecesDeposees: ['CARTE_GRISE_RECTO'],
+  piecesRequises: ['CARTE_GRISE_RECTO', 'CARTE_GRISE_VERSO'], piecesDeposees: ['CARTE_GRISE_RECTO'],
   reseau: null, contratId: null, creeLe: new Date().toISOString(), ...c,
 });
 const contrat = (c: Record<string, unknown> = {}) => ({

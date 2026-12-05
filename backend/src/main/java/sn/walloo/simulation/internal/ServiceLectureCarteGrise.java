@@ -105,10 +105,10 @@ class ServiceLectureCarteGrise {
         return lue;
     }
 
-    /** « ab 416 hv » → « AB-416-HV » ; garde lettres, chiffres et traits d'union. */
+    /** « ab-416-hv » → « AB 416 HV » : le format des plaques de l'API (espaces). */
     static String immatriculation(String lu) {
         if (lu == null) return null;
-        var p = lu.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9 -]", "").strip().replaceAll("[ -]+", "-");
+        var p = lu.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9 -]", "").strip().replaceAll("[ -]+", " ");
         return p.replaceAll("[^A-Z0-9]", "").length() < 4 ? null : p;
     }
 
@@ -135,7 +135,7 @@ class ServiceLectureCarteGrise {
     /** Carburant de l'application : ESSENCE, DIESEL, ELECTRIQUE ou HYBRIDE ; null si inconnu. */
     static String energie(String lu) {
         if (lu == null) return null;
-        var e = sansAccents(lu);
+        var e = sansAccents(lu).replaceAll("[^A-Z]", ""); // « Gas-oil » → GASOIL
         if (e.contains("HYBRID")) return "HYBRIDE";
         if (e.contains("ELECTR")) return "ELECTRIQUE";
         if (e.contains("GAZOLE") || e.contains("GASOIL") || e.contains("GASOL") || e.contains("DIESEL")) return "DIESEL";

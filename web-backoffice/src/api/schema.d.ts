@@ -2763,7 +2763,7 @@ export interface components {
          *     Recto : immatriculation, titulaire, date de 1re mise en circulation. Verso : le reste.
          */
         CarteGriseLue: {
-            /** @description Remise en forme, par exemple AB-416-HV. */
+            /** @description Au format des plaques de l'API, par exemple « AB 416 HV ». */
             immatriculation?: string | null;
             /** @description Nom imprimé, sans la civilité. */
             titulaire?: string | null;

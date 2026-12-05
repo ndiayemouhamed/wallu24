@@ -3808,7 +3808,7 @@ components:
         Recto : immatriculation, titulaire, date de 1re mise en circulation. Verso : le reste.
       required: [aVerifier]
       properties:
-        immatriculation: { type: [string, 'null'], description: "Remise en forme, par exemple AB-416-HV." }
+        immatriculation: { type: [string, 'null'], description: "Au format des plaques de l'API, par exemple « AB 416 HV »." }
         titulaire: { type: [string, 'null'], description: "Nom imprimé, sans la civilité." }
         datePremiereMiseEnCirculation: { type: [string, 'null'], format: date }
         genre: { type: [string, 'null'], maxLength: 50, description: "Tel qu'imprimé (J), par exemple « Voiture Particulière »." }
