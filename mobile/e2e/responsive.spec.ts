@@ -35,6 +35,8 @@ type Ecran = {
   /** Réponses de simulation propres à l'écran (par défaut VOITURE). */
   voiture?: Record<string, unknown>;
   simulation?: boolean;
+  /** Simulation interrompue gardée sur le téléphone (carte « Reprendre ma simulation »). */
+  brouillon?: boolean;
   /** Gestes avant le contrôle (ex. passer à l'étape 2). */
   preparer?: (page: Page) => Promise<void>;
 };
@@ -50,6 +52,8 @@ const etape1Sinistre = async (page: Page) => {
 const ECRANS: Ecran[] = [
   { fichier: 'index', url: '/', nom: 'accueil (visiteur)' },
   { fichier: 'index', url: '/', nom: 'accueil (client)', connecte: true },
+  { fichier: 'index', url: '/', nom: 'accueil (visiteur, simulation à reprendre)', brouillon: true },
+  { fichier: 'index', url: '/', nom: 'accueil (client, simulation à reprendre)', connecte: true, brouillon: true },
   { fichier: 'bientot', url: '/bientot?titre=Assurance%20habitation%20et%20multirisque' },
   { fichier: 'compte/inscription', url: '/compte/inscription' },
   { fichier: 'compte/code', url: '/compte/code?id=insc-1&canal=SMS&destination=%2B221774120815&renvoi=30' },
@@ -118,10 +122,12 @@ async function preparer(page: Page, ecran: Ecran, inconnues: string[]) {
     const { status = 200, corps: reponse } = r(corps);
     return route.fulfill({ status, contentType: 'application/json', body: reponse === null ? '' : JSON.stringify(reponse) });
   });
-  await page.addInitScript(({ connecte, simulation, voiture, refresh }) => {
+  await page.addInitScript(({ connecte, simulation, voiture, refresh, brouillon }) => {
     if (connecte) localStorage.setItem('walloo24.refresh', refresh); else localStorage.removeItem('walloo24.refresh');
     if (simulation) (globalThis as Record<string, unknown>).__WALLOO24_REPONSES__ = voiture;
-  }, { connecte: !!ecran.connecte, simulation: !!ecran.simulation, voiture: ecran.voiture ?? VOITURE, refresh: JETONS.refreshToken });
+    if (brouillon) localStorage.setItem('walloo24.simulation.brouillon', JSON.stringify({ reponses: voiture, etape: '/simulation/formules', enregistreLe: new Date().toISOString() }));
+    else localStorage.removeItem('walloo24.simulation.brouillon');
+  }, { connecte: !!ecran.connecte, simulation: !!ecran.simulation, voiture: ecran.voiture ?? VOITURE, refresh: JETONS.refreshToken, brouillon: !!ecran.brouillon });
 }
 
 /**

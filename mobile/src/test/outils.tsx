@@ -15,6 +15,7 @@ import Offres from '../app/simulation/offres';
 import AucuneOffre from '../app/simulation/aucune-offre';
 import ChoixGaranties from '../app/simulation/garanties';
 import { REPONSES_VIDES, type Reponses } from '../simulation/regles';
+import { memoireTest, type Memoire } from '../application/stockage';
 import Inscription from '../app/compte/inscription';
 import CodeRecu from '../app/compte/code';
 import CodeSecret from '../app/compte/code-secret';
@@ -67,14 +68,17 @@ export function fauxServeur(routes: Record<string, Route>) {
 export const BRANCHES = [{ id: 1, type: 'AUTO', libelle: 'Automobile' }];
 export const COMPAGNIES = [{ code: 'AXA', nom: 'AXA Sénégal' }, { code: 'NSIA', nom: 'NSIA Sénégal' }];
 
-/** @param refresh refresh token déjà enregistré : la session s'ouvre au démarrage (client connecté). */
-export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Reponses = REPONSES_VIDES, refresh: string | null = null) {
+/**
+ * @param refresh refresh token déjà enregistré : la session s'ouvre au démarrage (client connecté).
+ * @param memoire brouillon de simulation gardé sur le téléphone (vide par défaut).
+ */
+export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Reponses = REPONSES_VIDES, refresh: string | null = null, memoire: Memoire = memoireTest()) {
   const api = creerApi('http://test', (r) => fetchFn(r), coffreMemoire(refresh));
   function Disposition() {
     return (
       <FournisseurApi api={api}>
         <FournisseurSession>
-        <FournisseurSimulation initial={initial}>
+        <FournisseurSimulation initial={initial} memoire={memoire}>
           <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
         </FournisseurSimulation>
         </FournisseurSession>
