@@ -16,9 +16,9 @@ class LecteurBaremesMotoTest {
     void lesBaremesDeDemonstrationCouvrentLesDeuxEnginsEnQuatreTranches() {
         var lignes = lecteur.lire();
 
-        assertThat(lignes).hasSize(16);   // 2 compagnies fictives × 2 engins × 4 tranches
-        assertThat(lignes).extracting(LecteurBaremesMoto.Ligne::compagnie).containsOnly("BAOBAB", "TERANGA");
-        assertThat(lignes).filteredOn(l -> l.compagnie().equals("TERANGA") && l.engin() == Engin.MOTO)
+        assertThat(lignes).hasSize(24);   // 3 compagnies × 2 engins × 4 tranches (montants fictifs)
+        assertThat(lignes).extracting(LecteurBaremesMoto.Ligne::compagnie).containsOnly("ALLIANZ", "AXA", "NSIA");
+        assertThat(lignes).filteredOn(l -> l.compagnie().equals("NSIA") && l.engin() == Engin.MOTO)
                 .extracting(LecteurBaremesMoto.Ligne::cylindreeMin, LecteurBaremesMoto.Ligne::cylindreeMax)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple(1, 50), org.assertj.core.groups.Tuple.tuple(51, 125),

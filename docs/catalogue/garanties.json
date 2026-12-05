@@ -1,6 +1,6 @@
 // #### Garanties ####
 // Garanties accordées par compagnie. Données de démonstration : les assureurs les saisiront
-// dans le back office. Chaque compagnie accorde les 6 garanties Auto actives.
+// dans le back office. Chaque compagnie accorde les 7 garanties Auto actives (dont IA, pour les motos).
 [
 	{
 		"id":1,
@@ -202,111 +202,34 @@
 	},
 	{
 		"id":19,
-		"code":"TERANGA-RC",
+		"code":"AXA-IA",
 		"brancheId":1,
-		"garantie":"RC",
-		"compagnie":"TERANGA",
+		"garantie":"IA",
+		"compagnie":"AXA",
 		"libelle":"",
-		"description":"Compagnie fictive (démonstration moto)",
+		"description":"Données de démonstration (moto)",
 		"slogan":"",
 		"actif":true
 	},
 	{
 		"id":20,
-		"code":"TERANGA-PJ",
+		"code":"NSIA-IA",
 		"brancheId":1,
-		"garantie":"PJ",
-		"compagnie":"TERANGA",
+		"garantie":"IA",
+		"compagnie":"NSIA",
 		"libelle":"",
-		"description":"Compagnie fictive (démonstration moto)",
+		"description":"Données de démonstration (moto)",
 		"slogan":"",
 		"actif":true
 	},
 	{
 		"id":21,
-		"code":"TERANGA-IA",
+		"code":"ALLIANZ-IA",
 		"brancheId":1,
 		"garantie":"IA",
-		"compagnie":"TERANGA",
+		"compagnie":"ALLIANZ",
 		"libelle":"",
-		"description":"Compagnie fictive (démonstration moto)",
-		"slogan":"",
-		"actif":true
-	},
-	{
-		"id":22,
-		"code":"TERANGA-VOL",
-		"brancheId":1,
-		"garantie":"VOL",
-		"compagnie":"TERANGA",
-		"libelle":"",
-		"description":"Compagnie fictive (démonstration moto)",
-		"slogan":"",
-		"actif":true
-	},
-	{
-		"id":23,
-		"code":"TERANGA-INC",
-		"brancheId":1,
-		"garantie":"INC",
-		"compagnie":"TERANGA",
-		"libelle":"",
-		"description":"Compagnie fictive (démonstration moto)",
-		"slogan":"",
-		"actif":true
-	},
-	{
-		"id":24,
-		"code":"BAOBAB-RC",
-		"brancheId":1,
-		"garantie":"RC",
-		"compagnie":"BAOBAB",
-		"libelle":"",
-		"description":"Compagnie fictive (démonstration moto)",
-		"slogan":"",
-		"actif":true
-	},
-	{
-		"id":25,
-		"code":"BAOBAB-PJ",
-		"brancheId":1,
-		"garantie":"PJ",
-		"compagnie":"BAOBAB",
-		"libelle":"",
-		"description":"Compagnie fictive (démonstration moto)",
-		"slogan":"",
-		"actif":true
-	},
-	{
-		"id":26,
-		"code":"BAOBAB-IA",
-		"brancheId":1,
-		"garantie":"IA",
-		"compagnie":"BAOBAB",
-		"libelle":"",
-		"description":"Compagnie fictive (démonstration moto)",
-		"slogan":"",
-		"actif":true
-	},
-	{
-		"id":27,
-		"code":"BAOBAB-VOL",
-		"brancheId":1,
-		"garantie":"VOL",
-		"compagnie":"BAOBAB",
-		"libelle":"",
-		"description":"Compagnie fictive (démonstration moto)",
-		"slogan":"",
-		"actif":true
-	},
-	{
-		"id":28,
-		"code":"BAOBAB-INC",
-		"brancheId":1,
-		"garantie":"INC",
-		"compagnie":"BAOBAB",
-		"libelle":"",
-		"description":"Compagnie fictive (démonstration moto)",
+		"description":"Données de démonstration (moto)",
 		"slogan":"",
 		"actif":true
 	}

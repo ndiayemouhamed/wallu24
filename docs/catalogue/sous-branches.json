@@ -68,23 +68,34 @@
 	},
 	{
 		"id":7,
-		"code":"TERANGA-CAT5",
+		"code":"AXA-CAT5",
 		"brancheId":1,
 		"categorie":"CAT5",
-		"compagnie":"TERANGA",
-		"libelle":"Moto Téranga",
-		"description":"Compagnie fictive (démonstration)",
+		"compagnie":"AXA",
+		"libelle":"Moto Axa",
+		"description":"Données de démonstration (barème moto fictif)",
 		"slogan":"",
 		"actif":true
 	},
 	{
 		"id":8,
-		"code":"BAOBAB-CAT5",
+		"code":"NSIA-CAT5",
 		"brancheId":1,
 		"categorie":"CAT5",
-		"compagnie":"BAOBAB",
-		"libelle":"Moto Baobab",
-		"description":"Compagnie fictive (démonstration)",
+		"compagnie":"NSIA",
+		"libelle":"Moto NSIA",
+		"description":"Données de démonstration (barème moto fictif)",
+		"slogan":"",
+		"actif":true
+	},
+	{
+		"id":9,
+		"code":"ALLIANZ-CAT5",
+		"brancheId":1,
+		"categorie":"CAT5",
+		"compagnie":"ALLIANZ",
+		"libelle":"Moto Allianz",
+		"description":"Données de démonstration (barème moto fictif)",
 		"slogan":"",
 		"actif":true
 	}

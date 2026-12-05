@@ -24,14 +24,14 @@ class CatalogueTest {
         var ref = SynchronisationCatalogue.referentielCorrige(lecteur);
 
         assertThat(ref.compagnies()).extracting(ReferentielCatalogue.Compagnie::code)
-                .containsExactly("AXA", "NSIA", "ALLIANZ", "TERANGA", "BAOBAB");             // C6 (2 fictives, moto)
+                .containsExactly("AXA", "NSIA", "ALLIANZ");                                  // C6
         assertThat(ref.branches()).hasSize(4);
         assertThat(ref.sousBranches()).extracting(ReferentielCatalogue.SousBranche::categorie)
                 .containsExactly("CAT1", "CAT2", "CAT3", "CAT4", "CAT5");
         assertThat(ref.garanties()).hasSize(13);
         assertThat(ref.produitsSousBranche()).extracting(ReferentielCatalogue.ProduitSousBranche::categorie)
-                .containsExactly("CAT1", "CAT2", "CAT1", "CAT2", "CAT1", "CAT2", "CAT5", "CAT5"); // C7 (NSIA)
-        assertThat(ref.garantiesCompagnies()).hasSize(28);  // C10 : 6 garanties × 3 compagnies + 5 garanties moto × 2 fictives
+                .containsExactly("CAT1", "CAT2", "CAT1", "CAT2", "CAT1", "CAT2", "CAT5", "CAT5", "CAT5"); // C7 (NSIA) ; moto
+        assertThat(ref.garantiesCompagnies()).hasSize(21);                               // C10 : 7 garanties × 3 compagnies
         assertThat(ref.produitsBranche()).filteredOn(p -> p.compagnie().equals("ALLIANZ")).hasSize(1);
         assertThat(ControleCatalogue.anomalies(ref)).isEmpty();
     }

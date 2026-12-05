@@ -4465,6 +4465,15 @@ components:
         de: { type: integer, minimum: 1, maximum: 50, description: "Puissance fiscale de début (CV), incluse." }
         a: { type: integer, minimum: 1, maximum: 50, description: "Puissance de fin (CV), incluse ; au-delà de 50 CV, la prime de 50 CV s'applique." }
         montant: { type: integer, minimum: 1, description: "Prime annuelle en FCFA." }
+    TrancheMoto:
+      type: object
+      description: Tranche du barème RC moto (catégorie 5), par engin et cylindrée.
+      required: [engin, de, montant]
+      properties:
+        engin: { $ref: '#/components/schemas/Engin' }
+        de: { type: integer, minimum: 1, maximum: 5000, description: "Cylindrée de début (cm³), incluse." }
+        a: { type: [integer, 'null'], minimum: 1, maximum: 5000, description: "Cylindrée de fin (cm³), incluse ; null = sans limite (dernière tranche)." }
+        montant: { type: integer, minimum: 1, description: "Prime annuelle en FCFA." }
     RegleGarantie:
       type: object
       description: |
@@ -4507,7 +4516,7 @@ components:
       type: object
       required: [rc, regles, frais, details]
       properties:
-        rc: { type: integer, description: "Plages RC ajoutées, modifiées ou retirées." }
+        rc: { type: integer, description: "Plages RC (Auto et moto) ajoutées, modifiées ou retirées." }
         regles: { type: integer }
         frais: { type: integer }
         details: { type: array, items: { type: string }, maxItems: 30 }
@@ -4553,11 +4562,15 @@ components:
       allOf:
         - $ref: '#/components/schemas/VersionTarifResume'
         - type: object
-          required: [rc, regles, frais, version]
+          required: [rc, regles, frais, rcMoto, version]
           properties:
             rc: { type: array, items: { $ref: '#/components/schemas/PlageRc' } }
             regles: { type: array, items: { $ref: '#/components/schemas/RegleGarantie' } }
             frais: { type: array, items: { $ref: '#/components/schemas/FraisTarif' } }
+            rcMoto:
+              type: array
+              description: Barème RC moto (catégorie 5) ; vide si la compagnie n'assure pas les motos.
+              items: { $ref: '#/components/schemas/TrancheMoto' }
             controle:
               description: Dernier contrôle d'un brouillon, s'il porte sur son contenu actuel.
               oneOf:
@@ -4572,6 +4585,13 @@ components:
         rc: { type: array, maxItems: 2000, items: { $ref: '#/components/schemas/PlageRc' } }
         regles: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/RegleGarantie' } }
         frais: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/FraisTarif' } }
+        rcMoto:
+          type: [array, 'null']
+          maxItems: 200
+          description: >-
+            Barème RC moto. Contrôle avant publication : pour chaque engin, tranches continues dès 1 cm³,
+            la dernière sans limite. Absent ou null : celui du brouillon est gardé.
+          items: { $ref: '#/components/schemas/TrancheMoto' }
         version: { type: integer, minimum: 0 }
     PublicationTarif:
       type: object

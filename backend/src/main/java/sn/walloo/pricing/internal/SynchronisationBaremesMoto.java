@@ -18,9 +18,9 @@ import sn.walloo.common.api.EvenementAudit;
 import sn.walloo.common.api.JournalAudit;
 
 /**
- * Au démarrage : lit et contrôle les barèmes RC moto (catégorie 5), recharge
- * {@code pricing.tarif_rc_moto} quand leur contenu change. Contrairement aux barèmes Auto, ils ne
- * se gèrent pas encore dans le back office : le fichier fait foi.
+ * Au démarrage : lit et contrôle les barèmes RC moto (catégorie 5) et les charge dans
+ * {@code pricing.tarif_rc_moto} <strong>la première fois seulement</strong>. Ensuite, comme le barème
+ * Auto, ils se gèrent par les versions de tarif du back office : un fichier modifié est seulement signalé.
  */
 @Component
 @Order(2)
@@ -64,7 +64,10 @@ class SynchronisationBaremesMoto implements ApplicationRunner {
         jdbc.sql("SELECT 1 FROM pg_advisory_xact_lock(:c)").param("c", CLE_VERROU).query(Integer.class).single();
         var actuelle = jdbc.sql("SELECT empreinte FROM pricing.referentiel WHERE nom = :n")
                 .param("n", NOM_REFERENTIEL).query(String.class).optional();
-        if (actuelle.filter(empreinte::equals).isPresent()) {
+        if (actuelle.isPresent()) {
+            if (!actuelle.get().equals(empreinte)) {
+                LOG.warn("docs/tarification (barèmes RC moto) diffère du premier chargement : ignoré, les versions du back office font foi.");
+            }
             return false;
         }
         jdbc.sql("DELETE FROM pricing.tarif_rc_moto").update();

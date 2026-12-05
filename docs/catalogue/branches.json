@@ -49,25 +49,5 @@
 		"description":"Assurance automobile Allianz (données de démonstration)",
 		"slogan":"Roulez serein",
 		"actif":true
-	},
-	{
-		"id":6,
-		"codeBranche":"TERANGA-AUTO",
-		"brancheId":1,
-		"CA":"TERANGA",
-		"libelle":"Moto Téranga",
-		"description":"Compagnie fictive : tarifs moto d'exemple, à remplacer par ceux d'un assureur partenaire",
-		"slogan":"",
-		"actif":true
-	},
-	{
-		"id":7,
-		"codeBranche":"BAOBAB-AUTO",
-		"brancheId":1,
-		"CA":"BAOBAB",
-		"libelle":"Moto Baobab",
-		"description":"Compagnie fictive : tarifs moto d'exemple, à remplacer par ceux d'un assureur partenaire",
-		"slogan":"",
-		"actif":true
 	}
 ]

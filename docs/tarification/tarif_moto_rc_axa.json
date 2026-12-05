@@ -1,0 +1,15 @@
+// Barème RC moto (catégorie 5) de AXA. MONTANTS FICTIFS, pour la démonstration : à remplacer par
+// le barème fourni par la compagnie (back office, Tarifs). Prime annuelle en FCFA par engin (MOTO,
+// TRIPORTEUR) et tranche de cylindrée en cm³ (bornes incluses ; cylindreeMax absente = sans limite).
+// Tranches d'Assuraf : jusqu'à 50, 125, 400 cm³ et au-delà. Chargé au premier démarrage seulement :
+// ensuite, les versions de tarif du back office font foi.
+[
+	{ "compagnie": "AXA", "engin": "MOTO", "cylindreeMin": 1, "cylindreeMax": 50, "tarif": 20000 },
+	{ "compagnie": "AXA", "engin": "MOTO", "cylindreeMin": 51, "cylindreeMax": 125, "tarif": 28000 },
+	{ "compagnie": "AXA", "engin": "MOTO", "cylindreeMin": 126, "cylindreeMax": 400, "tarif": 40000 },
+	{ "compagnie": "AXA", "engin": "MOTO", "cylindreeMin": 401, "tarif": 55000 },
+	{ "compagnie": "AXA", "engin": "TRIPORTEUR", "cylindreeMin": 1, "cylindreeMax": 50, "tarif": 32000 },
+	{ "compagnie": "AXA", "engin": "TRIPORTEUR", "cylindreeMin": 51, "cylindreeMax": 125, "tarif": 45000 },
+	{ "compagnie": "AXA", "engin": "TRIPORTEUR", "cylindreeMin": 126, "cylindreeMax": 400, "tarif": 60000 },
+	{ "compagnie": "AXA", "engin": "TRIPORTEUR", "cylindreeMin": 401, "tarif": 75000 }
+]

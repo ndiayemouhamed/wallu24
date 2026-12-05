@@ -12,6 +12,7 @@ import java.util.TreeMap;
 import sn.walloo.common.api.ErreurChamp;
 import sn.walloo.pricing.api.BaremesRc;
 import sn.walloo.pricing.api.Energie;
+import sn.walloo.pricing.api.Engin;
 import sn.walloo.pricing.internal.CalculPrime.BaseFrais;
 import sn.walloo.pricing.internal.CalculPrime.ParametreFrais;
 import sn.walloo.pricing.internal.CalculPrime.Regle;
@@ -20,24 +21,35 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Contenu d'une version de tarif (BO-T3 à BO-T5) : barème RC en plages de puissance, règles des
- * autres garanties (format de regles_garanties.json) et taxes et frais, dans l'ordre de calcul.
+ * autres garanties (format de regles_garanties.json), taxes et frais dans l'ordre de calcul, et
+ * barème RC moto (catégorie 5) en tranches de cylindrée par engin.
  * Calculs purs : validation de forme, contrôles avant publication, prime d'un véhicule test.
  */
-record ContenuTarif(List<PlageRc> rc, List<JsonNode> regles, List<FraisTarif> frais) {
+record ContenuTarif(List<PlageRc> rc, List<JsonNode> regles, List<FraisTarif> frais, List<TrancheMoto> rcMoto) {
 
     /** Bornes incluses ; {@code a} au plus {@value BaremesRc#PUISSANCE_MAX_BAREME} CV. */
     record PlageRc(String categorie, Energie energie, boolean remorque, int de, int a, long montant) {}
+
+    /** RC moto : tranche de cylindrée en cm³, bornes incluses ; {@code a} nul = sans limite. */
+    record TrancheMoto(Engin engin, int de, Integer a, long montant) {}
 
     /** {@code tauxPourcent} (texte décimal) et {@code base} pour un TAUX ; {@code montant} pour un MONTANT. */
     record FraisTarif(int ordre, String code, String libelle, String type, String tauxPourcent, String base, Long montant) {}
 
     static final String CATEGORIE = "^CAT[1-5]$";
     static final int CV_MAX = BaremesRc.PUISSANCE_MAX_BAREME;
+    static final int CYLINDREE_MAX = 5000;
 
     ContenuTarif {
         rc = List.copyOf(rc);
         regles = List.copyOf(regles);
         frais = List.copyOf(frais);
+        rcMoto = rcMoto == null ? List.of() : List.copyOf(rcMoto);
+    }
+
+    /** Sans barème moto. */
+    ContenuTarif(List<PlageRc> rc, List<JsonNode> regles, List<FraisTarif> frais) {
+        this(rc, regles, frais, List.of());
     }
 
     // ---------- Forme (refus immédiat à l'enregistrement d'un brouillon) ----------
@@ -58,6 +70,20 @@ record ContenuTarif(List<PlageRc> rc, List<JsonNode> regles, List<FraisTarif> fr
                 e.add(new ErreurChamp(champ, "plage de puissance invalide (" + p.de() + " à " + p.a() + " CV, entre 1 et " + CV_MAX + ")"));
             }
             if (p.montant() <= 0) {
+                e.add(new ErreurChamp(champ, "la prime doit être positive"));
+            }
+        }
+        for (int i = 0; i < rcMoto.size(); i++) {
+            var m = rcMoto.get(i);
+            var champ = "rcMoto[" + i + "]";
+            if (m.engin() == null) {
+                e.add(new ErreurChamp(champ, "engin MOTO ou TRIPORTEUR attendu"));
+            }
+            if (m.de() < 1 || (m.a() != null && m.a() < m.de()) || (m.a() != null && m.a() > CYLINDREE_MAX)) {
+                e.add(new ErreurChamp(champ, "tranche de cylindrée invalide (" + m.de() + " à " + (m.a() == null ? "plus" : m.a())
+                        + " cm³, entre 1 et " + CYLINDREE_MAX + ")"));
+            }
+            if (m.montant() <= 0) {
                 e.add(new ErreurChamp(champ, "la prime doit être positive"));
             }
         }
@@ -105,6 +131,11 @@ record ContenuTarif(List<PlageRc> rc, List<JsonNode> regles, List<FraisTarif> fr
      * version publiée toujours présentes.
      */
     List<String> anomalies(Set<String> categoriesPubliees) {
+        return anomalies(categoriesPubliees, Set.of());
+    }
+
+    /** Idem, plus le barème moto : tranches continues dès 1 cm³, la dernière sans limite ; engins publiés présents. */
+    List<String> anomalies(Set<String> categoriesPubliees, Set<Engin> enginsPublies) {
         var a = new ArrayList<String>();
         if (rc.isEmpty()) {
             a.add("Le barème RC est vide.");
@@ -141,7 +172,49 @@ record ContenuTarif(List<PlageRc> rc, List<JsonNode> regles, List<FraisTarif> fr
                 a.add(categorie + " : catégorie présente dans la version publiée mais absente de celle-ci.");
             }
         }
+        for (var engin : engins()) {
+            var tranches = rcMoto.stream().filter(m -> m.engin() == engin).sorted(Comparator.comparingInt(TrancheMoto::de)).toList();
+            var nom = "Moto · " + engin;
+            int attendu = 1;
+            boolean ouverte = false;
+            for (var m : tranches) {
+                if (ouverte) {
+                    a.add(nom + " : tranche après une tranche sans limite (" + m.de() + " cm³).");
+                    continue;
+                }
+                if (m.de() < attendu) {
+                    a.add(nom + " : tranches qui se chevauchent à " + m.de() + " cm³.");
+                } else if (m.de() > attendu) {
+                    a.add(nom + " : aucune prime de " + attendu + " à " + (m.de() - 1) + " cm³.");
+                }
+                if (m.a() == null) {
+                    ouverte = true;
+                } else {
+                    attendu = Math.max(attendu, m.a() + 1);
+                }
+            }
+            if (!ouverte) {
+                a.add(nom + " : la dernière tranche doit être sans limite (au-delà de " + (attendu - 1) + " cm³).");
+            }
+        }
+        for (var engin : enginsPublies) {
+            if (!engins().contains(engin)) {
+                a.add("Moto · " + engin + " : engin présent dans la version publiée mais absent de celle-ci.");
+            }
+        }
         return a;
+    }
+
+    Set<Engin> engins() {
+        var s = new java.util.TreeSet<Engin>();
+        rcMoto.forEach(m -> { if (m.engin() != null) s.add(m.engin()); });
+        return s;
+    }
+
+    /** Prime annuelle RC moto, ou {@code null} sans tranche. */
+    Long primeRcMoto(Engin engin, int cylindreeCm3) {
+        return rcMoto.stream().filter(m -> m.engin() == engin && cylindreeCm3 >= m.de() && (m.a() == null || cylindreeCm3 <= m.a()))
+                .map(TrancheMoto::montant).findFirst().orElse(null);
     }
 
     Set<String> categories() {
@@ -208,6 +281,12 @@ record ContenuTarif(List<PlageRc> rc, List<JsonNode> regles, List<FraisTarif> fr
             }
         }
         return lignes;
+    }
+
+    /** Tranches moto lues dans pricing.tarif_rc_moto (première version, reprise). */
+    static List<TrancheMoto> enTranches(List<LecteurBaremesMoto.Ligne> lignes) {
+        return lignes.stream().sorted(Comparator.comparing(LecteurBaremesMoto.Ligne::engin).thenComparingInt(LecteurBaremesMoto.Ligne::cylindreeMin))
+                .map(l -> new TrancheMoto(l.engin(), l.cylindreeMin(), l.cylindreeMax(), l.montant())).toList();
     }
 
     /** Regroupe des lignes par puissance en plages de même prime (lecture de pricing.tarif_rc). */

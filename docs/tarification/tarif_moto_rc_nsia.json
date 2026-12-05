@@ -1,0 +1,15 @@
+// Barème RC moto (catégorie 5) de NSIA. MONTANTS FICTIFS, pour la démonstration : à remplacer par
+// le barème fourni par la compagnie (back office, Tarifs). Prime annuelle en FCFA par engin (MOTO,
+// TRIPORTEUR) et tranche de cylindrée en cm³ (bornes incluses ; cylindreeMax absente = sans limite).
+// Tranches d'Assuraf : jusqu'à 50, 125, 400 cm³ et au-delà. Chargé au premier démarrage seulement :
+// ensuite, les versions de tarif du back office font foi.
+[
+	{ "compagnie": "NSIA", "engin": "MOTO", "cylindreeMin": 1, "cylindreeMax": 50, "tarif": 18000 },
+	{ "compagnie": "NSIA", "engin": "MOTO", "cylindreeMin": 51, "cylindreeMax": 125, "tarif": 26000 },
+	{ "compagnie": "NSIA", "engin": "MOTO", "cylindreeMin": 126, "cylindreeMax": 400, "tarif": 38000 },
+	{ "compagnie": "NSIA", "engin": "MOTO", "cylindreeMin": 401, "tarif": 52000 },
+	{ "compagnie": "NSIA", "engin": "TRIPORTEUR", "cylindreeMin": 1, "cylindreeMax": 50, "tarif": 30000 },
+	{ "compagnie": "NSIA", "engin": "TRIPORTEUR", "cylindreeMin": 51, "cylindreeMax": 125, "tarif": 42000 },
+	{ "compagnie": "NSIA", "engin": "TRIPORTEUR", "cylindreeMin": 126, "cylindreeMax": 400, "tarif": 56000 },
+	{ "compagnie": "NSIA", "engin": "TRIPORTEUR", "cylindreeMin": 401, "tarif": 70000 }
+]

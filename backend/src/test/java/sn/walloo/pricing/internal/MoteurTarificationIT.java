@@ -81,30 +81,29 @@ class MoteurTarificationIT {
         assertThat(cat5.totalGaranties()).isEqualTo(6_000);
     }
 
-    /** Moto (catégorie 5) : RC par engin et tranche de cylindrée, compagnie fictive TERANGA. */
+    /** Moto (catégorie 5) : RC par engin et tranche de cylindrée (barème fictif de NSIA). */
     @Test
     void motoParTrancheDeCylindree() {
-        assertThat(baremes.primeAnnuelleMoto("TERANGA", Engin.MOTO, 50).getAsInt()).isEqualTo(18_000);
-        assertThat(baremes.primeAnnuelleMoto("TERANGA", Engin.MOTO, 51).getAsInt()).isEqualTo(26_000);
-        assertThat(baremes.primeAnnuelleMoto("TERANGA", Engin.MOTO, 1_200).getAsInt()).isEqualTo(52_000);
-        assertThat(baremes.primeAnnuelleMoto("TERANGA", Engin.TRIPORTEUR, 125).getAsInt()).isEqualTo(42_000);
-        assertThat(baremes.primeAnnuelleMoto("AXA", Engin.MOTO, 125)).isEmpty();
+        assertThat(baremes.primeAnnuelleMoto("NSIA", Engin.MOTO, 50).getAsInt()).isEqualTo(18_000);
+        assertThat(baremes.primeAnnuelleMoto("NSIA", Engin.MOTO, 51).getAsInt()).isEqualTo(26_000);
+        assertThat(baremes.primeAnnuelleMoto("NSIA", Engin.MOTO, 1_200).getAsInt()).isEqualTo(52_000);
+        assertThat(baremes.primeAnnuelleMoto("NSIA", Engin.TRIPORTEUR, 125).getAsInt()).isEqualTo(42_000);
+        assertThat(baremes.primeAnnuelleMoto("INCONNUE", Engin.MOTO, 125)).isEmpty();
         assertThat(baremes.categorieCouverte("CAT5")).isTrue();
-        assertThat(baremes.compagnieCouvre("TERANGA", "CAT5")).isTrue();
-        assertThat(baremes.compagnieCouvre("TERANGA", "CAT1")).isFalse();
-        assertThat(baremes.compagnieCouvre("AXA", "CAT5")).isFalse();
+        assertThat(baremes.compagnieCouvre("NSIA", "CAT5")).isTrue();
+        assertThat(baremes.compagnieCouvre("INCONNUE", "CAT5")).isFalse();
 
         var moto = new Vehicule("CAT5", Energie.ESSENCE, 1, false, 0, 0, Engin.MOTO, 125);
-        var r = moteur.calculer("TERANGA", moto, List.of("RC", "PJ", "IA"), 3);
+        var r = moteur.calculer("NSIA", moto, List.of("RC", "PJ", "IA"), 3);
 
         assertThat(r.lignes()).extracting(Ligne::montant).containsExactly(6_500L, 1_500L, 1_000L);
         assertThat(r.totalGaranties()).isEqualTo(9_000);
-        // Coût d'acte 1 000 ; taxe 10 % de (9 000 + 1 000) ; FGA 2,5 % de la RC (162,5 → 163).
-        assertThat(r.frais()).extracting(MoteurTarification.Frais::montant).containsExactly(1_000L, 1_000L, 163L);
-        assertThat(r.total()).isEqualTo(11_163);
+        // Coût d'acte 12 000 ; taxe 10 % de (9 000 + 12 000) ; FGA 2,5 % de la RC (162,5 → 163).
+        assertThat(r.frais()).extracting(MoteurTarification.Frais::montant).containsExactly(12_000L, 2_100L, 163L);
+        assertThat(r.total()).isEqualTo(23_263);
 
         var sansCylindree = new Vehicule("CAT5", Energie.ESSENCE, 1, false, 0, 0, Engin.MOTO, null);
-        assertThat(moteur.calculer("TERANGA", sansCylindree, List.of("RC"), 12).lignes().getFirst().statut())
+        assertThat(moteur.calculer("NSIA", sansCylindree, List.of("RC"), 12).lignes().getFirst().statut())
                 .isEqualTo(Statut.NON_DISPONIBLE);
     }
 

@@ -13,15 +13,14 @@ class FraisDemonstrationTest {
     void troisFraisParCompagnieSurLeModeleDeLaDecomposition() {
         var frais = new SynchronisationFrais(new ChargeurJsonc(), null, null, null).lire();
 
-        assertThat(frais).hasSize(15);
-        assertThat(frais).extracting(SynchronisationFrais.Frais::compagnie)
-                .containsOnly("AXA", "NSIA", "ALLIANZ", "TERANGA", "BAOBAB");
+        assertThat(frais).hasSize(9);
+        assertThat(frais).extracting(SynchronisationFrais.Frais::compagnie).containsOnly("AXA", "NSIA", "ALLIANZ");
         assertThat(frais).filteredOn(f -> f.code().equals("FGA"))
                 .allSatisfy(f -> {
                     assertThat(f.tauxPourcent()).isEqualByComparingTo(new BigDecimal("2.5"));
                     assertThat(f.base()).isEqualTo("RC");
                 });
         assertThat(frais).filteredOn(f -> f.code().equals("COUT_ACTE"))
-                .extracting(SynchronisationFrais.Frais::montant).containsExactly(15_000L, 12_000L, 10_000L, 1_000L, 1_500L);
+                .extracting(SynchronisationFrais.Frais::montant).containsExactly(15_000L, 12_000L, 10_000L);
     }
 }

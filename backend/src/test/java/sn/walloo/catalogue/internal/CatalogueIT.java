@@ -69,8 +69,8 @@ class CatalogueIT {
     @Test
     void compagniesActives() throws Exception {
         var compagnies = get("/compagnies");
-        assertThat(codes(compagnies)).containsExactly("ALLIANZ", "AXA", "BAOBAB", "NSIA", "TERANGA");     // tri par nom
-        assertThat(compagnies.get(3).get("nom").asString()).isEqualTo("NSIA Senegal");
+        assertThat(codes(compagnies)).containsExactly("ALLIANZ", "AXA", "NSIA");     // tri par nom
+        assertThat(compagnies.get(2).get("nom").asString()).isEqualTo("NSIA Senegal");
         assertThat(compagnies.get(1).get("telephone").asString()).startsWith("+221");     // « Appeler AXA »
     }
 
@@ -78,7 +78,7 @@ class CatalogueIT {
     void garantiesAccordeesParCompagnie() {
         // C10 : données de démonstration, chaque compagnie accorde les 6 garanties Auto actives.
         for (var compagnie : List.of("AXA", "NSIA", "ALLIANZ")) {
-            for (var garantie : List.of("RC", "VOL", "INC", "BDG", "ASR", "PJ")) {
+            for (var garantie : List.of("RC", "VOL", "INC", "BDG", "ASR", "PJ", "IA")) {
                 assertThat(catalogue.garantieAccordee(compagnie, garantie)).as(compagnie + "/" + garantie).isTrue();
             }
         }

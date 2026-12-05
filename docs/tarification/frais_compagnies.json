@@ -80,57 +80,5 @@
 		"type":"TAUX",
 		"tauxPourcent":"2.5",
 		"base":"RC"
-	},
-	{
-		"compagnie":"TERANGA",
-		"ordre":1,
-		"code":"COUT_ACTE",
-		"libelle":"Coût d'acte",
-		"type":"MONTANT",
-		"montant":1000
-	},
-	{
-		"compagnie":"TERANGA",
-		"ordre":2,
-		"code":"TAXE_ENREGISTREMENT",
-		"libelle":"Taxes d'enregistrement",
-		"type":"TAUX",
-		"tauxPourcent":"10",
-		"base":"CUMUL"
-	},
-	{
-		"compagnie":"TERANGA",
-		"ordre":3,
-		"code":"FGA",
-		"libelle":"Fonds de garantie automobile",
-		"type":"TAUX",
-		"tauxPourcent":"2.5",
-		"base":"RC"
-	},
-	{
-		"compagnie":"BAOBAB",
-		"ordre":1,
-		"code":"COUT_ACTE",
-		"libelle":"Coût d'acte",
-		"type":"MONTANT",
-		"montant":1500
-	},
-	{
-		"compagnie":"BAOBAB",
-		"ordre":2,
-		"code":"TAXE_ENREGISTREMENT",
-		"libelle":"Taxes d'enregistrement",
-		"type":"TAUX",
-		"tauxPourcent":"10",
-		"base":"CUMUL"
-	},
-	{
-		"compagnie":"BAOBAB",
-		"ordre":3,
-		"code":"FGA",
-		"libelle":"Fonds de garantie automobile",
-		"type":"TAUX",
-		"tauxPourcent":"2.5",
-		"base":"RC"
 	}
 ]

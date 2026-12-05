@@ -25,6 +25,8 @@ import sn.walloo.iam.api.Comptes;
 import sn.walloo.iam.api.Utilisateur;
 import sn.walloo.iam.api.UtilisateurCourant;
 import sn.walloo.pricing.api.Energie;
+import sn.walloo.pricing.api.Engin;
+import sn.walloo.pricing.api.MoteurTarification;
 import sn.walloo.pricing.api.MoteurTarification.Vehicule;
 import sn.walloo.pricing.internal.MessagesTarifs.CompagnieTarifs;
 import sn.walloo.pricing.internal.MessagesTarifs.Comparaison;
@@ -63,6 +65,15 @@ class ServiceVersionsTarifs {
             new VehiculeTest("Hybride 8 CV", Energie.HYBRIDE_ESSENCE, 8, 20_000_000, 16_000_000),
             new VehiculeTest("Berline diesel 11 CV", Energie.DIESEL, 11, 15_000_000, 10_000_000),
             new VehiculeTest("4x4 essence 20 CV", Energie.ESSENCE, 20, 40_000_000, 30_000_000));
+
+    /** Motos tests de la simulation de contrôle (catégorie 5), si la version a un barème moto. */
+    record MotoTest(String libelle, Engin engin, int cylindreeCm3, long valeur) {}
+
+    static final List<MotoTest> MOTOS_TESTS = List.of(
+            new MotoTest("Scooter 50 cm³", Engin.MOTO, 50, 600_000),
+            new MotoTest("Moto 125 cm³", Engin.MOTO, 125, 900_000),
+            new MotoTest("Moto 600 cm³", Engin.MOTO, 600, 5_000_000),
+            new MotoTest("Triporteur 150 cm³", Engin.TRIPORTEUR, 150, 1_500_000));
 
     private final VersionsTarifsJdbc jdbc;
     private final UtilisateurCourant utilisateurs;
@@ -143,7 +154,8 @@ class ServiceVersionsTarifs {
     Version modifier(UUID id, VersionModification m) {
         var u = exigerEcriture();
         var v = brouillon(id);
-        var contenu = new ContenuTarif(m.rc(), m.regles(), m.frais());
+        // Sans barème moto dans la demande (client plus ancien), celui du brouillon est gardé.
+        var contenu = new ContenuTarif(m.rc(), m.regles(), m.frais(), m.rcMoto() == null ? v.contenu().rcMoto() : m.rcMoto());
         var erreurs = contenu.erreursDeForme();
         if (!erreurs.isEmpty()) {
             throw new ErreurMetier(CodeErreur.VALIDATION_ECHOUEE,
@@ -154,7 +166,7 @@ class ServiceVersionsTarifs {
             throw conflitVersion();
         }
         auditer(u, "PRICING.VERSION_MODIFIEE", id, Map.of("compagnie", v.compagnie(), "plagesRc", contenu.rc().size(),
-                "regles", contenu.regles().size(), "frais", contenu.frais().size()));
+                "tranchesMoto", contenu.rcMoto().size(), "regles", contenu.regles().size(), "frais", contenu.frais().size()));
         return vue(jdbc.version(id).orElseThrow());
     }
 
@@ -212,7 +224,8 @@ class ServiceVersionsTarifs {
 
     /** Contrôles bloquants et comparaison des primes du jeu de véhicules tests avec la version publiée. */
     Controle controle(ContenuTarif nouvelle, ContenuTarif actuelle) {
-        var bloquants = new ArrayList<>(nouvelle.anomalies(actuelle == null ? Set.of() : actuelle.categories()));
+        var bloquants = new ArrayList<>(nouvelle.anomalies(actuelle == null ? Set.of() : actuelle.categories(),
+                actuelle == null ? Set.of() : actuelle.engins()));
         var comparaisons = new ArrayList<Comparaison>();
         BigDecimal ecartMax = null;
         if (bloquants.isEmpty() || !nouvelle.rc().isEmpty()) {
@@ -235,6 +248,24 @@ class ServiceVersionsTarifs {
                     comparaisons.add(new Comparaison(categorie, t.libelle(), actuellePrime, nouvellePrime, ecart, pourcent));
                 }
             }
+            if (!nouvelle.rcMoto().isEmpty()) {
+                var categorie = MoteurTarification.CATEGORIE_MOTO;
+                var garanties = new LinkedHashSet<String>();
+                reglesNouvelles.values().stream().filter(r -> r.categorie().equals(categorie)).map(CalculPrime.Regle::garantie)
+                        .sorted().forEach(garanties::add);
+                for (var t : MOTOS_TESTS) {
+                    var moto = new Vehicule(categorie, Energie.ESSENCE, 1, false, t.valeur(), t.valeur(), t.engin(), t.cylindreeCm3());
+                    var nouvellePrime = prime(nouvelle, reglesNouvelles, moto, garanties);
+                    var actuellePrime = actuelle == null ? null : prime(actuelle, reglesActuelles, moto, garanties);
+                    Long ecart = nouvellePrime == null || actuellePrime == null ? null : nouvellePrime - actuellePrime;
+                    BigDecimal pourcent = ecart == null || actuellePrime == 0 ? null
+                            : BigDecimal.valueOf(ecart * 100).divide(BigDecimal.valueOf(actuellePrime), 1, RoundingMode.HALF_UP);
+                    if (pourcent != null && (ecartMax == null || pourcent.abs().compareTo(ecartMax) > 0)) {
+                        ecartMax = pourcent.abs();
+                    }
+                    comparaisons.add(new Comparaison(categorie, t.libelle(), actuellePrime, nouvellePrime, ecart, pourcent));
+                }
+            }
         }
         var confirmation = ecartMax != null && ecartMax.compareTo(BigDecimal.valueOf(SEUIL_ECART_POURCENT)) > 0;
         return new Controle(horloge.maintenant(), List.copyOf(bloquants), List.copyOf(comparaisons), ecartMax, confirmation);
@@ -242,7 +273,9 @@ class ServiceVersionsTarifs {
 
     /** Prime annuelle totale (RC, garanties à règle, taxes et frais), ou {@code null} sans prime RC. */
     static Long prime(ContenuTarif c, Map<String, CalculPrime.Regle> regles, Vehicule v, Set<String> garanties) {
-        var rc = c.primeRc(v.categorie(), v.energie(), v.puissanceCv(), v.remorque());
+        var rc = MoteurTarification.CATEGORIE_MOTO.equals(v.categorie()) && v.cylindreeCm3() != null
+                ? c.primeRcMoto(v.engin() == null ? Engin.MOTO : v.engin(), v.cylindreeCm3())
+                : c.primeRc(v.categorie(), v.energie(), v.puissanceCv(), v.remorque());
         if (rc == null) {
             return null;
         }
@@ -260,7 +293,8 @@ class ServiceVersionsTarifs {
     /** Résumé des changements par rapport à la version publiée précédente (historique). */
     static Differences differences(ContenuTarif avant, ContenuTarif apres) {
         if (avant == null) {
-            return new Differences(apres.rc().size(), apres.regles().size(), apres.frais().size(), List.of("Première version publiée."));
+            return new Differences(apres.rc().size() + apres.rcMoto().size(), apres.regles().size(), apres.frais().size(),
+                    List.of("Première version publiée."));
         }
         var details = new ArrayList<String>();
         var rcAvant = new HashSet<>(avant.rc());
@@ -278,6 +312,16 @@ class ServiceVersionsTarifs {
                 rc++;
             }
         }
+        // Barème moto : compté avec la RC.
+        var motoAvant = new HashSet<>(avant.rcMoto());
+        var motoApres = new HashSet<>(apres.rcMoto());
+        for (var m : apres.rcMoto()) {
+            if (!motoAvant.contains(m)) {
+                rc++;
+                details.add("RC moto " + m.engin() + " " + m.de() + "–" + (m.a() == null ? "" : m.a()) + " cm³ : " + m.montant() + " FCFA");
+            }
+        }
+        rc += (int) avant.rcMoto().stream().filter(m -> !motoApres.contains(m)).count();
         var reglesAvant = new HashSet<>(avant.regles().stream().map(Object::toString).toList());
         var reglesApres = new HashSet<>(apres.regles().stream().map(Object::toString).toList());
         int regles = 0;
@@ -318,7 +362,8 @@ class ServiceVersionsTarifs {
 
     String empreinte(ContenuTarif c) {
         try {
-            var texte = jdbc.ecrire(c.rc()) + jdbc.ecrire(c.regles()) + jdbc.ecrire(c.frais());
+            var texte = jdbc.ecrire(c.rc()) + jdbc.ecrire(c.regles()) + jdbc.ecrire(c.frais())
+                    + (c.rcMoto().isEmpty() ? "" : jdbc.ecrire(c.rcMoto()));
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(texte.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
@@ -343,7 +388,7 @@ class ServiceVersionsTarifs {
         var r = resume(l);
         return new Version(r.id(), r.compagnie(), r.numero(), r.statut(), r.commentaire(), r.creePar(), r.creeLe(),
                 r.publiePar(), r.publieLe(), r.differences(), l.contenu().rc(), l.contenu().regles(), l.contenu().frais(),
-                l.statut() == Statut.BROUILLON ? controleAJour(l) : null, l.version());
+                l.contenu().rcMoto(), l.statut() == Statut.BROUILLON ? controleAJour(l) : null, l.version());
     }
 
     private Utilisateur exigerLecture() {

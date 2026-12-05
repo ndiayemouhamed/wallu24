@@ -29,25 +29,5 @@
 		"mail":"mouhamed@gmail.com",
 		"registre_commerce":"SN DKR 1990 B 75",
 		"operateur":1
-	},
-	{
-		"id":4,
-		"nom":"Téranga Assurances",
-		"adresse":"Compagnie fictive (démonstration moto)",
-		"nom_contact":"Démo",
-		"telephone":"+221330000001",
-		"mail":"demo-teranga@walloo24.tech",
-		"registre_commerce":"FICTIF-0001",
-		"operateur":1
-	},
-	{
-		"id":5,
-		"nom":"Baobab Assurances",
-		"adresse":"Compagnie fictive (démonstration moto)",
-		"nom_contact":"Démo",
-		"telephone":"+221330000002",
-		"mail":"demo-baobab@walloo24.tech",
-		"registre_commerce":"FICTIF-0002",
-		"operateur":1
 	}
 ]
