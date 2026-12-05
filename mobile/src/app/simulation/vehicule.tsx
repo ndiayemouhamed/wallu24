@@ -12,6 +12,7 @@ import { typeIdentifiant } from '../../souscription/outils';
 import { useJournal } from '../../suivi/ContexteJournal';
 import { ChoixIdentifiant, formaterIdentifiant, IDENTIFIANT } from '../../ui/Identifiant';
 import { Icone, TRACES } from '../../ui/Icone';
+import { Illustration } from '../../ui/Illustrations';
 import { BarreEtapes, BoutonPrincipal, MessageErreur, Pied, Texte, TitreSection, Tuile } from '../../ui/composants';
 import { C, ECHELLE_MAX, F } from '../../ui/theme';
 
@@ -259,13 +260,13 @@ function VehiculeMoto() {
         <View accessibilityRole="radiogroup" accessibilityLabel="Moto ou triporteur" style={s.rangee}>
           {ENGINS.map((e) => (
             <Tuile key={e.code} testID={`engin-${e.code}`} libelle={e.libelle} choisie={r.engin === e.code} surAppui={() => changer({ engin: e.code })}>
-              <Icone nom="moto" taille={44} couleur={C.bleu} epaisseur={1.6} />
+              <Illustration nom={e.code === 'MOTO' ? 'moto' : 'triporteur'} taille={72} />
               <Texte style={{ fontSize: 12, color: C.gris }}>{e.aide}</Texte>
             </Tuile>
           ))}
         </View>
 
-        <TitreSection icone="eclair">Cylindrée</TitreSection>
+        <TitreSection icone="carteGrise">Cylindrée</TitreSection>
         <Champ id="cylindree" libelle="Cylindrée *" erreur={erreurs.cylindree} suffixe="cm³">
           <TextInput maxFontSizeMultiplier={ECHELLE_MAX} testID="cylindree" accessibilityLabel="Cylindrée en centimètres cubes" inputMode="numeric" keyboardType="number-pad" maxLength={4}
             placeholder="125" placeholderTextColor="#9A9DA6" value={r.cylindree}
@@ -293,7 +294,7 @@ function VehiculeMoto() {
         <View accessibilityRole="radiogroup" accessibilityLabel="Usage principal" style={s.rangee}>
           {USAGES.map((u) => (
             <Tuile key={u.code} testID={`usage-${u.code}`} libelle={u.libelle} choisie={r.usage === u.code} surAppui={() => changer({ usage: u.code })}>
-              <Icone nom={u.code === 'PERSONNEL' ? 'personne' : 'groupe'} taille={40} couleur={C.bleu} epaisseur={1.6} />
+              <Illustration nom={u.code === 'PERSONNEL' ? 'famille' : 'livraison'} taille={64} />
               <Texte style={{ fontSize: 12, color: C.gris }}>{u.aide}</Texte>
             </Tuile>
           ))}
