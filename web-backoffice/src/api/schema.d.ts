@@ -755,6 +755,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/simulations/auto/prix-minimum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prix « à partir de » par puissance (accueil)
+         * @description Public, non limité, mis en cache 10 minutes (`Cache-Control: public, max-age=600`).
+         *
+         *     Pour chaque puissance demandée : la prime la plus basse parmi les compagnies actives,
+         *     essence ou gazole, garanties obligatoires seules (responsabilité civile), 12 mois, taxes
+         *     et frais de la compagnie compris (les frais d'opération de Walloo24 s'ajoutent au devis).
+         *     Une puissance sans tarif calculable est absente de `prix`.
+         */
+        get: operations["prixMinimumAuto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/souscriptions/devis": {
         parameters: {
             query?: never;
@@ -3702,6 +3727,24 @@ export interface components {
             versionApp?: string;
             evenements: components["schemas"]["EvenementApp"][];
         };
+        PrixMinimumAuto: {
+            /** @example 1 */
+            categorie: number;
+            /** @example 12 */
+            dureeMois: number;
+            /** @example XOF */
+            devise: string;
+            prix: {
+                /** @example 5 */
+                puissanceFiscaleCv: number;
+                /**
+                 * Format: int64
+                 * @description Prime totale la plus basse en FCFA.
+                 * @example 41250
+                 */
+                montant: number;
+            }[];
+        };
         EvenementApp: {
             /**
              * @example ecran_vu
@@ -5217,6 +5260,33 @@ export interface operations {
             400: components["responses"]["Validation"];
             422: components["responses"]["RegleMetier"];
             429: components["responses"]["TropDeRequetes"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
+    prixMinimumAuto: {
+        parameters: {
+            query: {
+                categorie?: number;
+                /** @description Puissances fiscales (1 à 10 valeurs), par exemple `puissanceCv=2&puissanceCv=5&puissanceCv=8`. */
+                puissanceCv: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Prix les plus bas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrixMinimumAuto"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            422: components["responses"]["RegleMetier"];
             default: components["responses"]["ErreurInterne"];
         };
     };

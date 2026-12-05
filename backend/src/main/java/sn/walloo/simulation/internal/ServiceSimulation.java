@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -13,12 +14,15 @@ import sn.walloo.common.api.CodeErreur;
 import sn.walloo.common.api.ErreurMetier;
 import sn.walloo.common.api.Horloge;
 import sn.walloo.pricing.api.BaremesRc;
+import sn.walloo.pricing.api.Energie;
 import sn.walloo.pricing.api.MoteurTarification;
 import sn.walloo.simulation.internal.MessagesSimulation.CompagnieRef;
 import sn.walloo.simulation.internal.MessagesSimulation.Frais;
 import sn.walloo.simulation.internal.MessagesSimulation.GarantieRef;
 import sn.walloo.simulation.internal.MessagesSimulation.Ligne;
 import sn.walloo.simulation.internal.MessagesSimulation.Offre;
+import sn.walloo.simulation.internal.MessagesSimulation.PrixMinimum;
+import sn.walloo.simulation.internal.MessagesSimulation.PrixMinimums;
 import sn.walloo.simulation.internal.MessagesSimulation.Requete;
 import sn.walloo.simulation.internal.MessagesSimulation.Resultat;
 import sn.walloo.simulation.internal.MessagesSimulation.StatutLigne;
@@ -117,6 +121,56 @@ class ServiceSimulation {
         var complete = lignes.stream().allMatch(l -> l.statut() == StatutLigne.ACCORDEE);
         return new Offre(new CompagnieRef(compagnie.code(), compagnie.nom()), List.copyOf(lignes),
                 calcul.totalGaranties(), frais, calcul.totalFrais(), calcul.total(), complete);
+    }
+
+    /** Énergies retenues pour « à partir de » : celles de presque toutes les voitures du parc. */
+    static final List<Energie> ENERGIES_COURANTES = List.of(Energie.ESSENCE, Energie.DIESEL);
+
+    /**
+     * « À partir de » de l'accueil : pour chaque puissance demandée, la prime la plus basse parmi les
+     * compagnies actives (essence ou gazole), garanties obligatoires seules, 12 mois, frais compris.
+     * Une puissance sans aucun tarif calculable est absente de la réponse.
+     */
+    PrixMinimums prixMinimums(int categorie, List<Integer> puissances) {
+        if (categorie < 1 || categorie > 5) {
+            throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE, "Catégorie invalide.", "categorie", "entre 1 et 5");
+        }
+        if (puissances.isEmpty() || puissances.size() > 10
+                || puissances.stream().anyMatch(p -> p == null || p < 1 || p > BaremesRc.PUISSANCE_MAX_BAREME)) {
+            throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE, "Puissance invalide.", "puissanceCv",
+                    "1 à 10 valeurs, chacune entre 1 et " + BaremesRc.PUISSANCE_MAX_BAREME + " CV");
+        }
+        var brancheId = catalogue.brancheProposee(BRANCHE)
+                .orElseThrow(() -> new ErreurMetier(CodeErreur.GARANTIE_INCONNUE, "L'assurance Auto n'est pas proposée."));
+        var code = "CAT" + categorie;
+        if (!baremes.categorieCouverte(code)) {
+            throw ErreurMetier.surChamp(CodeErreur.CATEGORIE_NON_SUPPORTEE,
+                    "Aucun barème n'existe pour cette catégorie de véhicule.", "categorie", "valeur reçue " + categorie + ", aucun barème");
+        }
+        var obligatoires = catalogue.garantiesActives(brancheId).stream()
+                .filter(Catalogue.GarantieVue::obligatoire).map(Catalogue.GarantieVue::code).toList();
+        var compagnies = catalogue.compagniesProposant(BRANCHE);
+        var prix = new ArrayList<PrixMinimum>();
+        for (var cv : puissances.stream().distinct().sorted().toList()) {
+            OptionalLong min = OptionalLong.empty();
+            for (var c : compagnies) {
+                if (!obligatoires.stream().allMatch(g -> catalogue.garantieAccordee(c.code(), g))) {
+                    continue;
+                }
+                for (var energie : ENERGIES_COURANTES) {
+                    var calcul = moteur.calculer(c.code(), new MoteurTarification.Vehicule(code, energie, cv, false, 0, 0), obligatoires, 12);
+                    var complet = calcul.lignes().size() == obligatoires.size()
+                            && calcul.lignes().stream().allMatch(l -> l.statut() == MoteurTarification.Statut.CALCULEE);
+                    if (complet && (min.isEmpty() || calcul.total() < min.getAsLong())) {
+                        min = OptionalLong.of(calcul.total());
+                    }
+                }
+            }
+            if (min.isPresent()) {
+                prix.add(new PrixMinimum(cv, min.getAsLong()));
+            }
+        }
+        return new PrixMinimums(categorie, 12, DEVISE, List.copyOf(prix));
     }
 
     /** Compagnies demandées (toutes connues et actives, sinon 422) ou toutes les compagnies actives. */

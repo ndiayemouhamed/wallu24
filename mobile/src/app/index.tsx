@@ -8,6 +8,7 @@ import { useSession } from '../session/ContexteSession';
 import { cheminsReprise, resumeBrouillon } from '../simulation/brouillon';
 import { useSimulation } from '../simulation/ContexteSimulation';
 import { aujourdhui, dateCourte } from '../simulation/offres';
+import { formaterMontant } from '../simulation/regles';
 import { bientotFini, echeance, partEcoulee, reponsesDepuisVehicule } from '../souscription/outils';
 import { Icone, type NomIcone } from '../ui/Icone';
 import { Texte } from '../ui/composants';
@@ -42,20 +43,42 @@ function useDemarrer() {
   }, [api]);
   return {
     toutes: () => { recommencer(); router.push('/simulation/branche'); },
-    voiture: () => {
+    /** @param cv puissance proposée sur la fiche du véhicule (mini-simulateur de l'accueil). */
+    voiture: (cv?: number) => {
       recommencer();
       const auto = branches?.find((b) => b.type === 'AUTO');
       if (!auto) { router.push('/simulation/branche'); return; }
-      modifier({ brancheId: auto.id, categorie: 1 });
+      modifier({ brancheId: auto.id, categorie: 1, ...(cv ? { cv } : {}) });
       router.push('/simulation/vehicule');
     },
   };
+}
+
+/** Tranches de puissance du mini-simulateur (maquette V4) : prix « à partir de » au bas de la tranche. */
+const PUISSANCES = [
+  { libelle: '2–4 CV', min: 2, cv: 3 },
+  { libelle: '5–7 CV', min: 5, cv: 6 },
+  { libelle: '8 CV +', min: 8, cv: 8 },
+] as const;
+
+/** Prix « à partir de » par puissance (une lecture, mise en cache par le serveur) ; vide en cas d'échec. */
+function usePrixMinimum(): Record<number, number> {
+  const api = useApi();
+  const [prix, setPrix] = useState<Record<number, number>>({});
+  useEffect(() => {
+    appeler(() => api.GET('/simulations/auto/prix-minimum', { params: { query: { categorie: 1, puissanceCv: PUISSANCES.map((p) => p.min) } } }))
+      .then((r) => { if (r.ok) setPrix(Object.fromEntries(r.donnees.prix.map((p) => [p.puissanceFiscaleCv, p.montant]))); });
+  }, [api]);
+  return prix;
 }
 
 function AccueilInvite() {
   const api = useApi();
   const marges = useSafeAreaInsets();
   const demarrer = useDemarrer();
+  const prix = usePrixMinimum();
+  const [puissance, setPuissance] = useState(1);
+  const aPartirDe = prix[PUISSANCES[puissance].min];
   const [compagnies, setCompagnies] = useState<Compagnie[]>([]);
   useEffect(() => {
     appeler(() => api.GET('/compagnies')).then((r) => { if (r.ok) setCompagnies(r.donnees); });
@@ -89,7 +112,7 @@ function AccueilInvite() {
           <View style={[s.carteOmbre, { gap: 16 }]}>
             <Texte style={{ fontFamily: F.tresGras, fontSize: 15, color: V3.bleu }}>Que voulez-vous assurer ?</Texte>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable testID="simuler-voiture" accessibilityRole="button" accessibilityLabel="Voiture" onPress={demarrer.voiture}
+              <Pressable testID="simuler-voiture" accessibilityRole="button" accessibilityLabel="Voiture" onPress={() => demarrer.voiture(PUISSANCES[puissance].cv)}
                 style={({ pressed }) => [s.type, { borderColor: C.orange, borderWidth: 2, backgroundColor: '#FFF3EC' }, pressed && { opacity: 0.85 }]}>
                 <Icone nom="voiture" taille={32} couleur={C.orange} epaisseur={1.8} />
                 <Texte style={{ fontFamily: F.gras, fontSize: 14, color: V3.bleu }}>Voiture</Texte>
@@ -100,7 +123,26 @@ function AccueilInvite() {
                 <Texte style={s.bientot}>Bientôt</Texte>
               </View>
             </View>
-            <Pressable testID="accueil-voir-prix" accessibilityRole="button" onPress={demarrer.voiture}
+            <View style={{ gap: 8 }}>
+              <Texte style={{ fontSize: 13, fontFamily: F.gras, color: GRIS }}>Puissance (sur la carte grise)</Texte>
+              <View accessibilityRole="radiogroup" accessibilityLabel="Puissance fiscale" style={{ flexDirection: 'row', gap: 8 }}>
+                {PUISSANCES.map((p, i) => {
+                  const choisi = i === puissance;
+                  return (
+                    <Pressable key={p.libelle} testID={`puissance-${p.min}`} accessibilityRole="radio" accessibilityState={{ checked: choisi }}
+                      onPress={() => setPuissance(i)} style={[s.puissance, choisi ? s.puissanceChoisie : null]}>
+                      <Texte style={{ fontSize: 13, fontFamily: choisi ? F.gras : F.demi, color: choisi ? C.blanc : C.encre }}>{p.libelle}</Texte>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+            {aPartirDe !== undefined && (
+              <Texte testID="a-partir-de" accessibilityLiveRegion="polite" style={{ fontSize: 14, color: GRIS, textAlign: 'center' }}>
+                {'À partir de '}<Texte style={{ fontSize: 18, fontFamily: F.tresGras, color: V3.bleu }}>{`${formaterMontant(aPartirDe)}\u00a0F`}</Texte>{' par an'}
+              </Texte>
+            )}
+            <Pressable testID="accueil-voir-prix" accessibilityRole="button" onPress={() => demarrer.voiture(PUISSANCES[puissance].cv)}
               style={({ pressed }) => [s.cta, pressed && { opacity: 0.88 }]}>
               <Texte style={{ color: C.blanc, fontFamily: F.tresGras, fontSize: 16 }}>Voir les prix</Texte>
               <Icone nom="fleche" taille={20} couleur={C.blanc} epaisseur={2.4} />
@@ -214,7 +256,7 @@ function AccueilClient({ moi }: { moi: Moi }) {
                   <Texte style={{ fontSize: 12, color: GRIS }}>Assurez votre véhicule en quelques minutes</Texte>
                 </View>
               </View>
-              <Pressable testID="accueil-voir-prix" accessibilityRole="button" onPress={demarrer.voiture} style={({ pressed }) => [s.cta, pressed && { opacity: 0.88 }]}>
+              <Pressable testID="accueil-voir-prix" accessibilityRole="button" onPress={() => demarrer.voiture()} style={({ pressed }) => [s.cta, pressed && { opacity: 0.88 }]}>
                 <Texte style={{ color: C.blanc, fontFamily: F.tresGras, fontSize: 16 }}>Voir les prix</Texte>
                 <Icone nom="fleche" taille={20} couleur={C.blanc} epaisseur={2.4} />
               </Pressable>
@@ -395,4 +437,6 @@ const s = StyleSheet.create({
   barre: { backgroundColor: C.blanc, borderTopWidth: 1, borderTopColor: '#E6E8F0', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   onglet: { minWidth: 60, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4 },
   boutonSimuler: { width: 64, height: 64, marginTop: -32, borderRadius: 32, backgroundColor: C.orange, borderWidth: 4, borderColor: FOND, alignItems: 'center', justifyContent: 'center', shadowColor: C.orange, shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  puissance: { flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1.5, borderColor: LIGNE, backgroundColor: C.blanc, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  puissanceChoisie: { borderWidth: 0, backgroundColor: V3.bleu },
 });

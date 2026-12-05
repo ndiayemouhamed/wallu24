@@ -87,6 +87,9 @@ export const ROUTES: Record<string, (corps: unknown) => Reponse> = {
   'POST /auth/refresh': () => ({ corps: JETONS }),
   'GET /me': () => ({ corps: MOI }),
   'GET /application/configuration': () => ({ corps: { fonctionnalites: {}, miseAJour: { etat: 'A_JOUR' } } }),
+  'GET /simulations/auto/prix-minimum': () => ({
+    corps: { categorie: 1, dureeMois: 12, devise: 'XOF', prix: [{ puissanceFiscaleCv: 2, montant: 31250 }, { puissanceFiscaleCv: 5, montant: 41250 }, { puissanceFiscaleCv: 8, montant: 152800 }] },
+  }),
   'GET /assistance': () => ({ corps: { telephone: '+221338001020', whatsapp: '+221771234567', horaires: 'du lundi au samedi, de 8 h à 20 h' } }),
   'GET /me/codes-promo': () => ({ corps: [
     { code: 'BIENVENUE-TABASKI', libelle: 'Bienvenue Tabaski', pourcentage: 20, debut: iso(-5), fin: iso(25), statut: 'DISPONIBLE' },
