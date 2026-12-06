@@ -61,7 +61,7 @@ export function caracteristiques(o: Objet): { icone: 'auto' | 'moto' | 'carteGri
     return lignes;
   }
   if (v) {
-    lignes.push({ icone: 'auto', libelle: 'Usage', valeur: USAGES[v.categorie] ?? `Catégorie ${v.categorie}` });
+    lignes.push({ icone: 'auto', libelle: 'Usage', valeur: v.categorie === 1 && v.usage ? (v.usage === 'PROFESSIONNEL' ? 'Professionnel' : 'Personnel') : USAGES[v.categorie] ?? `Catégorie ${v.categorie}` });
     const hybride = v.energie.startsWith('HYBRIDE_');
     lignes.push({ icone: 'pompe', libelle: 'Carburant', valeur: libelleCarburant({
       carburant: hybride ? 'HYBRIDE' : (v.energie as 'ESSENCE' | 'DIESEL' | 'ELECTRIQUE'),

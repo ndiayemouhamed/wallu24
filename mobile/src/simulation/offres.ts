@@ -64,6 +64,7 @@ export function vehiculeApi(r: Reponses): Requete['vehicule'] {
     nombrePlaces: r.places,
     valeurNeuve: lireMontant(r.valeurNeuve) ?? 0,
     valeurDeclaree: lireMontant(r.valeurDeclaree) ?? 0,
+    usage: r.usage,
     ...(r.marque ? { marque: r.marque } : {}),
   };
 }

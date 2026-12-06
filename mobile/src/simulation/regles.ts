@@ -20,9 +20,10 @@ export const ENGINS: { code: Engin; libelle: string; aide: string }[] = [
   { code: 'MOTO', libelle: 'Moto', aide: 'Moto, scooter' },
   { code: 'TRIPORTEUR', libelle: 'Triporteur', aide: 'Tricycle, 3 roues' },
 ];
-export const USAGES: { code: Usage; libelle: string; aide: string }[] = [
-  { code: 'PERSONNEL', libelle: 'Personnel', aide: 'Trajets, famille' },
-  { code: 'PROFESSIONNEL', libelle: 'Professionnel', aide: 'Livraison, taxi-moto' },
+/** Usage principal, demandé pour la voiture et la moto ; sans effet sur la prime (S6). */
+export const USAGES: { code: Usage; libelle: string; aide: string; aideVoiture: string }[] = [
+  { code: 'PERSONNEL', libelle: 'Personnel', aide: 'Trajets, famille', aideVoiture: 'Trajets, famille, loisirs' },
+  { code: 'PROFESSIONNEL', libelle: 'Professionnel', aide: 'Livraison, taxi-moto', aideVoiture: 'Travail, clients' },
 ];
 export const CYLINDREE_MAX = 5000;
 

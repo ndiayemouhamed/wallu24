@@ -17,7 +17,7 @@ describe('Offres', () => {
     const r = { ...REPONSES_VIDES, categorie: 1, carburant: 'HYBRIDE' as const, moteurHybride: 'DIESEL' as const, cv: 9, places: 7,
       valeurNeuve: '9\u202f000\u202f000', valeurDeclaree: '6\u202f000\u202f000', remorque: true, immatriculation: 'DK-123-AB', annee: '2019' };
     expect(construireRequete(r, ['RC', 'VOL'], 3, '2026-12-01')).toEqual({
-      vehicule: { categorie: 1, energie: 'HYBRIDE_DIESEL', puissanceFiscaleCv: 9, remorque: true, nombrePlaces: 7, valeurNeuve: 9_000_000, valeurDeclaree: 6_000_000 },
+      vehicule: { categorie: 1, energie: 'HYBRIDE_DIESEL', puissanceFiscaleCv: 9, remorque: true, nombrePlaces: 7, valeurNeuve: 9_000_000, valeurDeclaree: 6_000_000, usage: 'PERSONNEL' },
       garanties: ['RC', 'VOL'], dureeMois: 3, dateDebut: '2026-12-01' });
   });
   it('donne le prix de départ parmi les offres complètes', () => {

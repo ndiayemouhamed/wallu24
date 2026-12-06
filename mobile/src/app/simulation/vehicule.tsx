@@ -138,7 +138,7 @@ function VehiculeVoiture() {
           <View style={{ gap: 2, flex: 1 }}>
             <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Votre voiture</Texte>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Texte style={{ fontSize: 14, color: C.gris }}>{categorie.titre.split(' /')[0]} · </Texte>
+              <Texte style={{ fontSize: 14, color: C.gris }}>{categorie.titre} · </Texte>
               <Pressable accessibilityRole="link" accessibilityLabel="Changer de catégorie" onPress={() => router.back()} hitSlop={10}>
                 <Texte style={{ fontSize: 14, fontFamily: F.gras, color: C.bleu, textDecorationLine: 'underline' }}>changer</Texte>
               </Pressable>
@@ -147,6 +147,16 @@ function VehiculeVoiture() {
         </View>
 
         <BandeauCarteGrise />
+        <TitreSection icone="personne">Usage principal</TitreSection>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Usage principal" style={s.rangee}>
+          {USAGES.map((u) => (
+            <Tuile key={u.code} testID={`usage-${u.code}`} libelle={u.libelle} choisie={r.usage === u.code} surAppui={() => changer({ usage: u.code })}>
+              {u.code === 'PERSONNEL' ? <Illustration nom="famille" taille={64} /> : <View style={{ height: 64, justifyContent: 'center' }}><Icone nom="mallette" taille={48} couleur={C.bleu} epaisseur={1.6} /></View>}
+              <Texte style={{ fontSize: 12, color: C.gris }}>{u.aideVoiture}</Texte>
+            </Tuile>
+          ))}
+        </View>
+
         <TitreSection icone="auto">La voiture</TitreSection>
         <ChoixIdentifiant type={identifiant} surChoix={(t) => { if (t !== identifiant) { setIdentifiant(t); changer({ immatriculation: '' }); } }} />
         <Champ id="immat" libelle={IDENTIFIANT[identifiant].libelle} aide={`Facultatif : utile pour l'attestation. ${IDENTIFIANT[identifiant].aide}`}>

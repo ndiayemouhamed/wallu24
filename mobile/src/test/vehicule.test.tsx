@@ -32,10 +32,11 @@ it("signale les réponses manquantes, gère l'hybride, puis passe à l'étape 2 
   await fireEvent.press(screen.getByTestId('cv-plus'));
   expect(screen.getByTestId('cv')).toHaveTextContent('9');
   await fireEvent.press(screen.getByTestId('remorque-oui'));
+  await fireEvent.press(screen.getByTestId('usage-PROFESSIONNEL'));
   await fireEvent.press(screen.getByTestId('voir-prix'));
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/formules'));
   await screen.findByTestId('prix-CONFORT');
   expect(appels.find((a) => a.chemin === '/simulations/auto')?.corps).toMatchObject({
-    vehicule: { energie: 'HYBRIDE_ESSENCE', puissanceFiscaleCv: 9, remorque: true, nombrePlaces: 6, valeurNeuve: 9_000_000, valeurDeclaree: 6_000_000 },
+    vehicule: { energie: 'HYBRIDE_ESSENCE', puissanceFiscaleCv: 9, remorque: true, nombrePlaces: 6, valeurNeuve: 9_000_000, valeurDeclaree: 6_000_000, usage: 'PROFESSIONNEL' },
   });
 });
