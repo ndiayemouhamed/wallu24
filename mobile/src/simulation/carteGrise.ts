@@ -15,8 +15,33 @@ export type Photo = { uri: string; file?: Blob; typeMime?: string };
 /** Ce que la simulation garde en mémoire (jamais sur le téléphone ni le serveur avant le devis). */
 export type CarteGriseSimulation = { recto: Photo; verso: Photo; lue: CarteGriseLue | null };
 
-/** Échec de lecture : carte illisible (reprendre les photos) ou lecture impossible pour l'instant. */
-export type EchecLecture = 'illisible' | 'indisponible' | 'reseau';
+/** Échec de lecture : carte illisible, photo trop lourde (reprendre les photos) ou lecture impossible pour l'instant. */
+export type EchecLecture = 'illisible' | 'lourde' | 'indisponible' | 'reseau';
+
+/** Côté le plus long d'une photo choisie sur le web, avant l'envoi (le serveur réduit aussi à 1 600 px). */
+const COTE_MAX_WEB = 1600;
+
+/**
+ * Web : une photo de téléphone pèse souvent 3 à 8 Mo, au-delà de ce que le serveur accepte pour deux
+ * photos. On la réduit dans le navigateur (JPEG). Ailleurs, ou en cas d'échec : la photo telle quelle.
+ */
+async function alleger(photo: Photo): Promise<Photo> {
+  const g = globalThis as unknown as { document?: { createElement(t: 'canvas'): HTMLCanvasElement }; createImageBitmap?: (b: Blob) => Promise<ImageBitmap> };
+  if (!photo.file || !g.document || !g.createImageBitmap) return photo;
+  try {
+    const image = await g.createImageBitmap(photo.file);
+    const r = Math.min(1, COTE_MAX_WEB / Math.max(image.width, image.height));
+    if (r === 1 && photo.file.size < 1_500_000) return photo;
+    const toile = g.document.createElement('canvas');
+    toile.width = Math.round(image.width * r);
+    toile.height = Math.round(image.height * r);
+    toile.getContext('2d')?.drawImage(image, 0, 0, toile.width, toile.height);
+    const blob = await new Promise<Blob | null>((ok) => toile.toBlob(ok, 'image/jpeg', 0.85));
+    return blob ? { ...photo, file: blob, typeMime: 'image/jpeg' } : photo;
+  } catch {
+    return photo;
+  }
+}
 
 /** Partie de formulaire : un fichier sur le web, la forme { uri, name, type } attendue par React Native ailleurs. */
 function partie(photo: Photo, nom: string): Blob {
@@ -27,8 +52,9 @@ function partie(photo: Photo, nom: string): Blob {
 /** POST /simulations/carte-grise/lecture ; ne lève jamais. */
 export async function lireCarteGrise(api: Api, recto: Photo, verso: Photo): Promise<{ ok: true; lue: CarteGriseLue } | { ok: false; echec: EchecLecture }> {
   const corps = new FormData();
-  corps.append('recto', partie(recto, 'recto'));
-  corps.append('verso', partie(verso, 'verso'));
+  const [r, v] = await Promise.all([alleger(recto), alleger(verso)]);
+  corps.append('recto', partie(r, 'recto'));
+  corps.append('verso', partie(v, 'verso'));
   let rep: Response;
   try {
     rep = await api.session.fetch(new Request(`${api.session.baseUrl}/simulations/carte-grise/lecture`, { method: 'POST', body: corps }));
@@ -40,7 +66,8 @@ export async function lireCarteGrise(api: Api, recto: Photo, verso: Photo): Prom
     return lue ? { ok: true, lue } : { ok: false, echec: 'indisponible' };
   }
   const probleme = (await rep.json().catch(() => null)) as { code?: string } | null;
-  if ([413, 415, 422].includes(rep.status) || probleme?.code === 'CARTE_GRISE_ILLISIBLE') return { ok: false, echec: 'illisible' };
+  if (rep.status === 413 || probleme?.code === 'FICHIER_TROP_VOLUMINEUX') return { ok: false, echec: 'lourde' };
+  if ([415, 422].includes(rep.status) || probleme?.code === 'CARTE_GRISE_ILLISIBLE') return { ok: false, echec: 'illisible' };
   return { ok: false, echec: 'indisponible' };
 }
 

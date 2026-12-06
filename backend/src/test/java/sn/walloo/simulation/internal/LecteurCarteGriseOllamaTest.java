@@ -64,11 +64,29 @@ class LecteurCarteGriseOllamaTest {
         var envoye = json.readTree(recu.get());
         assertThat(envoye.get("model").asString()).isEqualTo("qwen3.5"); // Ollama Cloud (clé)
         assertThat(envoye.get("stream").asBoolean()).isFalse();
+        assertThat(envoye.get("think").asBoolean()).isFalse();
         // Ollama Cloud ne prend pas « format » : le schéma est dans la consigne.
         assertThat(envoye.has("format")).isFalse();
         assertThat(envoye.get("messages").get(0).get("content").asString()).contains("puissance_cv");
         assertThat(envoye.get("messages").get(0).get("images").size()).isEqualTo(2);
         assertThat(autorisation.get()).isEqualTo("Bearer cle-ollama"); // Ollama Cloud
+    }
+
+    @Test
+    void unePhotoTropGrandeEstReduiteAvantLEnvoi() throws Exception {
+        var grande = new java.awt.image.BufferedImage(4000, 3000, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var octets = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(grande, "png", octets);
+
+        var reduite = LecteurCarteGrise.reduire(new Image(octets.toByteArray(), "image/png"));
+
+        assertThat(reduite.typeMedia()).isEqualTo("image/jpeg");
+        var lue = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(reduite.octets()));
+        assertThat(lue.getWidth()).isEqualTo(LecteurCarteGrise.COTE_MAX);
+        assertThat(lue.getHeight()).isEqualTo(1200);
+        // Une petite photo ou un format non lu reste tel quel.
+        var petite = new Image(ServiceLectureCarteGriseTest.JPEG, "image/jpeg");
+        assertThat(LecteurCarteGrise.reduire(petite)).isSameAs(petite);
     }
 
     @Test
