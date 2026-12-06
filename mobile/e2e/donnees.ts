@@ -106,6 +106,13 @@ export const ROUTES: Record<string, (corps: unknown) => Reponse> = {
   ] }),
   'POST /evenements': () => ({ status: 204, corps: null }),
   'GET /branches': () => ({ corps: [{ id: 1, type: 'AUTO', libelle: 'Automobile' }] }),
+  'GET /simulations/auto/categories': () => ({ corps: [
+    { numero: 1, categorie: 'CAT1', titre: 'Voiture', sousTitre: 'Particulier, tourisme, professionnel', libelle: 'Véhicules particuliers et de Tourisme', disponible: true },
+    { numero: 2, categorie: 'CAT2', titre: 'Transport (privé) de marchandises', sousTitre: 'Camionnettes et camions', libelle: 'Transport privé de marchandises', disponible: false },
+    { numero: 3, categorie: 'CAT3', titre: 'Transport (public) de marchandises', sousTitre: 'Camions de transport', libelle: 'Transport public de marchandises', disponible: false },
+    { numero: 4, categorie: 'CAT4', titre: 'Transport (public) de voyageurs', sousTitre: 'Bus, cars, taxis', libelle: 'Transport public de voyageurs', disponible: false },
+    { numero: 5, categorie: 'CAT5', titre: 'Moto (2, 3, 4 roues)', sousTitre: 'Motos, scooters, tricycles', libelle: 'Véhicules Moto 2, 3, 4 Roues', disponible: true },
+  ] }),
   'GET /branches/1/garanties': () => ({ corps: GARANTIES }),
   'GET /compagnies': () => ({ corps: COMPAGNIES }),
   'POST /simulations/auto': (c) => ({ corps: offres(c as never) }),
