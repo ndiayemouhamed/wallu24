@@ -156,8 +156,6 @@ class LecteurCarteGrise {
             var corps = new LinkedHashMap<String, Object>();
             corps.put("model", modele);
             corps.put("stream", false);
-            // Pas de réflexion : la recopie des champs n'en a pas besoin (plus rapide, moins de tokens).
-            corps.put("think", false);
             // Ollama Cloud ne prend pas les sorties structurées : le schéma passe alors dans la consigne.
             var cloud = !cleOllama.isEmpty();
             if (!cloud) corps.put("format", schema());

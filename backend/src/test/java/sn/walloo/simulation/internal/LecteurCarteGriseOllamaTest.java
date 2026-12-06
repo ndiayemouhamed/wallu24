@@ -64,7 +64,6 @@ class LecteurCarteGriseOllamaTest {
         var envoye = json.readTree(recu.get());
         assertThat(envoye.get("model").asString()).isEqualTo("qwen3.5"); // Ollama Cloud (clé)
         assertThat(envoye.get("stream").asBoolean()).isFalse();
-        assertThat(envoye.get("think").asBoolean()).isFalse();
         // Ollama Cloud ne prend pas « format » : le schéma est dans la consigne.
         assertThat(envoye.has("format")).isFalse();
         assertThat(envoye.get("messages").get(0).get("content").asString()).contains("puissance_cv");
