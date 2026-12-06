@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { lireTaux, verifierReseau } from '../organisation/ReseauFiche';
 import { verifierOperateur } from '../organisation/OperateurFiche';
 import { versE164 } from '../commun/saisie';
@@ -176,5 +176,102 @@ describe('Pays', () => {
     const liste = screen.getByLabelText(/^Pays/);
     expect(within(liste).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sénégal', 'Mali']);
     expect(liste).toHaveValue('SN');
+  });
+});
+
+const RESEAU = {
+  id: '33333333-3333-3333-3333-333333333333', operateurId: OP.id, code: 'TERANGA-PIKINE', statut: 'ACTIF', logo: null,
+  nom: 'Agences de Pikine', adresse: 'Route de Rufisque', ville: 'Pikine', pays: 'SN', telephone: '+221338000001', email: 'pikine@teranga.sn',
+  siteWeb: null, ninea: null, registreCommerce: null, tauxRemuneration: 12.5, version: 0, creeLe: OP.creeLe, modifieLe: OP.modifieLe,
+};
+
+describe('Liste des réseaux', () => {
+  it('affiche opérateur et rémunération, et filtre par opérateur puis par statut', async () => {
+    const { fetchFn, appels } = connecte({
+      'GET /operateurs': () => json(page([OP])),
+      'GET /reseaux': (r) => json(page(new URL(r.url).searchParams.get('statut') === 'INACTIF' ? [] : [RESEAU])),
+    });
+    rendreApp(fetchFn, '/reseaux');
+    const ligne = (await screen.findByText('Agences de Pikine')).closest('tr')!;
+    expect(within(ligne).getByText('TERANGA-PIKINE')).toBeInTheDocument();
+    expect(within(ligne).getByText('12,50 %')).toBeInTheDocument();
+    await waitFor(() => expect(within(ligne).getByText('Teranga Distribution')).toBeInTheDocument());
+    expect(screen.getByRole('link', { name: /Nouveau réseau/ })).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Opérateur'), OP.id);
+    await waitFor(() => expect(appels.at(-1)?.query.get('operateurId')).toBe(OP.id));
+    await userEvent.selectOptions(screen.getByLabelText('Statut'), 'INACTIF');
+    expect(await screen.findByText('Aucun réseau ne correspond à cette recherche.')).toBeInTheDocument();
+    expect(appels.at(-1)?.query.get('statut')).toBe('INACTIF');
+  });
+
+  it("ne propose ni filtre d'opérateur ni création à un compte d'opérateur sans droit", async () => {
+    const moi = { ...MOI_PLATEFORME, profils: ['GESTIONNAIRE_OPERATEUR'], operateurId: OP.id, permissions: ['37a'] };
+    const { fetchFn } = connecte({ 'GET /operateurs': () => json(page([OP])), 'GET /reseaux': () => json(page([RESEAU])) }, moi);
+    rendreApp(fetchFn, '/reseaux');
+    expect(await screen.findByText('Agences de Pikine')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Opérateur')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Nouveau réseau/ })).toBeNull();
+  });
+});
+
+describe('Logo', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("dépose, remplace et supprime le logo d'un opérateur", async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:logo');
+    URL.revokeObjectURL = vi.fn();
+    let logo = false;
+    const { fetchFn, appels } = connecte({
+      'GET /operateurs/:id': () => json(OP),
+      'GET /operateurs/:id/logo': () => (logo ? new Response('png', { headers: { 'Content-Type': 'image/png' } })
+        : json({ code: 'RESSOURCE_INTROUVABLE', status: 404 }, 404)),
+      'PUT /operateurs/:id/logo': () => { logo = true; return new Response(null, { status: 204 }); },
+      'DELETE /operateurs/:id/logo': () => { logo = false; return new Response(null, { status: 204 }); },
+    });
+    rendreApp(fetchFn, `/operateurs/${OP.id}`);
+    const zone = await screen.findByRole('region', { name: 'Logo' });
+    expect(within(zone).getByText('Aucun logo')).toBeInTheDocument();
+
+    const svg = new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' });
+    fireEvent.change(within(zone).getByLabelText(/Déposer un logo/), { target: { files: [svg] } });
+    expect(await within(zone).findByText('Logo enregistré.')).toBeInTheDocument();
+    expect(await within(zone).findByRole('img', { name: 'Logo actuel' })).toHaveAttribute('src', 'blob:logo');
+    const put = appels.find((a) => a.methode === 'PUT')!;
+    expect(put.chemin).toBe(`/operateurs/${OP.id}/logo`);
+
+    await userEvent.click(within(zone).getByRole('button', { name: /Supprimer le logo/ }));
+    expect(await within(zone).findByText('Logo supprimé.')).toBeInTheDocument();
+    expect(await within(zone).findByText('Aucun logo')).toBeInTheDocument();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:logo');
+  });
+
+  it('refuse un format non accepté et affiche le refus du serveur', async () => {
+    const { fetchFn } = connecte({
+      'GET /operateurs/:id': () => json(OP),
+      'GET /operateurs/:id/logo': () => json({ code: 'RESSOURCE_INTROUVABLE', status: 404 }, 404),
+      'PUT /operateurs/:id/logo': () => json({ type: 'urn:x', title: 'x', status: 413, code: 'FICHIER_TROP_GROS' }, 413),
+    });
+    rendreApp(fetchFn, `/operateurs/${OP.id}`);
+    const zone = await screen.findByRole('region', { name: 'Logo' });
+    const champ = within(zone).getByLabelText(/Déposer un logo/);
+    fireEvent.change(champ, { target: { files: [new File(['GIF'], 'logo.gif', { type: 'image/gif' })] } });
+    expect(await within(zone).findByRole('alert')).toHaveTextContent('Format non accepté : PNG, JPG ou SVG.');
+    fireEvent.change(champ, { target: { files: [new File(['png'], 'logo.png', { type: 'image/png' })] } });
+    await waitFor(() => expect(within(zone).getByRole('alert')).not.toHaveTextContent('Format non accepté'));
+  });
+
+  it("n'accepte pas le SVG pour le logo d'une compagnie", async () => {
+    const { fetchFn } = connecte({
+      'GET /catalogue/compagnies/AXA': () => json({ code: 'AXA', nom: 'Axa Senegal', actif: true, logo: null, nombreProduitsActifs: 1, version: 0 }),
+      'GET /catalogue/compagnies/AXA/logo': () => json({ code: 'RESSOURCE_INTROUVABLE', status: 404 }, 404),
+      'GET /catalogue/compagnies/AXA/produits': () => json([]),
+      'GET /catalogue/produits': () => json([]),
+    });
+    rendreApp(fetchFn, '/compagnies/AXA');
+    const zone = await screen.findByRole('region', { name: 'Logo' });
+    expect(within(zone).getByText(/PNG ou JPG, 1 Mo maximum/)).toBeInTheDocument();
+    fireEvent.change(within(zone).getByLabelText(/Déposer un logo/), { target: { files: [new File(['<svg/>'], 'l.svg', { type: 'image/svg+xml' })] } });
+    expect(await within(zone).findByRole('alert')).toHaveTextContent('Format non accepté : PNG ou JPG.');
   });
 });
