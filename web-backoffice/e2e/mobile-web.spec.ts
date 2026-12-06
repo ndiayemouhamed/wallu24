@@ -15,7 +15,7 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   await page.getByTestId('simuler').click();
 
   await page.getByRole('button', { name: /^Auto \/ Moto/ }).click();
-  await page.getByRole('button', { name: /^Voiture\./ }).click();
+  await page.getByRole('button', { name: /^Automobile\./ }).click();
   // Carte grise d'abord (lecture automatique) : ici, saisie à la main.
   await expect(page.getByRole('heading', { name: 'Le devant' })).toBeVisible();
   await page.getByTestId('saisir-main').click();

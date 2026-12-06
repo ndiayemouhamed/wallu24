@@ -299,7 +299,7 @@ class SimulationIT {
         assertThat(liste.size()).isEqualTo(5);
         var voiture = liste.get(0);
         assertThat(voiture.get("numero").asInt()).isEqualTo(1);
-        assertThat(voiture.get("titre").asString()).isEqualTo("Voiture");
+        assertThat(voiture.get("titre").asString()).isEqualTo("Automobile");
         assertThat(voiture.get("sousTitre").asString()).isEqualTo("Particulier, tourisme, professionnel");
         assertThat(voiture.get("disponible").asBoolean()).isTrue();
         assertThat(liste.get(1).get("disponible").asBoolean()).as("CAT2 : pas de barème").isFalse();

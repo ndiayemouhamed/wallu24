@@ -15,7 +15,7 @@ const PICTOS: Record<number, NomPicto> = { 1: 'auto', 2: 'camion', 3: 'camion2',
  * ne répond pas (hors ligne). Les catégories 1 (voitures) et 5 (motos) ont des barèmes (T11).
  */
 export const CATEGORIES: Categorie[] = [
-  { numero: 1, titre: 'Voiture', sousTitre: 'Particulier, tourisme, professionnel', picto: 'auto', disponible: true },
+  { numero: 1, titre: 'Automobile', sousTitre: 'Particulier, tourisme, professionnel', picto: 'auto', disponible: true },
   { numero: 2, titre: 'Transport (privé) de marchandises', sousTitre: 'Camionnettes et camions', picto: 'camion', disponible: false },
   { numero: 3, titre: 'Transport (public) de marchandises', sousTitre: 'Camions de transport', picto: 'camion2', disponible: false },
   { numero: 4, titre: 'Transport (public) de voyageurs', sousTitre: 'Bus, cars, taxis', picto: 'bus', disponible: false },

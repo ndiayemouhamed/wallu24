@@ -92,7 +92,7 @@ export const ROUTES: Record<string, (corps: unknown) => Reponse> = {
     corps: { categorie: 1, dureeMois: 12, devise: 'XOF', prix: [{ puissanceFiscaleCv: 2, montant: 31250 }, { puissanceFiscaleCv: 5, montant: 41250 }, { puissanceFiscaleCv: 8, montant: 152800 }] },
   }),
   'GET /simulations/auto/categories': () => ({ corps: [
-    { numero: 1, categorie: 'CAT1', titre: 'Voiture', sousTitre: 'Particulier, tourisme, professionnel', libelle: 'Véhicules particuliers et de Tourisme', disponible: true },
+    { numero: 1, categorie: 'CAT1', titre: 'Automobile', sousTitre: 'Particulier, tourisme, professionnel', libelle: 'Véhicules particuliers et de Tourisme', disponible: true },
     { numero: 2, categorie: 'CAT2', titre: 'Transport (privé) de marchandises', sousTitre: 'Camionnettes et camions', libelle: 'Transport privé de marchandises', disponible: false },
     { numero: 3, categorie: 'CAT3', titre: 'Transport (public) de marchandises', sousTitre: 'Camions de transport', libelle: 'Transport public de marchandises', disponible: false },
     { numero: 4, categorie: 'CAT4', titre: 'Transport (public) de voyageurs', sousTitre: 'Bus, cars, taxis', libelle: 'Transport public de voyageurs', disponible: false },

@@ -87,7 +87,7 @@ describe('Contrats', () => {
     const { fetchFn } = connecte({
       'GET /contrats/:id': () => json(moto),
       'GET /simulations/auto/categories': () => json([
-        { numero: 1, categorie: 'CAT1', titre: 'Voiture', libelle: 'Véhicules particuliers', disponible: true },
+        { numero: 1, categorie: 'CAT1', titre: 'Automobile', libelle: 'Véhicules particuliers', disponible: true },
         { numero: 5, categorie: 'CAT5', titre: 'Moto (2, 3, 4 roues)', libelle: 'Véhicules Moto', disponible: true }]),
     });
     rendreApp(fetchFn, `/contrats/${C.id}`);
