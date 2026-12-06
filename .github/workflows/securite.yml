@@ -1,0 +1,107 @@
+# Analyses de sécurité : CodeQL (code) et Trivy (images Docker et configuration).
+# Pour l'instant, rien ne bloque : les résultats arrivent dans l'onglet
+# Security → Code scanning, sans faire échouer le workflow.
+#
+# Les actions tierces sont épinglées par commit (et non par tag) : en mars 2026, les tags
+# de aquasecurity/trivy-action ont été réécrits vers un voleur de secrets (CVE-2026-33634).
+# Dependabot met à jour ces commits et le commentaire de version.
+name: Sécurité
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Chaque lundi à 6 h (Dakar) : nouvelles failles publiées sur un code inchangé.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: securite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.langage }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # java-kotlin sans compilation (build-mode none) : pas besoin de Maven ni de Docker.
+        langage: [java-kotlin, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.langage }}
+          build-mode: none
+          queries: security-and-quality
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /langage:${{ matrix.langage }}
+
+  trivy-images:
+    name: Trivy (image ${{ matrix.image.nom }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - { nom: backend, contexte: ".", dockerfile: backend/Dockerfile }
+          - { nom: backoffice, contexte: web-backoffice, dockerfile: web-backoffice/Dockerfile }
+          - { nom: mobile-web, contexte: mobile, dockerfile: mobile/Dockerfile }
+          - { nom: site, contexte: site-vitrine, dockerfile: site-vitrine/Dockerfile }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Construction de l'image
+        run: docker build -q -f ${{ matrix.image.dockerfile }} -t walloo24-${{ matrix.image.nom }}:scan ${{ matrix.image.contexte }}
+      - name: Analyse (failles critiques et graves ayant un correctif)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: walloo24-${{ matrix.image.nom }}:scan
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: sarif
+          output: trivy-${{ matrix.image.nom }}.sarif
+          exit-code: "0"
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        if: ${{ !cancelled() }}
+        with:
+          sarif_file: trivy-${{ matrix.image.nom }}.sarif
+          category: trivy-image-${{ matrix.image.nom }}
+
+  trivy-config:
+    name: Trivy (Dockerfile, compose, secrets)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Analyse du dépôt (mauvaises configurations et secrets)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: fs
+          scan-ref: .
+          scanners: misconfig,secret
+          severity: CRITICAL,HIGH,MEDIUM
+          skip-dirs: mobile/node_modules,web-backoffice/node_modules
+          format: sarif
+          output: trivy-config.sarif
+          exit-code: "0"
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        if: ${{ !cancelled() }}
+        with:
+          sarif_file: trivy-config.sarif
+          category: trivy-config
