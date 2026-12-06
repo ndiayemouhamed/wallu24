@@ -1,0 +1,97 @@
+# Mises à jour des dépendances par Dependabot.
+# Une PR groupée par dossier et par semaine pour les versions mineures et correctives ;
+# les versions majeures arrivent à part, pour être relues une par une.
+# Les correctifs de sécurité (alertes Dependabot) sont ouverts dès qu'ils sont connus.
+version: 2
+
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Africa/Dakar
+    groups:
+      backend-mineures:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web-backoffice
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Africa/Dakar
+    groups:
+      backoffice-mineures:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Africa/Dakar
+    groups:
+      mobile-mineures:
+        update-types: [minor, patch]
+    # Expo fixe les versions de React, React Native et des modules expo-* pour chaque SDK :
+    # on les change avec « npx expo install --fix » lors d'une montée de SDK, pas une par une.
+    ignore:
+      - dependency-name: "expo"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "expo-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@expo/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@react-native/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /web-backoffice
+      - /mobile
+      - /site-vitrine
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Africa/Dakar
+    groups:
+      images-docker:
+        patterns: ["*"]
+
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /deploy
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Africa/Dakar
+    groups:
+      images-compose:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Africa/Dakar
+    groups:
+      actions:
+        patterns: ["*"]
