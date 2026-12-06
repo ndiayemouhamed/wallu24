@@ -5,7 +5,7 @@ import { appeler, type Panne } from '../../api/client';
 import { useApi } from '../../api/ContexteApi';
 import type { components } from '../../api/schema';
 import { useSimulation } from '../../simulation/ContexteSimulation';
-import { garantieProposee, GARANTIES_SUR_VALEUR } from '../../simulation/offres';
+import { garantieProposee, GARANTIES_SUR_VALEUR, valeurRequise } from '../../simulation/offres';
 import { estMoto, lireMontant } from '../../simulation/regles';
 import { EcranPanne } from '../../ui/EcranPanne';
 import { Pastille } from '../../ui/Garantie';
@@ -64,7 +64,11 @@ export default function ChoixGaranties() {
       </ScrollView>
       <Pied>
         <BoutonPrincipal testID="comparer-perso" libelle="Comparer" icone="fleche" desactive={!garanties}
-          surAppui={() => { modifier({ formule: 'PERSO', garantiesPerso: choix.filter((g) => !bloquee(g)) }); router.push('/simulation/offres'); }} />
+          surAppui={() => {
+            const garantiesPerso = choix.filter((g) => !bloquee(g));
+            modifier({ formule: 'PERSO', garantiesPerso });
+            router.push(valeurRequise(r, garantiesPerso) ? '/simulation/valeur' : '/simulation/offres');
+          }} />
       </Pied>
     </View>
   );

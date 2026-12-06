@@ -46,6 +46,13 @@ it('lit le recto et le verso, puis ouvre le véhicule prérempli à vérifier', 
 
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
   expect(appels.filter((a) => a.chemin === '/simulations/carte-grise/lecture')).toHaveLength(1);
+  // Résumé à valider (V7) : ce qui a été lu, le champ douteux signalé, sans la valeur de la voiture.
+  expect(await screen.findByText('Vérifiez votre voiture')).toBeTruthy();
+  expect(screen.getByTestId('lu-puissance').props.accessibilityLabel).toBe('Puissance : 9 CV');
+  expect(screen.getByTestId('lu-places').props.accessibilityLabel).toBe('Places : 7, à vérifier');
+  expect(screen.queryByTestId('valeur-neuve')).toBeNull();
+  // « Modifier » ouvre le formulaire complet, prérempli.
+  await fireEvent.press(screen.getByTestId('modifier-lu'));
   expect(await screen.findByTestId('bandeau-carte-grise')).toHaveTextContent(/Vérifiez surtout : places\./);
   expect(screen.getByTestId('cv')).toHaveTextContent('9');
   expect(screen.getByTestId('places')).toHaveTextContent('7');

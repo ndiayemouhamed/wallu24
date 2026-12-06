@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSimulation } from '../../simulation/ContexteSimulation';
-import { ajouterJours, aujourdhui, construireRequete, dateLongue, DUREES, formulesPour, prixDepart } from '../../simulation/offres';
+import { ajouterJours, aujourdhui, construireRequete, dateLongue, DUREES, formulesPour, prixDepart, valeurRequise } from '../../simulation/offres';
 import { estMoto, formaterMontant, libelleCarburant, libelleMoto, signatureTarif } from '../../simulation/regles';
 import { useTarifs } from '../../simulation/useTarifs';
 import { EcranPanne } from '../../ui/EcranPanne';
@@ -37,7 +37,7 @@ export default function Formules() {
 
   if (panne && panne.type !== 'saisie') {
     return <EcranPanne panne={panne} surReessayer={recharger} surRevenir={() => router.back()}
-      resume={estMoto(r) ? libelleMoto(r) : `${libelleCarburant(r)} · ${r.cv} CV · ${r.valeurDeclaree} F`} moto={estMoto(r)} />;
+      resume={estMoto(r) ? libelleMoto(r) : [libelleCarburant(r), `${r.cv} CV`, r.valeurDeclaree ? `${r.valeurDeclaree} F` : null].filter(Boolean).join(' · ')} moto={estMoto(r)} />;
   }
   const formule = r.formule === 'PERSO' ? 'CONFORT' : r.formule;
 
@@ -102,6 +102,9 @@ export default function Formules() {
                     {prix === null ? <ActivityIndicator color={C.bleu} /> : <Texte testID={`prix-${f.code}`} style={{ fontSize: 22, fontFamily: F.tresGras }}>{`${formaterMontant(prix)} F`}</Texte>}
                   </View>
                 </View>
+                {valeurRequise(r, f.garanties) && (
+                  <Texte style={{ fontSize: 12, color: C.gris }}>Prix exact après la valeur de la voiture</Texte>
+                )}
                 <View style={{ gap: 8 }}>
                   {f.garanties.map((g) => (
                     <View key={g} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -120,7 +123,11 @@ export default function Formules() {
       </ScrollView>
       <Pied>
         <BoutonPrincipal testID="comparer" libelle="Comparer" icone="fleche" desactive={chargement || !!panne}
-          surAppui={() => { modifier({ formule }); router.push('/simulation/offres'); }} />
+          surAppui={() => {
+            modifier({ formule });
+            const garanties = FORMULES.find((f) => f.code === formule)?.garanties ?? [];
+            router.push(valeurRequise(r, garanties) ? '/simulation/valeur' : '/simulation/offres');
+          }} />
       </Pied>
     </View>
   );

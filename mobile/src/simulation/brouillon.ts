@@ -8,7 +8,7 @@ import { estMoto, formaterMontant, libelleCarburant, libelleMoto, lireMontant, t
 export type Brouillon = { reponses: Reponses; etape: EtapeSimulation; enregistreLe: string };
 
 /** Écrans de la simulation où l'on peut reprendre, dans l'ordre du parcours. */
-export const ETAPES = ['/simulation/vehicule', '/simulation/formules', '/simulation/garanties', '/simulation/offres'] as const;
+export const ETAPES = ['/simulation/vehicule', '/simulation/formules', '/simulation/garanties', '/simulation/valeur', '/simulation/offres'] as const;
 export type EtapeSimulation = (typeof ETAPES)[number];
 
 /** Au-delà, le brouillon est oublié (prix et barèmes ont pu changer). */
@@ -47,6 +47,7 @@ export function lireBrouillon(texte: string | null, maintenant = Date.now()): Br
  */
 export function cheminsReprise(etape: EtapeSimulation): EtapeSimulation[] {
   if (etape === '/simulation/offres') return ['/simulation/vehicule', '/simulation/formules', '/simulation/offres'];
+  if (etape === '/simulation/valeur') return ['/simulation/vehicule', '/simulation/formules', '/simulation/valeur'];
   return ETAPES.slice(0, ETAPES.indexOf(etape) + 1);
 }
 

@@ -15,6 +15,7 @@ import Formules from '../app/simulation/formules';
 import Offres from '../app/simulation/offres';
 import AucuneOffre from '../app/simulation/aucune-offre';
 import ChoixGaranties from '../app/simulation/garanties';
+import Valeur from '../app/simulation/valeur';
 import { REPONSES_VIDES, type Reponses } from '../simulation/regles';
 import { memoireTest, type Memoire } from '../application/stockage';
 import Inscription from '../app/compte/inscription';
@@ -93,7 +94,7 @@ export function rendreApp(fetchFn: typeof fetch, initialUrl = '/', initial: Repo
     'compte/parrainage': Parrainage, 'compte/code-promo': CodePromo, 'compte/service-client': ServiceClient, 'compte/faq': Faq,
     'compte/modifier-code': ModifierCode, 'compte/appareils': Appareils, 'compte/deconnexion': Deconnexion, 'compte/supprimer': Supprimer,
     'compte/biometrie': Biometrie, 'compte/conditions': Conditions, 'compte/confidentialite': Confidentialite,
-    'simulation/offres': Offres, 'simulation/aucune-offre': AucuneOffre, 'simulation/garanties': ChoixGaranties,
+    'simulation/offres': Offres, 'simulation/aucune-offre': AucuneOffre, 'simulation/garanties': ChoixGaranties, 'simulation/valeur': Valeur,
     'souscription/nouveau': NouveauDevis, 'souscription/devis/[id]': DetailDevis, 'souscription/pieces/[id]': Pieces,
     'souscription/paiement/[id]': PaiementDevis, 'souscription/attente/[id]': AttentePaiement,
     contrats: MesContrats, 'contrats/[id]/index': DetailContrat, 'contrats/[id]/attestation': Attestation, simulations: MesSimulations,

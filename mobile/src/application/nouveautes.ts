@@ -10,6 +10,14 @@ export type Nouveaute = { version: string; date: string; points: string[] };
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    version: '1.5.0',
+    date: '2026-12-06',
+    points: [
+      'Après la photo de la carte grise, vérifiez votre voiture d\'un coup d\'œil et validez.',
+      'La valeur de la voiture n\'est demandée que si vous assurez le vol ou l\'incendie.',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-06',
     points: [

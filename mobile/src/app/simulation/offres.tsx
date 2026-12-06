@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSession } from '../../session/ContexteSession';
 import { useSimulation } from '../../simulation/ContexteSimulation';
-import { ajouterJours, aujourdhui, classerOffres, construireRequete, formulesPour, type OffreClassee } from '../../simulation/offres';
+import { ajouterJours, aujourdhui, classerOffres, construireRequete, formulesPour, valeurRequise, type OffreClassee, type Requete } from '../../simulation/offres';
 import { estMoto, formaterMontant, libelleMoto, signatureTarif } from '../../simulation/regles';
 import { useTarifs } from '../../simulation/useTarifs';
 import { EcranPanne } from '../../ui/EcranPanne';
@@ -69,9 +69,12 @@ export default function Offres() {
   const moto = estMoto(r);
   const vehicule = moto ? libelleMoto(r) : `${r.cv} CV`;
   const garanties = formule ? formule.garanties : r.garantiesPerso;
-  const requetes = useMemo(() => ({ offres: construireRequete(r, garanties, r.dureeMois, dateDebut) }),
+  // Voiture : sans sa valeur, vol et incendie ne seraient comptés qu'au minimum (reprise, retour arrière).
+  const sansValeur = valeurRequise(r, garanties);
+  useEffect(() => { if (sansValeur) router.replace('/simulation/valeur'); }, [sansValeur]);
+  const requetes = useMemo((): Record<string, Requete> => (sansValeur ? {} : { offres: construireRequete(r, garanties, r.dureeMois, dateDebut) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [signatureTarif(r), r.dureeMois, dateDebut, garanties.join()]);
+    [sansValeur, signatureTarif(r), r.dureeMois, dateDebut, garanties.join()]);
   const { resultats, panne, chargement, recharger } = useTarifs(requetes);
   const resultat = resultats.offres;
   const classees = useMemo(() => (resultat ? classerOffres(resultat) : []), [resultat]);

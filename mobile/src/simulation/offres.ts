@@ -34,6 +34,25 @@ export const GARANTIES_MOTO = ['RC', 'PJ', 'IA', 'VOL', 'INC'] as const;
 /** Moto : vol et incendie se calculent sur la valeur de la moto. */
 export const GARANTIES_SUR_VALEUR = ['VOL', 'INC'] as const;
 
+/**
+ * Voiture : garanties calculées sur la valeur (vol, incendie, avance sur recours). Sans valeur,
+ * leur prix n'est qu'un minimum : l'écran « Valeur de la voiture » la demande avant les offres.
+ */
+export const GARANTIES_SUR_VALEUR_VOITURE = ['VOL', 'INC', 'ASR'] as const;
+
+/** Garanties de la formule choisie, ou celles choisies une à une. */
+export function garantiesChoisies(r: Pick<Reponses, 'categorie' | 'formule' | 'garantiesPerso'>): readonly string[] {
+  const f = formulesPour(r).find((x) => x.code === r.formule);
+  return f ? f.garanties : r.garantiesPerso;
+}
+
+/** Voiture : la valeur manque alors que ces garanties en dépendent. Moto : jamais (valeur à l'étape 1). */
+export function valeurRequise(r: Pick<Reponses, 'categorie' | 'valeurNeuve' | 'valeurDeclaree'>, garanties: readonly string[]): boolean {
+  if (estMoto(r)) return false;
+  if (!garanties.some((g) => (GARANTIES_SUR_VALEUR_VOITURE as readonly string[]).includes(g))) return false;
+  return !lireMontant(r.valeurNeuve) || !lireMontant(r.valeurDeclaree);
+}
+
 export function garantieProposee(r: Pick<Reponses, 'categorie'>, code: string): boolean {
   return estMoto(r) ? (GARANTIES_MOTO as readonly string[]).includes(code) : code !== 'IA';
 }
