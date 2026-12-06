@@ -100,6 +100,7 @@ jobs:
       # Les types du client sont générés depuis api/openapi.yaml : ils doivent être à jour.
       - run: npm run api:verifier
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm run test:couverture
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -125,6 +126,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run api:verifier
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm run test:couverture -- --ci
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

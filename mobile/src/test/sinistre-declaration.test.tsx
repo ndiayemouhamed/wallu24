@@ -1,4 +1,6 @@
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { ajouterJours, aujourdhui, dateCourte } from '../simulation/offres';
+import { CONNECTE, contrat, fauxServeur, json, rendreApp } from './outils';
 
 jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
@@ -6,8 +8,6 @@ jest.mock('expo-location', () => ({
   getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: 14.69281, longitude: -17.44672 } })),
   reverseGeocodeAsync: jest.fn(async () => [{ name: 'Sahm', street: 'Rond-point Sahm', streetNumber: null, district: 'Médina', city: 'Dakar', subregion: null, region: null }]),
 }));
-import { ajouterJours, aujourdhui, dateCourte } from '../simulation/offres';
-import { CONNECTE, contrat, fauxServeur, json, rendreApp } from './outils';
 
 const jour = aujourdhui();
 const leContrat = contrat({ dateDebut: ajouterJours(jour, -20), dateFin: ajouterJours(jour, 345) });
