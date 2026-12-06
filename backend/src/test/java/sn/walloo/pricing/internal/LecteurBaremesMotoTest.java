@@ -40,4 +40,43 @@ class LecteurBaremesMotoTest {
                 [ { "compagnie": "X", "engin": "VELO", "cylindreeMin": 1, "tarif": 1000 } ]""";
         assertThatThrownBy(() -> lecteur.lireTexte("x.json", engin)).hasMessageContaining("engin « VELO »");
     }
+
+    @Test
+    void chaqueChampInvalideEstSignale() {
+        var texte = """
+                [ { "engin": "MOTO", "cylindreeMin": 1, "tarif": 1000 },
+                  { "compagnie": "X", "cylindreeMin": 0, "cylindreeMax": "cent", "tarif": -1 },
+                  { "compagnie": "X", "engin": "TRIPORTEUR", "cylindreeMin": 200, "cylindreeMax": 100, "tarif": 1.5 } ]""";
+        assertThatThrownBy(() -> lecteur.lireTexte("x.json", texte))
+                .hasMessageStartingWith("Barèmes RC moto invalides (7 anomalie(s)) :")
+                .hasMessageContainingAll(
+                        "x.json[0] : compagnie absente",
+                        "x.json[1] : engin « null » au lieu de MOTO ou TRIPORTEUR",
+                        "x.json[1] : cylindreeMin absente ou inférieure à 1",
+                        "x.json[1] : cylindreeMax invalide",
+                        "x.json[1] : tarif absent, non entier ou négatif",
+                        "x.json[2] : cylindreeMax invalide",
+                        "x.json[2] : tarif absent, non entier ou négatif");
+    }
+
+    @Test
+    void uneTrancheSansLimiteAvantLaDerniere_ouUnObjet() {
+        var ouverte = """
+                [ { "compagnie": "X", "engin": "MOTO", "cylindreeMin": 1, "tarif": 1000 },
+                  { "compagnie": "X", "engin": "MOTO", "cylindreeMin": 2, "tarif": 2000 } ]""";
+        assertThatThrownBy(() -> lecteur.lireTexte("x.json", ouverte)).hasMessageContaining("seule la dernière tranche peut être sans limite");
+        assertThatThrownBy(() -> lecteur.lireTexte("x.json", "{}")).hasMessageContaining("x.json : un tableau est attendu");
+    }
+
+    @Test
+    void deuxEnginsTriesEtComplets() {
+        var texte = """
+                [ { "compagnie": "X", "engin": "TRIPORTEUR", "cylindreeMin": 1, "tarif": 3000 },
+                  { "compagnie": "X", "engin": "MOTO", "cylindreeMin": 126, "tarif": 2000 },
+                  { "compagnie": "X", "engin": "MOTO", "cylindreeMin": 1, "cylindreeMax": 125, "tarif": 1000 } ]""";
+        assertThat(lecteur.lireTexte("x.json", texte)).containsExactly(
+                new LecteurBaremesMoto.Ligne("X", Engin.MOTO, 1, 125, 1000, "x.json"),
+                new LecteurBaremesMoto.Ligne("X", Engin.MOTO, 126, null, 2000, "x.json"),
+                new LecteurBaremesMoto.Ligne("X", Engin.TRIPORTEUR, 1, null, 3000, "x.json"));
+    }
 }
