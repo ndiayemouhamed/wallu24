@@ -9,7 +9,9 @@ it("signale les réponses manquantes, gère l'hybride, puis passe à l'étape 2 
   const { fetchFn, appels } = fauxServeur(routes);
   const r = await rendreApp(fetchFn, '/simulation/vehicule');
   await fireEvent.press(screen.getByTestId('voir-prix'));
-  expect(screen.getByText('4 réponses à corriger')).toBeTruthy();
+  expect(screen.getByText('2 réponses à corriger')).toBeTruthy();
+  // La valeur n'est plus demandée à l'étape 1 (seulement si la formule en a besoin).
+  expect(screen.queryByTestId('valeur-neuve')).toBeNull();
   expect(screen.getByText('Touchez le carburant de votre voiture')).toBeTruthy();
   expect(screen.getByText("Écrivez l'année, par exemple 2018")).toBeTruthy();
 
@@ -20,9 +22,6 @@ it("signale les réponses manquantes, gère l'hybride, puis passe à l'étape 2 
   expect(screen.getByTestId('places')).toHaveTextContent('6');
 
   await fireEvent.press(screen.getByTestId('carburant-HYBRIDE'));
-  await fireEvent.changeText(screen.getByTestId('valeur-neuve'), '9000000');
-  await fireEvent.changeText(screen.getByTestId('valeur-declaree'), '6000000');
-  expect(screen.getByTestId('valeur-declaree').props.value).toBe('6\u202f000\u202f000');
   expect(screen.queryByText(/à corriger/)).toBeNull();
   await fireEvent.press(screen.getByTestId('voir-prix'));
   expect(screen.getByText('1 réponse à corriger')).toBeTruthy();
@@ -37,6 +36,22 @@ it("signale les réponses manquantes, gère l'hybride, puis passe à l'étape 2 
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/formules'));
   await screen.findByTestId('prix-CONFORT');
   expect(appels.find((a) => a.chemin === '/simulations/auto')?.corps).toMatchObject({
-    vehicule: { energie: 'HYBRIDE_ESSENCE', puissanceFiscaleCv: 9, remorque: true, nombrePlaces: 6, valeurNeuve: 9_000_000, valeurDeclaree: 6_000_000, usage: 'PROFESSIONNEL' },
+    vehicule: { energie: 'HYBRIDE_ESSENCE', puissanceFiscaleCv: 9, remorque: true, nombrePlaces: 6, valeurNeuve: 0, valeurDeclaree: 0, usage: 'PROFESSIONNEL' },
   });
+  expect(screen.getAllByText('Prix exact après la valeur de la voiture')).toHaveLength(2); // Confort et Sérénité
+
+  // Confort (vol) : la valeur est demandée avant les offres.
+  await fireEvent.press(screen.getByTestId('comparer'));
+  await waitFor(() => expect(r.getPathname()).toBe('/simulation/valeur'));
+  await fireEvent.press(screen.getByTestId('voir-offres'));
+  expect(screen.getByText('Écrivez la valeur, par exemple 8 000 000')).toBeTruthy();
+  await fireEvent.changeText(screen.getByTestId('valeur-neuve'), '9000000');
+  await fireEvent.changeText(screen.getByTestId('valeur-declaree'), '6000000');
+  expect(screen.getByTestId('valeur-declaree').props.value).toBe('6\u202f000\u202f000');
+  await fireEvent.press(screen.getByTestId('voir-offres'));
+  await waitFor(() => expect(r.getPathname()).toBe('/simulation/offres'));
+  await waitFor(() => expect(appels.filter((a) => a.chemin === '/simulations/auto').at(-1)?.corps).toMatchObject({
+    vehicule: { valeurNeuve: 9_000_000, valeurDeclaree: 6_000_000 },
+  }));
 });
+

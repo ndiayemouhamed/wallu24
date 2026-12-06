@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { JETONS, MOTO, ROUTES, VOITURE } from './donnees';
+import { CARTE_GRISE_LUE, JETONS, MOTO, ROUTES, VOITURE } from './donnees';
 
 /**
  * Responsivité : chaque écran de src/app, sur chaque taille de téléphone, ne doit avoir
@@ -41,6 +41,8 @@ type Ecran = {
   preparer?: (page: Page) => Promise<void>;
   /** Réseau coupé : aucun appel à l'API n'aboutit (bandeau « Pas de connexion internet »). */
   horsLigne?: boolean;
+  /** Carte grise déjà lue (écran « Vérifiez votre voiture »). */
+  carteGrise?: Record<string, unknown>;
 };
 
 const appuyer = (page: Page, id: string) => page.getByTestId(id).click();
@@ -87,6 +89,8 @@ const ECRANS: Ecran[] = [
   { fichier: 'simulation/carte-grise', url: '/simulation/carte-grise', nom: 'carte grise (moto)', simulation: true, voiture: MOTO },
   { fichier: 'simulation/carte-grise', url: '/simulation/carte-grise', nom: 'carte grise, le dos', simulation: true, preparer: devantPris },
   { fichier: 'simulation/vehicule', url: '/simulation/vehicule', simulation: true },
+  { fichier: 'simulation/vehicule', url: '/simulation/vehicule', nom: 'vérifiez votre voiture (carte grise lue)', simulation: true, carteGrise: CARTE_GRISE_LUE },
+  { fichier: 'simulation/valeur', url: '/simulation/valeur', simulation: true },
   { fichier: 'simulation/formules', url: '/simulation/formules', simulation: true },
   { fichier: 'simulation/offres', url: '/simulation/offres', simulation: true },
   { fichier: 'simulation/garanties', url: '/simulation/garanties', simulation: true },
@@ -140,12 +144,13 @@ async function preparer(page: Page, ecran: Ecran, inconnues: string[]) {
     const { status = 200, corps: reponse } = r(corps);
     return route.fulfill({ status, contentType: 'application/json', body: reponse === null ? '' : JSON.stringify(reponse) });
   });
-  await page.addInitScript(({ connecte, simulation, voiture, refresh, brouillon }) => {
+  await page.addInitScript(({ connecte, simulation, voiture, refresh, brouillon, carteGrise }) => {
     if (connecte) localStorage.setItem('walloo24.refresh', refresh); else localStorage.removeItem('walloo24.refresh');
     if (simulation) (globalThis as Record<string, unknown>).__WALLOO24_REPONSES__ = voiture;
+    if (carteGrise) (globalThis as Record<string, unknown>).__WALLOO24_CARTE_GRISE__ = carteGrise;
     if (brouillon) localStorage.setItem('walloo24.simulation.brouillon', JSON.stringify({ reponses: voiture, etape: '/simulation/formules', enregistreLe: new Date().toISOString() }));
     else localStorage.removeItem('walloo24.simulation.brouillon');
-  }, { connecte: !!ecran.connecte, simulation: !!ecran.simulation, voiture: ecran.voiture ?? VOITURE, refresh: JETONS.refreshToken, brouillon: !!ecran.brouillon });
+  }, { connecte: !!ecran.connecte, simulation: !!ecran.simulation, voiture: ecran.voiture ?? VOITURE, refresh: JETONS.refreshToken, brouillon: !!ecran.brouillon, carteGrise: ecran.carteGrise ?? null });
 }
 
 /**

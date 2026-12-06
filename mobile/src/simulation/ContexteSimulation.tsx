@@ -32,6 +32,11 @@ function reponsesDeTest(): Partial<Reponses> | undefined {
   return Platform.OS === 'web' ? (globalThis as { __WALLOO24_REPONSES__?: Partial<Reponses> }).__WALLOO24_REPONSES__ : undefined;
 }
 
+/** Tests de responsivité (web) : carte grise déjà lue, pour l'écran « Vérifiez votre voiture ». */
+function carteGriseDeTest(): CarteGriseSimulation | null {
+  return Platform.OS === 'web' ? (globalThis as { __WALLOO24_CARTE_GRISE__?: CarteGriseSimulation }).__WALLOO24_CARTE_GRISE__ ?? null : null;
+}
+
 const MEMOIRE = memoireAppareil(CLE_BROUILLON);
 const DELAI_ENREGISTREMENT_MS = 500;
 
@@ -44,7 +49,7 @@ export function FournisseurSimulation({ children, initial = REPONSES_VIDES, memo
 }) {
   const [reponses, setReponses] = useState<Reponses>(() => ({ ...initial, ...reponsesDeTest() }));
   const [brouillon, setBrouillon] = useState<Brouillon | null>(null);
-  const [carteGrise, garderCarteGrise] = useState<CarteGriseSimulation | null>(null);
+  const [carteGrise, garderCarteGrise] = useState<CarteGriseSimulation | null>(carteGriseDeTest);
   const modifier = useCallback((c: Partial<Reponses>) => setReponses((r) => ({ ...r, ...c })), []);
   const cache = useRef(new Map<string, Resultat>()).current;
   const chemin = usePathname();

@@ -147,6 +147,15 @@ export function verifierVehicule(r: Reponses, maintenant = new Date()): ErreursV
   else if (annee < ANNEE_MIN || annee > anneeMax) e.annee = `Année entre ${ANNEE_MIN} et ${anneeMax}`;
   if (!r.carburant) e.carburant = 'Touchez le carburant de votre voiture';
   else if (r.carburant === 'HYBRIDE' && !r.moteurHybride) e.moteurHybride = 'Touchez le moteur : essence ou gazole';
+  return e;
+}
+
+/**
+ * Valeur de la voiture (décision du 06/12/2026) : plus demandée à l'étape 1, seulement quand la
+ * formule ou les garanties choisies en dépendent (écran « Valeur de la voiture »).
+ */
+export function verifierValeurs(r: Pick<Reponses, 'valeurNeuve' | 'valeurDeclaree'>): ErreursVehicule {
+  const e: ErreursVehicule = {};
   const neuve = verifierValeur(r.valeurNeuve, '8 000 000');
   if (neuve) e.valeurNeuve = neuve;
   const declaree = verifierValeur(r.valeurDeclaree, '5 000 000');

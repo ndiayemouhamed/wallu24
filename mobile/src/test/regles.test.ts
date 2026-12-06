@@ -1,8 +1,9 @@
 import { appeler, referenceCourte } from '../api/client';
 import {
   bornerCv, bornerPlaces, energie, formaterSaisie, libelleCarburant, libelleMoto, lireCylindree, lireMontant, REPONSES_VIDES, signatureTarif,
-  verifierMoto, verifierVehicule,
+  verifierMoto, verifierValeurs, verifierVehicule,
 } from '../simulation/regles';
+import { valeurRequise } from '../simulation/offres';
 
 describe('Saisie de la simulation', () => {
   it('lit et formate les montants', () => {
@@ -28,19 +29,29 @@ describe('Saisie de la simulation', () => {
     expect(energie({ carburant: 'HYBRIDE', moteurHybride: null })).toBeNull();
     expect(libelleCarburant({ carburant: 'HYBRIDE', moteurHybride: 'DIESEL' })).toBe('Hybride gazole');
   });
-  it('demande année, carburant, moteur de l\'hybride et les deux valeurs', () => {
+  it('demande année, carburant et moteur de l\'hybride ; la valeur à part', () => {
     const maintenant = new Date('2026-11-30T12:00:00Z');
     expect(verifierVehicule(REPONSES_VIDES, maintenant)).toEqual({
       annee: "Écrivez l'année, par exemple 2018",
       carburant: 'Touchez le carburant de votre voiture',
-      valeurNeuve: 'Écrivez la valeur, par exemple 8 000 000',
-      valeurDeclaree: 'Écrivez la valeur, par exemple 5 000 000',
     });
-    const complet = { ...REPONSES_VIDES, annee: '2018', carburant: 'DIESEL' as const, valeurNeuve: '8 000 000', valeurDeclaree: '6 000 000' };
+    const complet = { ...REPONSES_VIDES, annee: '2018', carburant: 'DIESEL' as const };
     expect(verifierVehicule(complet, maintenant)).toEqual({});
     expect(verifierVehicule({ ...complet, annee: '2028' }, maintenant).annee).toBe('Année entre 1950 et 2027');
     expect(verifierVehicule({ ...complet, carburant: 'HYBRIDE' }, maintenant)).toEqual({ moteurHybride: 'Touchez le moteur : essence ou gazole' });
-    expect(verifierVehicule({ ...complet, valeurNeuve: '60 000 000 000' }, maintenant).valeurNeuve).toMatch(/zéros/);
+    expect(verifierValeurs(REPONSES_VIDES)).toEqual({
+      valeurNeuve: 'Écrivez la valeur, par exemple 8 000 000',
+      valeurDeclaree: 'Écrivez la valeur, par exemple 5 000 000',
+    });
+    expect(verifierValeurs({ valeurNeuve: '60 000 000 000', valeurDeclaree: '6 000 000' }).valeurNeuve).toMatch(/zéros/);
+  });
+  it('la valeur de la voiture n\'est requise que pour vol, incendie et avance sur recours', () => {
+    const v = { ...REPONSES_VIDES, categorie: 1 };
+    expect(valeurRequise(v, ['RC'])).toBe(false);
+    expect(valeurRequise(v, ['RC', 'BDG', 'PJ'])).toBe(false);
+    expect(valeurRequise(v, ['RC', 'VOL'])).toBe(true);
+    expect(valeurRequise({ ...v, valeurNeuve: '8 000 000', valeurDeclaree: '6 000 000' }, ['RC', 'VOL', 'INC'])).toBe(false);
+    expect(valeurRequise({ ...v, categorie: 5 }, ['RC', 'VOL'])).toBe(false); // moto : valeur à l'étape 1
   });
 });
 

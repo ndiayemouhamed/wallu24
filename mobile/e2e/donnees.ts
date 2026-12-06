@@ -139,5 +139,14 @@ export const VOITURE = {
   valeurNeuve: '15 000 000', valeurDeclaree: '10 000 000',
 };
 
+/** Carte grise lue (fictive) : la puissance est à vérifier. Les photos ne sont pas affichées sur cet écran. */
+export const CARTE_GRISE_LUE = {
+  recto: { uri: 'data:,' }, verso: { uri: 'data:,' },
+  lue: {
+    immatriculation: 'DK 5678 KL', titulaire: null, datePremiereMiseEnCirculation: '2020-03-14', genre: null, carrosserie: null, categorie: null,
+    marque: 'Toyota', modele: 'Corolla', energie: 'DIESEL', puissanceCv: 12, cylindreeCm3: null, places: 5, engin: null, aVerifier: ['puissanceCv'],
+  },
+};
+
 /** Moto 125 cm³ (catégorie 5) : écrans du parcours moto. */
 export const MOTO = { ...VOITURE, categorie: 5, carburant: null, engin: 'MOTO', cylindree: '125', usage: 'PERSONNEL', valeurNeuve: '', valeurDeclaree: '' };
