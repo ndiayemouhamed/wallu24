@@ -7,7 +7,6 @@ import { useApiComplete } from '../../api/ContexteApi';
 import { accueil } from '../../session/navigation';
 import { lireCarteGrise, reponsesLues, type EchecLecture, type Photo } from '../../simulation/carteGrise';
 import { useSimulation } from '../../simulation/ContexteSimulation';
-import { estMoto } from '../../simulation/regles';
 import { Icone } from '../../ui/Icone';
 import { Texte } from '../../ui/composants';
 import { C, F } from '../../ui/theme';
@@ -55,43 +54,46 @@ function DessinCarte({ verso }: { verso: boolean }) {
   );
 }
 
-function Conseil({ children, fait }: { children: string; fait?: boolean }) {
+/** Conseil en image : grande icône, deux mots dessous. */
+function Conseil({ icone, mots }: { icone: 'viser' | 'soleil'; mots: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Icone nom="coche" taille={24} couleur={C.vert} epaisseur={fait ? 3 : 2.4} />
-      <Texte style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 22, fontFamily: fait ? F.gras : F.demi }}>{children}</Texte>
+    <View style={s.conseil} accessible accessibilityLabel={mots}>
+      <View style={s.rondConseil}><Icone nom={icone} taille={30} couleur={C.vert} epaisseur={2.2} /></View>
+      <Texte style={{ fontSize: 14, lineHeight: 18, fontFamily: F.gras, textAlign: 'center' }}>{mots}</Texte>
     </View>
   );
 }
 
 type EtatFace = 'prise' | 'maintenant' | 'ensuite';
 
-/** Une face de la carte : la photo prise (vignette) ou le dessin, et où l'on en est. */
+/** Pastille d'une face : numéro (ou la photo prise, cochée), nom, et « refaire ». */
 function Face({ numero, nom, photo, etat, surRefaire, testID }: {
   numero: number; nom: string; photo?: Photo; etat: EtatFace; surRefaire?: () => void; testID: string;
 }) {
-  const statut = etat === 'prise' ? { texte: 'Photo prise', fond: V3.vertFond, couleur: C.vert, icone: 'coche' as const }
-    : etat === 'maintenant' ? { texte: 'À prendre', fond: '#FFF1E9', couleur: '#B3400A', icone: 'appareil' as const }
-      : { texte: 'Ensuite', fond: V3.doux, couleur: C.gris, icone: 'horloge' as const };
-  return (
-    <View testID={testID} accessible accessibilityLabel={`${numero}. ${nom} : ${statut.texte}`}
-      style={[s.face, etat === 'prise' && s.facePrise, etat === 'maintenant' && s.faceMaintenant]}>
-      <View style={s.vignette}>
+  const libelle = etat === 'prise' ? 'Photo prise' : etat === 'maintenant' ? 'À prendre' : 'Ensuite';
+  const couleur = etat === 'prise' ? C.vert : etat === 'maintenant' ? C.orange : '#9A9DA6';
+  const contenu = (
+    <>
+      <View style={[s.rond, { backgroundColor: couleur }]}>
         {photo ? <Image source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
-          : <Icone nom="carteGrise" taille={36} couleur={etat === 'maintenant' ? C.orange : '#9A9DA6'} epaisseur={1.8} />}
+          : <Texte style={{ fontSize: 18, fontFamily: F.tresGras, color: C.blanc }}>{numero}</Texte>}
+        {etat === 'prise' && <View style={s.coche}><Icone nom="coche" taille={14} couleur={C.blanc} epaisseur={3.4} /></View>}
       </View>
-      <Texte style={{ fontSize: 17, fontFamily: F.tresGras, color: C.encre }}>{`${numero}. ${nom}`}</Texte>
-      <View style={[s.statut, { backgroundColor: statut.fond }]}>
-        <Icone nom={statut.icone} taille={16} couleur={statut.couleur} epaisseur={2.6} />
-        <Texte style={{ fontSize: 13, fontFamily: F.tresGras, color: statut.couleur }}>{statut.texte}</Texte>
-      </View>
-      {surRefaire && (
-        <Pressable testID={`${testID}-refaire`} accessibilityRole="button" accessibilityLabel={`Refaire la photo : ${nom}`} onPress={surRefaire} hitSlop={8} style={s.refaire}>
-          <Texte style={{ fontSize: 14, fontFamily: F.gras, color: V3.bleu, textDecorationLine: 'underline' }}>Refaire</Texte>
-        </Pressable>
-      )}
-    </View>
+      <Texte numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, fontFamily: F.tresGras, color: etat === 'ensuite' ? C.gris : C.encre }}>{nom}</Texte>
+      {surRefaire && <View style={{ marginLeft: 'auto' }}><Icone nom="recharger" taille={18} couleur={V3.bleu} epaisseur={2.4} /></View>}
+    </>
   );
+  const style = [s.face, etat === 'prise' && s.facePrise, etat === 'maintenant' && s.faceMaintenant];
+  // Photo prise : toute la pastille sert à la refaire (grande cible, icône « refaire »).
+  if (surRefaire) {
+    return (
+      <View testID={testID} accessibilityLabel={`${numero}. ${nom} : ${libelle}`} style={{ flexGrow: 1, flexBasis: 120, minWidth: 0 }}>
+        <Pressable testID={`${testID}-refaire`} accessibilityRole="button" accessibilityLabel={`${numero}. ${nom} : ${libelle}. Refaire la photo`} onPress={surRefaire}
+          style={({ pressed }) => [...style, { flexBasis: 'auto' }, pressed && { opacity: 0.8 }]}>{contenu}</Pressable>
+      </View>
+    );
+  }
+  return <View testID={testID} accessible accessibilityLabel={`${numero}. ${nom} : ${libelle}`} style={style}>{contenu}</View>;
 }
 
 /** Photo : appareil photo (ou galerie) sur téléphone, choix d'un fichier sur le web ; null si annulée. */
@@ -109,9 +111,9 @@ async function prendrePhoto(camera: boolean): Promise<Photo | null> {
 }
 
 const ECHECS: Record<EchecLecture, { titre: string; texte: string }> = {
-  illisible: { titre: 'Carte difficile à lire', texte: "Reprenez les photos bien à plat et à la lumière, ou remplissez vous-même : c'est rapide." },
-  indisponible: { titre: 'Lecture impossible pour le moment', texte: "Remplissez vous-même les informations de la carte grise : c'est rapide." },
-  reseau: { titre: 'Pas de connexion', texte: 'La carte grise n\'a pas pu être lue. Remplissez vous-même, ou reprenez les photos une fois connecté.' },
+  illisible: { titre: 'Photo pas claire', texte: 'Reprenez la photo, ou remplissez à la main.' },
+  indisponible: { titre: 'Lecture impossible', texte: 'Remplissez à la main.' },
+  reseau: { titre: 'Pas de connexion', texte: 'Remplissez à la main, ou reprenez les photos plus tard.' },
 };
 
 /**
@@ -123,7 +125,6 @@ export default function CarteGrise() {
   const api = useApiComplete();
   const { reponses, modifier, garderCarteGrise } = useSimulation();
   const [etape, setEtape] = useState<Etape>({ nom: 'recto' });
-  const moto = estMoto(reponses);
 
   const aLaMain = () => router.replace('/simulation/vehicule');
 
@@ -163,15 +164,14 @@ export default function CarteGrise() {
 
   if (etape.nom === 'lecture') {
     return (
-      <EcranCarte titre="Votre carte grise" surRetour={() => undefined} surFermer={accueil} gap={20}>
+      <EcranCarte titre="Votre carte grise" surRetour={() => undefined} surFermer={accueil} gap={24}>
         <View style={s.faces}>
           <Face numero={1} nom="Devant" photo={etape.recto} etat="prise" testID="face-recto" />
           <Face numero={2} nom="Dos" photo={etape.verso} etat="prise" testID="face-verso" />
         </View>
-        <View style={{ alignItems: 'center', gap: 12 }} accessibilityLiveRegion="polite">
+        <View style={{ alignItems: 'center', gap: 14, paddingTop: 20 }} accessibilityLiveRegion="polite">
           <ActivityIndicator size="large" color={V3.bleu} accessibilityLabel="Lecture en cours" />
-          <Texte accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, fontFamily: F.tresGras, color: V3.bleu, textAlign: 'center' }}>Lecture de votre carte grise…</Texte>
-          <Texte style={{ fontSize: 16, color: C.gris, textAlign: 'center' }}>Quelques secondes, ne quittez pas.</Texte>
+          <Texte accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, fontFamily: F.tresGras, color: V3.bleu, textAlign: 'center' }}>Lecture…</Texte>
         </View>
       </EcranCarte>
     );
@@ -181,14 +181,14 @@ export default function CarteGrise() {
     const e = ECHECS[etape.cause];
     const pied = (
       <View style={{ flex: 1, gap: 10 }}>
-        <View style={{ flexDirection: 'row' }}><BoutonPilule testID="remplir-main" libelle="REMPLIR À LA MAIN" surAppui={aLaMain} /></View>
-        <View style={{ flexDirection: 'row' }}><BoutonPilule testID="reprendre" libelle="REPRENDRE LES PHOTOS" ton="gris" surAppui={() => setEtape({ nom: 'recto' })} /></View>
+        <View style={{ flexDirection: 'row' }}><BoutonPilule testID="remplir-main" libelle="REMPLIR À LA MAIN" icone="crayon" surAppui={aLaMain} /></View>
+        <View style={{ flexDirection: 'row' }}><BoutonPilule testID="reprendre" libelle="REPRENDRE LES PHOTOS" icone="appareil" ton="gris" surAppui={() => setEtape({ nom: 'recto' })} /></View>
       </View>
     );
     return (
       <EcranCarte titre="Votre carte grise" surRetour={retour} surFermer={accueil} pied={pied} gap={18}>
         <View style={{ alignItems: 'center', gap: 16, paddingTop: 20 }}>
-          <View style={s.rondJaune}><Icone nom="appareil" taille={46} couleur={V3.brun} epaisseur={1.9} /></View>
+          <View style={s.rondJaune}><Icone nom={etape.cause === 'reseau' ? 'alerte' : 'appareil'} taille={46} couleur={V3.brun} epaisseur={1.9} /></View>
           <Texte accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, fontFamily: F.tresGras, color: V3.bleu, textAlign: 'center' }}>{e.titre}</Texte>
           <Texte style={{ fontSize: 16, lineHeight: 23, color: C.gris, textAlign: 'center' }}>{e.texte}</Texte>
         </View>
@@ -196,58 +196,50 @@ export default function CarteGrise() {
     );
   }
 
+  // Deux écrans distincts : le devant, puis le dos. Peu de texte, des images ; « à la main » à chaque écran.
   const verso = etape.nom === 'verso';
   const pied = (
-    <View style={{ flex: 1, gap: 4, alignItems: 'center' }}>
+    <View style={{ flex: 1, gap: 10 }}>
       <View style={{ flexDirection: 'row' }}>
-        <BoutonPilule testID={verso ? 'photo-verso' : 'photo-recto'} libelle={verso ? 'PRENDRE LE DOS' : 'PRENDRE LE DEVANT'} icone="appareil" surAppui={ajouter} />
+        <BoutonPilule testID={verso ? 'photo-verso' : 'photo-recto'} libelle={verso ? 'PHOTO DU DOS' : 'PHOTO DU DEVANT'} icone="appareil" surAppui={ajouter} />
       </View>
-      <Pressable testID="saisir-main" accessibilityRole="link" onPress={aLaMain} style={s.lien} hitSlop={6}>
-        <Texte style={{ fontSize: 15, fontFamily: F.gras, color: V3.bleu, textAlign: 'center', textDecorationLine: 'underline' }}>Pas la carte sous la main ? Saisir à la main</Texte>
-      </Pressable>
+      <View style={{ flexDirection: 'row' }}>
+        <BoutonPilule testID="saisir-main" libelle="REMPLIR À LA MAIN" icone="crayon" ton="gris" surAppui={aLaMain} />
+      </View>
     </View>
   );
   return (
-    <EcranCarte titre="Votre carte grise" surRetour={retour} surFermer={accueil} pied={pied} gap={18}>
+    <EcranCarte titre={verso ? 'Carte grise · 2 sur 2' : 'Carte grise · 1 sur 2'} surRetour={retour} surFermer={accueil} pied={pied} gap={18}>
       <View style={s.faces}>
         <Face numero={1} nom="Devant" testID="face-recto" photo={verso ? etape.recto : undefined} etat={verso ? 'prise' : 'maintenant'}
           surRefaire={verso ? () => setEtape({ nom: 'recto' }) : undefined} />
         <Face numero={2} nom="Dos" testID="face-verso" etat={verso ? 'maintenant' : 'ensuite'} />
       </View>
-      {verso && (
-        <View testID="devant-enregistre" accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.bravo}>
-          <Icone nom="coche" taille={26} couleur={C.vert} epaisseur={3} />
-          <Texte style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 22, fontFamily: F.gras, color: C.vert }}>Devant enregistré. Maintenant, le dos.</Texte>
-        </View>
-      )}
-      <View style={{ gap: 8 }}>
-        <Texte accessibilityRole="header" style={{ fontSize: 26, lineHeight: 32, fontFamily: F.tresGras, color: V3.bleu }}>
-          {verso ? 'Retournez la carte, prenez le dos' : 'Prenez en photo le devant'}
-        </Texte>
-        <Texte style={{ fontSize: 16, lineHeight: 23, color: C.gris }}>
-          {verso ? (moto ? 'Le dos donne la marque et la cylindrée.' : "Le dos donne la puissance, l'énergie et les places.") : 'Le côté avec « SN » et le drapeau. On lit la carte pour vous.'}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        {verso && <Icone nom="recharger" taille={28} couleur={C.orange} epaisseur={2.4} />}
+        <Texte accessibilityRole="header" style={{ flex: 1, minWidth: 0, fontSize: 26, lineHeight: 32, fontFamily: F.tresGras, color: V3.bleu }}>
+          {verso ? 'Retournez : le dos' : 'Le devant'}
         </Texte>
       </View>
       <DessinCarte verso={verso} />
-      <View style={s.liste}>
-        <Conseil>Carte entière dans le cadre</Conseil>
-        <Conseil>Bien éclairée, sans reflet</Conseil>
+      <View style={s.conseils}>
+        <Conseil icone="viser" mots="Toute la carte" />
+        <Conseil icone="soleil" mots="Bonne lumière" />
       </View>
     </EcranCarte>
   );
 }
 
 const s = StyleSheet.create({
-  cadre: { width: '100%', aspectRatio: 1.45, maxHeight: 200, borderRadius: 20, backgroundColor: '#10153F', padding: 12, alignSelf: 'center' },
-  liste: { gap: 12 },
-  faces: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  face: { flexGrow: 1, flexBasis: 130, minWidth: 0, alignItems: 'center', gap: 8, padding: 10, borderRadius: 18, borderWidth: 2, borderColor: V3.gris, backgroundColor: C.blanc },
+  cadre: { width: '100%', aspectRatio: 1.45, maxHeight: 230, borderRadius: 20, backgroundColor: '#10153F', padding: 12, alignSelf: 'center' },
+  conseils: { flexDirection: 'row', gap: 10 },
+  conseil: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
+  rondConseil: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#F6FFF2', borderWidth: 1, borderColor: '#BFE3AE', alignItems: 'center', justifyContent: 'center' },
+  faces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  face: { flexGrow: 1, flexBasis: 120, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 56, paddingHorizontal: 7, borderRadius: 16, borderWidth: 2, borderColor: V3.gris, backgroundColor: C.blanc },
   facePrise: { borderColor: C.vert, backgroundColor: '#F6FFF2' },
   faceMaintenant: { borderWidth: 3, borderColor: C.orange },
-  vignette: { width: '100%', aspectRatio: 1.45, borderRadius: 10, overflow: 'hidden', backgroundColor: V3.doux, alignItems: 'center', justifyContent: 'center' },
-  statut: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 30, paddingHorizontal: 10, borderRadius: 999 },
-  refaire: { minHeight: 32, justifyContent: 'center' },
-  bravo: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: '#F6FFF2', borderWidth: 1, borderColor: '#BFE3AE' },
-  lien: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  rond: { width: 34, height: 34, borderRadius: 17, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  coche: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(31,107,0,0.55)', alignItems: 'center', justifyContent: 'center' },
   rondJaune: { width: 96, height: 96, borderRadius: 48, backgroundColor: V3.jaune, alignItems: 'center', justifyContent: 'center' },
 });

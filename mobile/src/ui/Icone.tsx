@@ -58,6 +58,7 @@ export const TRACES = {
   interdit: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM5.6 5.6l12.8 12.8',
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01',
   envoi: 'M4 12 20 4l-6 16-3-7-7-1Z',
+  soleil: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   viser: 'M12 2v3M12 19v3M2 12h3M19 12h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
   // Accueil V4 (canevas, rangée « Proposition V4 ») : icônes au trait fin, arrondies.
   voiture: 'M5 17H3v-4l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v4h-2M3 13h18M9.5 17h5M7.5 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM16.5 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
