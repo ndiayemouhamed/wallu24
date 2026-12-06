@@ -77,6 +77,20 @@ class ServiceLectureCarteGriseTest {
     }
 
     @Test
+    void lesEcartsDesModelesSansSortieStructureeSontToleres() {
+        // « lisible » en texte, objet emballé, noms de l'API : la lecture passe quand même.
+        var lue = ServiceLectureCarteGrise.interpreter(json.readTree(
+                "{\"carte_grise\": {\"lisible\": \"true\", \"immatriculation\": \"AA-123-BB\", \"puissanceCv\": \"9 CV\"}}"));
+        assertThat(lue.immatriculation()).isEqualTo("AA 123 BB");
+        assertThat(lue.puissanceCv()).isEqualTo(9);
+        // « lisible » absent mais des champs utiles : acceptée.
+        assertThat(ServiceLectureCarteGrise.interpreter(json.readTree("{\"cylindree_cm3\": 125}")).cylindreeCm3()).isEqualTo(125);
+        // « lisible » à "false" en texte : refusée.
+        assertThatThrownBy(() -> ServiceLectureCarteGrise.interpreter(json.readTree("{\"lisible\": \"false\", \"cylindree_cm3\": 125}")))
+                .extracting(e -> ((ErreurMetier) e).code()).isEqualTo(CodeErreur.CARTE_GRISE_ILLISIBLE);
+    }
+
+    @Test
     void seulesLesPhotosSontAcceptees() {
         assertThat(ServiceLectureCarteGrise.typeImage(JPEG)).isEqualTo("image/jpeg");
         assertThat(ServiceLectureCarteGrise.typeImage(new byte[] {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0})).isEqualTo("image/png");

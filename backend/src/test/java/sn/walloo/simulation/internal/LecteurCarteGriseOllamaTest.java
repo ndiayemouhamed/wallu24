@@ -72,6 +72,23 @@ class LecteurCarteGriseOllamaTest {
     }
 
     @Test
+    void unePhotoTropGrandeEstReduiteAvantLEnvoi() throws Exception {
+        var grande = new java.awt.image.BufferedImage(4000, 3000, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var octets = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(grande, "png", octets);
+
+        var reduite = LecteurCarteGrise.reduire(new Image(octets.toByteArray(), "image/png"));
+
+        assertThat(reduite.typeMedia()).isEqualTo("image/jpeg");
+        var lue = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(reduite.octets()));
+        assertThat(lue.getWidth()).isEqualTo(LecteurCarteGrise.COTE_MAX);
+        assertThat(lue.getHeight()).isEqualTo(1200);
+        // Une petite photo ou un format non lu reste tel quel.
+        var petite = new Image(ServiceLectureCarteGriseTest.JPEG, "image/jpeg");
+        assertThat(LecteurCarteGrise.reduire(petite)).isSameAs(petite);
+    }
+
+    @Test
     void unObjetEntoureDeTexteEstLu() {
         assertThat(LecteurCarteGrise.objetJson("Voici :\n```json\n{\"lisible\": true}\n```")).isEqualTo("{\"lisible\": true}");
         assertThat(LecteurCarteGrise.objetJson("{\"a\": {\"b\": 1}}")).isEqualTo("{\"a\": {\"b\": 1}}");

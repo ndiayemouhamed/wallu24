@@ -112,6 +112,7 @@ async function prendrePhoto(camera: boolean): Promise<Photo | null> {
 
 const ECHECS: Record<EchecLecture, { titre: string; texte: string }> = {
   illisible: { titre: 'Photo pas claire', texte: 'Reprenez la photo, ou remplissez à la main.' },
+  lourde: { titre: 'Photo trop lourde', texte: 'Reprenez la photo avec l\'appareil photo, ou remplissez à la main.' },
   indisponible: { titre: 'Lecture impossible', texte: 'Remplissez à la main.' },
   reseau: { titre: 'Pas de connexion', texte: 'Remplissez à la main, ou reprenez les photos plus tard.' },
 };
@@ -137,7 +138,7 @@ export default function CarteGrise() {
       router.replace('/simulation/vehicule');
     } else {
       // Photos lisibles mais non lues (réseau, service) : gardées pour les pièces du devis.
-      garderCarteGrise(r.echec === 'illisible' ? null : { recto, verso, lue: null });
+      garderCarteGrise(r.echec === 'illisible' || r.echec === 'lourde' ? null : { recto, verso, lue: null });
       setEtape({ nom: 'echec', cause: r.echec });
     }
   };

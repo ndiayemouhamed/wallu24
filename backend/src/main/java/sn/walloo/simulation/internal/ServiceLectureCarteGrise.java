@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import sn.walloo.common.api.CodeErreur;
@@ -29,6 +31,7 @@ class ServiceLectureCarteGrise {
     static final long TAILLE_MAX = 5L * 1024 * 1024;
     private static final DateTimeFormatter DATE_IMPRIMEE = DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private static final int TEXTE_MAX = 50;
+    private static final Logger LOG = LoggerFactory.getLogger(ServiceLectureCarteGrise.class);
     /** Noms des champs de l'outil → noms de l'API, pour {@code aVerifier}. */
     private static final Map<String, String> NOMS = Map.ofEntries(
             Map.entry("immatriculation", "immatriculation"), Map.entry("titulaire", "titulaire"),
@@ -77,32 +80,64 @@ class ServiceLectureCarteGrise {
         return null;
     }
 
-    /** Champs de l'outil → réponse de l'API ; {@code 422 CARTE_GRISE_ILLISIBLE} si rien d'utile n'a été lu. */
-    static CarteGriseLue interpreter(JsonNode c) {
-        if (c == null || c.getNodeType() != JsonNodeType.OBJECT
-                || c.path("lisible").getNodeType() != JsonNodeType.BOOLEAN || !c.path("lisible").asBoolean()) {
+    /**
+     * Champs de l'outil → réponse de l'API ; {@code 422 CARTE_GRISE_ILLISIBLE} si le modèle juge les photos
+     * illisibles ou si rien d'utile n'a été lu. Tolère les écarts des modèles sans sortie structurée
+     * (Ollama Cloud) : « lisible » en texte ou absent, objet emballé dans une clé, noms des champs de l'API.
+     * La cause d'un refus est journalisée, sans le contenu de la carte.
+     */
+    static CarteGriseLue interpreter(JsonNode brut) {
+        var c = deballer(brut);
+        if (c == null || c.getNodeType() != JsonNodeType.OBJECT) {
+            LOG.warn("Lecture de carte grise : réponse du modèle qui n'est pas un objet JSON");
             throw illisible();
         }
-        var genre = texte(c.path("genre"));
+        var lisible = c.path("lisible");
+        if ((lisible.getNodeType() == JsonNodeType.BOOLEAN && !lisible.asBoolean())
+                || (lisible.getNodeType() == JsonNodeType.STRING && "false".equalsIgnoreCase(lisible.asString().strip()))) {
+            LOG.info("Lecture de carte grise : photos jugées illisibles par le modèle");
+            throw illisible();
+        }
+        var genre = texte(champ(c, "genre"));
         var lue = new CarteGriseLue(
-                immatriculation(texte(c.path("immatriculation"))),
-                titulaire(texte(c.path("titulaire"))),
-                date(texte(c.path("date_premiere_mise_en_circulation"))),
+                immatriculation(texte(champ(c, "immatriculation"))),
+                titulaire(texte(champ(c, "titulaire"))),
+                date(texte(champ(c, "date_premiere_mise_en_circulation"))),
                 genre,
-                texte(c.path("carrosserie")),
-                texte(c.path("categorie")),
-                texte(c.path("marque")),
-                texte(c.path("modele")),
-                energie(texte(c.path("energie"))),
-                entier(c.path("puissance_cv"), 1, 99),
-                entier(c.path("cylindree_cm3"), 1, 10_000),
-                entier(c.path("places"), 1, 100),
+                texte(champ(c, "carrosserie")),
+                texte(champ(c, "categorie")),
+                texte(champ(c, "marque")),
+                texte(champ(c, "modele")),
+                energie(texte(champ(c, "energie"))),
+                entier(champ(c, "puissance_cv"), 1, 99),
+                entier(champ(c, "cylindree_cm3"), 1, 10_000),
+                entier(champ(c, "places"), 1, 100),
                 engin(genre),
-                aVerifier(c.path("a_verifier")));
+                aVerifier(champ(c, "a_verifier")));
         if (lue.immatriculation() == null && lue.puissanceCv() == null && lue.cylindreeCm3() == null && lue.marque() == null) {
+            var cles = new java.util.TreeSet<String>();
+            for (var e : c.properties()) cles.add(e.getKey());
+            LOG.warn("Lecture de carte grise : aucun champ utile lu (clés reçues : {})", cles);
             throw illisible();
         }
         return lue;
+    }
+
+    /** {"carte_grise": {…}} → {…} : un objet seul dans une clé, sans « lisible » au premier niveau. */
+    private static JsonNode deballer(JsonNode n) {
+        if (n != null && n.getNodeType() == JsonNodeType.OBJECT && n.size() == 1 && n.path("lisible").isMissingNode()) {
+            for (var e : n.properties()) {
+                if (e.getValue().getNodeType() == JsonNodeType.OBJECT) return e.getValue();
+            }
+        }
+        return n;
+    }
+
+    /** Champ sous son nom d'outil (puissance_cv) ou, à défaut, sous son nom d'API (puissanceCv). */
+    private static JsonNode champ(JsonNode c, String nom) {
+        var v = c.path(nom);
+        if (!v.isMissingNode() && !v.isNull()) return v;
+        return nom.equals("a_verifier") ? c.path("aVerifier") : c.path(NOMS.getOrDefault(nom, nom));
     }
 
     /** « ab-416-hv » → « AB 416 HV » : le format des plaques de l'API (espaces). */

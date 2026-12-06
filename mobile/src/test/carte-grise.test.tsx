@@ -74,6 +74,15 @@ it('carte illisible : on peut reprendre les photos', async () => {
   expect(await screen.findByText('Le devant')).toBeTruthy();
 });
 
+it('photo trop lourde (413) : message à part, pas « pas claire »', async () => {
+  const { fetchFn } = fauxServeur({ ...base, 'POST /simulations/carte-grise/lecture': () => json({ code: 'FICHIER_TROP_VOLUMINEUX', status: 413 }, 413) });
+  await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
+  await photographierLesDeuxFaces();
+
+  expect(await screen.findByText('Photo trop lourde')).toBeTruthy();
+  expect(screen.queryByText('Photo pas claire')).toBeNull();
+});
+
 it('« Refaire » reprend la photo du devant', async () => {
   const { fetchFn } = fauxServeur(base);
   await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);

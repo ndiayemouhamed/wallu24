@@ -83,7 +83,39 @@ class LecteurCarteGrise {
     /** Champs lus (entrée de l'outil {@value #OUTIL}) ; {@code 503 LECTURE_INDISPONIBLE} si le service ne répond pas. */
     JsonNode lire(Image recto, Image verso) {
         if (!configure()) throw indisponible();
+        recto = reduire(recto);
+        verso = reduire(verso);
         return ollama ? lireOllama(recto, verso) : lireClaude(recto, verso);
+    }
+
+    /** Côté le plus long envoyé au modèle : assez pour lire la carte, 4 à 8 fois moins de tokens qu'une photo brute. */
+    static final int COTE_MAX = 1600;
+
+    /**
+     * Photo réduite à {@value #COTE_MAX} px de côté (JPEG) avant l'envoi au modèle : moins de tokens,
+     * réponse plus rapide. Laissée telle quelle si elle est déjà petite ou si son format n'est pas lu (WebP).
+     */
+    static Image reduire(Image i) {
+        try {
+            var source = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(i.octets()));
+            if (source == null) return i;
+            int l = source.getWidth(), h = source.getHeight();
+            if (Math.max(l, h) <= COTE_MAX) return i;
+            double r = (double) COTE_MAX / Math.max(l, h);
+            int nl = Math.max(1, (int) Math.round(l * r)), nh = Math.max(1, (int) Math.round(h * r));
+            var cible = new java.awt.image.BufferedImage(nl, nh, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            var g = cible.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setColor(java.awt.Color.WHITE);
+            g.fillRect(0, 0, nl, nh);
+            g.drawImage(source, 0, 0, nl, nh, null);
+            g.dispose();
+            var sortie = new java.io.ByteArrayOutputStream();
+            if (!javax.imageio.ImageIO.write(cible, "jpg", sortie)) return i;
+            return new Image(sortie.toByteArray(), "image/jpeg");
+        } catch (Exception | OutOfMemoryError ex) {
+            return i;
+        }
     }
 
     private JsonNode lireClaude(Image recto, Image verso) {
