@@ -24,6 +24,9 @@ jobs:
       # verify = tests unitaires (surefire) + tests *IT avec Testcontainers (failsafe).
       # Docker est disponible sur les runners ubuntu-latest.
       - run: mvn -B -ntp verify
+      - name: Résumé de la couverture
+        if: ${{ !cancelled() }}
+        run: python3 ../.github/scripts/resume_jacoco.py target/site/jacoco/jacoco.csv
       # Couverture (unitaires + *IT) : target/site/jacoco/jacoco.xml, réutilisée par Sonar.
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
