@@ -10,6 +10,16 @@ export type Nouveaute = { version: string; date: string; points: string[] };
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    version: '1.4.0',
+    date: '2026-12-06',
+    points: [
+      'Nouveau : assurez votre moto ou votre triporteur, avec un prix selon la cylindrée.',
+      'Prenez en photo votre carte grise : le formulaire du véhicule se remplit tout seul.',
+      "La pièce d'identité devient facultative.",
+      "Voiture : indiquez si vous l'utilisez pour un usage personnel ou professionnel.",
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-05',
     points: [

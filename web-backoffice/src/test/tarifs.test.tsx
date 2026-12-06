@@ -89,7 +89,7 @@ describe('Version de tarif', () => {
       [`PUT /tarifs/versions/${ID}`]: (_r, corps) => json({ ...VERSION, ...(corps as object), version: 5 }),
     });
     rendreApp(fetchFn, `/tarifs/versions/${ID}`);
-    await userEvent.click(await screen.findByRole('tab', { name: 'Barème RC moto' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Barème RC par cylindrée (cm³)' }));
     expect(screen.getByLabelText('À, tranche 2')).toHaveValue('');
     const prime = screen.getByLabelText('Prime, tranche 1');
     await userEvent.clear(prime);

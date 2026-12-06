@@ -133,7 +133,7 @@ export function VersionTarif() {
         </label>
       )}
       <div role="tablist" aria-label="Contenu du tarif" className="segments onglets">
-        {([['rc', 'Barème RC'], ['moto', 'Barème RC moto'], ['regles', 'Autres garanties'], ['frais', 'Taxes et frais'], ['controle', 'Contrôle et publication']] as const).map(([o, l]) => (
+        {([['rc', 'Barème RC par puissance (CV)'], ['moto', 'Barème RC par cylindrée (cm³)'], ['regles', 'Autres garanties'], ['frais', 'Taxes et frais'], ['controle', 'Contrôle et publication']] as const).map(([o, l]) => (
           <button key={o} type="button" role="tab" aria-selected={onglet === o} aria-pressed={onglet === o} onClick={() => setOnglet(o)}>{l}</button>
         ))}
       </div>
@@ -149,11 +149,14 @@ export function VersionTarif() {
 function libelleChamp(champ: string) {
   const r = /^(rc|rcMoto|regles|frais)\[(\d+)\]$/.exec(champ);
   if (!r) return champ;
-  const nature = { rc: 'Barème RC, plage', rcMoto: 'Barème RC moto, tranche', regles: 'Autres garanties, règle', frais: 'Taxes et frais, ligne' }[r[1] as 'rc'];
+  const nature = { rc: 'Barème RC par puissance, plage', rcMoto: 'Barème RC par cylindrée, tranche', regles: 'Autres garanties, règle', frais: 'Taxes et frais, ligne' }[r[1] as 'rc'];
   return `${nature} ${Number(r[2]) + 1}`;
 }
 
-// ---------- Barème RC ----------
+// ---------- Barème RC par puissance (CV) : CAT1 à CAT4 ----------
+
+/** Les motos (CAT5) ont leur propre barème par cylindrée. */
+const CATEGORIES_CV = ['CAT1', 'CAT2', 'CAT3', 'CAT4'];
 
 function BaremeRc({ plages, modifiable, surChange }: { plages: PlageRc[]; modifiable: boolean; surChange: (p: PlageRc[]) => void }) {
   const [refus, setRefus] = useState<Refus[]>([]);
@@ -175,7 +178,7 @@ function BaremeRc({ plages, modifiable, surChange }: { plages: PlageRc[]; modifi
 
   const maj = (i: number, champ: keyof PlageRc, valeur: unknown) => surChange(plages.map((p, j) => (j === i ? { ...p, [champ]: valeur } : p)));
   return (
-    <section className="carte large" aria-label="Barème RC">
+    <section className="carte large" aria-label="Barème RC par puissance (CV)">
       <div className="ligne-actions">
         <button type="button" className="bouton secondaire petit" onClick={() => void writeXlsxFile(lignesModele(plages)).toFile('modele-bareme-rc-walloo24.xlsx')}>
           <Icone nom="envoi" taille={18} />Télécharger le modèle Excel
@@ -196,7 +199,7 @@ function BaremeRc({ plages, modifiable, surChange }: { plages: PlageRc[]; modifi
           <tbody>
             {plages.map((p, i) => (
               <tr key={i}>
-                <td>{modifiable ? <select aria-label={`Catégorie, plage ${i + 1}`} value={p.categorie} onChange={(e) => maj(i, 'categorie', e.target.value)}>{['CAT1', 'CAT2', 'CAT3', 'CAT4', 'CAT5'].map((c) => <option key={c}>{c}</option>)}</select> : p.categorie}</td>
+                <td>{modifiable ? <select aria-label={`Catégorie, plage ${i + 1}`} value={p.categorie} onChange={(e) => maj(i, 'categorie', e.target.value)}>{CATEGORIES_CV.map((c) => <option key={c}>{c}</option>)}</select> : p.categorie}</td>
                 <td>{modifiable ? <select aria-label={`Énergie, plage ${i + 1}`} value={p.energie} onChange={(e) => maj(i, 'energie', e.target.value)}>{ENERGIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select> : ENERGIES.find(([v]) => v === p.energie)?.[1]}</td>
                 <td>{modifiable ? <input type="checkbox" aria-label={`Remorque, plage ${i + 1}`} checked={p.remorque} onChange={(e) => maj(i, 'remorque', e.target.checked)} /> : p.remorque ? 'Oui' : 'Non'}</td>
                 <td>{modifiable ? <input className="nombre" inputMode="numeric" aria-label={`De, plage ${i + 1}`} value={p.de} onChange={(e) => maj(i, 'de', Number(e.target.value) || 0)} /> : p.de}</td>
@@ -213,7 +216,7 @@ function BaremeRc({ plages, modifiable, surChange }: { plages: PlageRc[]; modifi
   );
 }
 
-// ---------- Barème RC moto ----------
+// ---------- Barème RC par cylindrée (cm³) : CAT5 ----------
 
 /**
  * RC moto (catégorie 5) : prime annuelle par engin et tranche de cylindrée (cm³). Pour chaque engin,
@@ -228,7 +231,7 @@ function BaremeMoto({ tranches, modifiable, surChange }: { tranches: TrancheMoto
     surChange(trierMoto([...tranches, { engin, de, a: null, montant: 1 }]));
   };
   return (
-    <section className="carte large" aria-label="Barème RC moto">
+    <section className="carte large" aria-label="Barème RC par cylindrée (cm³)">
       <p className="aide">Prime annuelle de la responsabilité civile des motos, scooters et triporteurs (catégorie 5), selon la cylindrée inscrite sur la carte grise. Pour chaque engin : tranches de 1 cm³ à la dernière, sans trou ; « À » vide = sans limite. Sans tranche, la compagnie n'assure pas les motos.</p>
       {modifiable && (
         <div className="ligne-actions">
