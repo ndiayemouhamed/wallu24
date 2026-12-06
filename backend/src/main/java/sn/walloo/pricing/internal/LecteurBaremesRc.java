@@ -56,8 +56,20 @@ class LecteurBaremesRc {
             anomalies.add("aucun fichier " + MOTIF);
         }
         for (var entree : parNom.entrySet()) {
-            lireFichier(entree.getKey(), entree.getValue(), lignes, anomalies);
+            lireFichier(entree.getKey(), contenu(entree.getValue()), lignes, anomalies);
         }
+        return verifier(lignes, anomalies);
+    }
+
+    /** Contrôle d'un fichier de barème (séparé pour les tests). */
+    List<Ligne> lireTexte(String nom, String texte) {
+        var lignes = new ArrayList<Ligne>();
+        var anomalies = new ArrayList<String>();
+        lireFichier(nom, texte, lignes, anomalies);
+        return verifier(lignes, anomalies);
+    }
+
+    private static List<Ligne> verifier(List<Ligne> lignes, List<String> anomalies) {
         verifierGrilles(lignes, anomalies);
         if (!anomalies.isEmpty()) {
             throw new IllegalStateException("Barèmes RC invalides (" + anomalies.size() + " anomalie(s)) :\n - "
@@ -68,13 +80,16 @@ class LecteurBaremesRc {
         return List.copyOf(lignes);
     }
 
-    private void lireFichier(String nom, Resource ressource, List<Ligne> lignes, List<String> anomalies) {
-        JsonNode tableau;
+    private static String contenu(Resource ressource) {
         try (var flux = ressource.getInputStream()) {
-            tableau = chargeur.lire(nom, new String(flux.readAllBytes(), StandardCharsets.UTF_8));
+            return new String(flux.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private void lireFichier(String nom, String texte, List<Ligne> lignes, List<String> anomalies) {
+        JsonNode tableau = chargeur.lire(nom, texte);
         if (tableau.getNodeType() != JsonNodeType.ARRAY) {
             anomalies.add(nom + " : un tableau est attendu");
             return;
