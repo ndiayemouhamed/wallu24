@@ -9,3 +9,5 @@ dist/
 *.iml
 .vscode/
 .DS_Store
+# Couverture des tests
+coverage/

@@ -24,6 +24,13 @@ jobs:
       # verify = tests unitaires (surefire) + tests *IT avec Testcontainers (failsafe).
       # Docker est disponible sur les runners ubuntu-latest.
       - run: mvn -B -ntp verify
+      # Couverture (unitaires + *IT) : target/site/jacoco/jacoco.xml, réutilisée par Sonar.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: couverture-backend
+          path: backend/target/site/jacoco
+          retention-days: 14
 
   contrat:
     name: Contrat OpenAPI (lint)
@@ -52,7 +59,13 @@ jobs:
       # Les types du client sont générés depuis api/openapi.yaml : ils doivent être à jour.
       - run: npm run api:verifier
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:couverture
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: couverture-backoffice
+          path: web-backoffice/coverage
+          retention-days: 14
       - run: npm run build
 
   mobile:
@@ -71,7 +84,13 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run api:verifier
       - run: npm run typecheck
-      - run: npm test -- --ci
+      - run: npm run test:couverture -- --ci
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: couverture-mobile
+          path: mobile/coverage
+          retention-days: 14
       # Metro doit pouvoir assembler l'application Android (sans SDK Android ni appareil).
       - run: npm run bundle
 
