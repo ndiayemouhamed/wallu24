@@ -21,5 +21,12 @@ export default defineConfig({
     setupFiles: ['./src/test-setup.ts'],
     css: false,
     exclude: ['e2e/**', 'node_modules/**'],
+    // npm run test:couverture → coverage/lcov.info (pour Sonar), sans seuil pour l'instant.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test-setup.ts', 'src/api/schema.d.ts', 'src/**/*.d.ts'],
+      reporter: ['text-summary', 'lcov'],
+    },
   },
 });

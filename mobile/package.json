@@ -60,6 +60,7 @@
     "api:verifier": "openapi-typescript ../api/openapi.yaml -o /tmp/walloo24-mobile-schema.d.ts && diff -q src/api/schema.d.ts /tmp/walloo24-mobile-schema.d.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
     "test": "jest",
+    "test:couverture": "jest --coverage",
     "bundle": "expo export --platform android --output-dir dist",
     "web:export": "EXPO_PUBLIC_API_URL=/api expo export --platform web --output-dir dist-web",
     "test:responsive": "npm run web:export && playwright test"
@@ -80,6 +81,16 @@
     ],
     "setupFilesAfterEnv": [
       "<rootDir>/src/test/preparation.ts"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.{ts,tsx}",
+      "!src/**/*.test.{ts,tsx}",
+      "!src/**/*.d.ts",
+      "!src/test/**"
+    ],
+    "coverageReporters": [
+      "text-summary",
+      "lcov"
     ]
   }
 }
