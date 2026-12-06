@@ -29,8 +29,49 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: couverture-backend
-          path: backend/target/site/jacoco
+          # Rapport JaCoCo et classes compilées : SonarQube a besoin des deux.
+          path: |
+            backend/target/site/jacoco
+            backend/target/classes
           retention-days: 14
+
+  sonar:
+    name: SonarQube (qualité, sécurité, couverture)
+    needs: [backend, backoffice, mobile]
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: "Jeton SonarQube absent (PR de Dependabot ou d'un fork) : analyse sautée"
+        if: env.SONAR_TOKEN == ''
+        run: echo "::notice::SONAR_TOKEN indisponible, pas d'analyse SonarQube."
+      - uses: actions/checkout@v5
+        if: env.SONAR_TOKEN != ''
+        with:
+          # Historique complet : SonarQube distingue le nouveau code grâce à git blame.
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        if: env.SONAR_TOKEN != ''
+        with:
+          name: couverture-backend
+          path: backend/target
+      - uses: actions/download-artifact@v4
+        if: env.SONAR_TOKEN != ''
+        with:
+          name: couverture-backoffice
+          path: web-backoffice/coverage
+      - uses: actions/download-artifact@v4
+        if: env.SONAR_TOKEN != ''
+        with:
+          name: couverture-mobile
+          path: mobile/coverage
+      - name: Chemins des rapports lcov depuis la racine du dépôt
+        if: env.SONAR_TOKEN != ''
+        run: |
+          sed -i 's#^SF:src/#SF:web-backoffice/src/#' web-backoffice/coverage/lcov.info
+          sed -i 's#^SF:src/#SF:mobile/src/#' mobile/coverage/lcov.info
+      - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        if: env.SONAR_TOKEN != ''
 
   contrat:
     name: Contrat OpenAPI (lint)
