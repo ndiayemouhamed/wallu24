@@ -5093,7 +5093,7 @@ components:
       properties:
         numero: { type: integer, minimum: 1, maximum: 5, examples: [1] }
         categorie: { type: string, examples: [CAT1] }
-        titre: { type: string, description: "Titre court de l'application (le libellé à défaut).", examples: [Voiture] }
+        titre: { type: string, description: "Titre court de l'application (le libellé à défaut).", examples: [Automobile] }
         sousTitre: { type: string, examples: ['Particulier, tourisme, professionnel'] }
         libelle: { type: string, description: Nom officiel de la catégorie., examples: [Véhicules particuliers et de Tourisme] }
         disponible: { type: boolean, description: Un barème RC existe pour cette catégorie. }

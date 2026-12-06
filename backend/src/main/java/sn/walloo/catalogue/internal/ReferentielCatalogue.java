@@ -21,7 +21,7 @@ record ReferentielCatalogue(
 
     record Branche(int id, int code, String type, String libelle, String description, String slogan, boolean actif) {}
 
-    /** @param titreApplication titre court dans l'application mobile (ex. « Voiture »), facultatif */
+    /** @param titreApplication titre court dans l'application mobile (ex. « Automobile »), facultatif */
     record SousBranche(int id, int code, String categorie, int brancheId, String libelle, String description,
                        String slogan, boolean actif, String titreApplication, String sousTitreApplication) {}
 

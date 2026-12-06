@@ -3853,7 +3853,7 @@ export interface components {
             categorie: string;
             /**
              * @description Titre court de l'application (le libellé à défaut).
-             * @example Voiture
+             * @example Automobile
              */
             titre: string;
             /** @example Particulier, tourisme, professionnel */

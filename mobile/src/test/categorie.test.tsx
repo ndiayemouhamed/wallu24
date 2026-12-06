@@ -11,8 +11,8 @@ it('propose les catégories 1 (voiture) et 5 (moto), les autres plus tard', asyn
   expect(screen.getByLabelText(/^Transport \(privé\) de marchandises.*bientôt disponible/)).toBeTruthy();
   expect(screen.queryByLabelText('Moto (2, 3, 4 roues), bientôt disponible')).toBeNull();
   // Catégories disponibles en tête : voiture, puis moto, puis celles à venir.
-  const titres = screen.getAllByText(/^(Voiture$|Moto \(|Transport \()/).map((n) => String(n.props.children));
-  expect(titres.slice(0, 3)).toEqual(['Voiture', 'Moto (2, 3, 4 roues)', 'Transport (privé) de marchandises']);
+  const titres = screen.getAllByText(/^(Automobile$|Moto \(|Transport \()/).map((n) => String(n.props.children));
+  expect(titres.slice(0, 3)).toEqual(['Automobile', 'Moto (2, 3, 4 roues)', 'Transport (privé) de marchandises']);
   await fireEvent.press(screen.getByLabelText(/^Moto \(2, 3, 4 roues\)/));
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/carte-grise'));
   await fireEvent.press(await screen.findByTestId('saisir-main'));

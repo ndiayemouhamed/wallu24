@@ -128,10 +128,10 @@ function AccueilInvite() {
           <View style={[s.carteOmbre, { gap: 16 }]}>
             <Texte style={{ fontFamily: F.tresGras, fontSize: 15, color: V3.bleu }}>Que voulez-vous assurer ?</Texte>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable testID="simuler-voiture" accessibilityRole="button" accessibilityLabel="Voiture" onPress={() => demarrer.voiture(PUISSANCES[puissance].cv)}
+              <Pressable testID="simuler-voiture" accessibilityRole="button" accessibilityLabel="Automobile" onPress={() => demarrer.voiture(PUISSANCES[puissance].cv)}
                 style={({ pressed }) => [s.type, { borderColor: C.orange, borderWidth: 2, backgroundColor: '#FFF3EC' }, pressed && { opacity: 0.85 }]}>
                 <Icone nom="voiture" taille={32} couleur={C.orange} epaisseur={1.8} />
-                <Texte style={{ fontFamily: F.gras, fontSize: 14, color: V3.bleu }}>Voiture</Texte>
+                <Texte style={{ fontFamily: F.gras, fontSize: 14, color: V3.bleu }}>Automobile</Texte>
               </Pressable>
               <Pressable testID="simuler-moto" accessibilityRole="button" accessibilityLabel="Moto" onPress={demarrer.moto}
                 style={({ pressed }) => [s.type, { borderColor: LIGNE, borderWidth: 1.5 }, pressed && { opacity: 0.85 }]}>
