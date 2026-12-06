@@ -22,7 +22,7 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
 
   await expect(page.getByRole('heading', { name: 'Votre voiture' })).toBeVisible();
   await page.getByTestId('voir-prix').click();
-  await expect(page.getByText('4 réponses à corriger')).toBeVisible();
+  await expect(page.getByText('2 réponses à corriger')).toBeVisible();
   // Plaque unique au format « DK 123 AB » : un essai relancé ne bute pas sur « véhicule déjà assuré ».
   const lettres = 'ABCDEFGHJKLMNPRSTUVWXYZ';
   const serie = Array.from({ length: 2 }, () => lettres[Math.floor(Math.random() * lettres.length)]).join('');
@@ -31,13 +31,16 @@ test('simulation Auto de l’accueil aux prix des assureurs', async ({ page }) =
   // Hybride essence : tarifé avec le barème hybride de chaque compagnie.
   await page.getByTestId('carburant-HYBRIDE').click();
   await page.getByTestId('moteur-ESSENCE').click();
-  await page.getByTestId('valeur-neuve').fill('9000000');
-  await page.getByTestId('valeur-declaree').fill('6000000');
   await page.getByTestId('voir-prix').click();
 
   await expect(page.getByTestId('prix-CONFORT')).toContainText(/\d F$/, { timeout: 20_000 });
   await expect(page.getByTestId('prix-ESSENTIEL')).toContainText(/\d F$/);
   await page.getByTestId('comparer').click();
+  // Confort (vol) : la valeur de la voiture est demandée avant les offres.
+  await expect(page.getByRole('heading', { name: 'Valeur de la voiture' })).toBeVisible();
+  await page.getByTestId('valeur-neuve').fill('9000000');
+  await page.getByTestId('valeur-declaree').fill('6000000');
+  await page.getByTestId('voir-offres').click();
 
   await expect(page.getByRole('heading', { name: 'Les prix des assureurs' })).toBeVisible();
   const offres = page.locator('[data-testid^="offre-"]');
