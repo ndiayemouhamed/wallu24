@@ -1,5 +1,5 @@
 # Site vitrine : fichiers statiques servis par nginx (utilisateur non root, port 8080).
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 # Modèle : l'image remplace ${WALLOO_URL_APP} au démarrage (lien « Se connecter »).
 COPY docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY docker/securite.conf /etc/nginx/snippets/securite.conf
