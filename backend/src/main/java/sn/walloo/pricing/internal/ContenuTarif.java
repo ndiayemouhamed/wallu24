@@ -13,6 +13,7 @@ import sn.walloo.common.api.ErreurChamp;
 import sn.walloo.pricing.api.BaremesRc;
 import sn.walloo.pricing.api.Energie;
 import sn.walloo.pricing.api.Engin;
+import sn.walloo.pricing.api.MoteurTarification;
 import sn.walloo.pricing.internal.CalculPrime.BaseFrais;
 import sn.walloo.pricing.internal.CalculPrime.ParametreFrais;
 import sn.walloo.pricing.internal.CalculPrime.Regle;
@@ -61,7 +62,9 @@ record ContenuTarif(List<PlageRc> rc, List<JsonNode> regles, List<FraisTarif> fr
             var p = rc.get(i);
             var champ = "rc[" + i + "]";
             if (p.categorie() == null || !p.categorie().matches(CATEGORIE)) {
-                e.add(new ErreurChamp(champ, "catégorie attendue de CAT1 à CAT5"));
+                e.add(new ErreurChamp(champ, "catégorie attendue de CAT1 à CAT4"));
+            } else if (MoteurTarification.CATEGORIE_MOTO.equals(p.categorie())) {
+                e.add(new ErreurChamp(champ, "CAT5 (motos) : utiliser le barème RC par cylindrée"));
             }
             if (p.energie() == null) {
                 e.add(new ErreurChamp(champ, "énergie absente"));
