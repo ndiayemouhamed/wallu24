@@ -49,7 +49,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const devantPris = async (page: Page) => {
   const [choix] = await Promise.all([page.waitForEvent('filechooser'), appuyer(page, 'photo-recto')]);
   await choix.setFiles({ name: 'recto.png', mimeType: 'image/png', buffer: PNG });
-  await page.getByTestId('devant-enregistre').waitFor();
+  await page.getByTestId('photo-verso').waitFor();
 };
 const etape1Sinistre = async (page: Page) => {
   await appuyer(page, 'type-ACCIDENT');

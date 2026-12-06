@@ -25,12 +25,15 @@ const VOITURE = { ...REPONSES_VIDES, brancheId: 1, categorie: 1 };
 const base = { 'GET /branches': () => json(BRANCHES), 'GET /compagnies': () => json(COMPAGNIES) };
 
 async function photographierLesDeuxFaces() {
-  expect(await screen.findByText('Prenez en photo le devant')).toBeTruthy();
+  // Écran 1 : le devant, avec « Remplir à la main ».
+  expect(await screen.findByText('Le devant')).toBeTruthy();
+  expect(screen.getByTestId('saisir-main')).toBeTruthy();
   expect(screen.getByTestId('face-recto')).toHaveProp('accessibilityLabel', '1. Devant : À prendre');
   await fireEvent.press(screen.getByTestId('photo-recto'));
-  // Le devant est pris : vignette, message et étape suivante bien visibles.
-  expect(await screen.findByText('Retournez la carte, prenez le dos')).toBeTruthy();
-  expect(screen.getByTestId('devant-enregistre')).toHaveTextContent('Devant enregistré. Maintenant, le dos.');
+  // Écran 2 : le dos ; le devant est coché, « Remplir à la main » toujours là.
+  expect(await screen.findByText('Retournez : le dos')).toBeTruthy();
+  expect(screen.queryByText('Le devant')).toBeNull();
+  expect(screen.getByTestId('saisir-main')).toBeTruthy();
   expect(screen.getByTestId('face-recto')).toHaveProp('accessibilityLabel', '1. Devant : Photo prise');
   expect(screen.getByTestId('face-verso')).toHaveProp('accessibilityLabel', '2. Dos : À prendre');
   await fireEvent.press(screen.getByTestId('photo-verso'));
@@ -55,7 +58,7 @@ it('lecture impossible : la saisie à la main, sans bandeau', async () => {
   const r = await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
   await photographierLesDeuxFaces();
 
-  expect(await screen.findByText('Lecture impossible pour le moment')).toBeTruthy();
+  expect(await screen.findByText('Lecture impossible')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('remplir-main'));
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
   expect(screen.queryByTestId('bandeau-carte-grise')).toBeNull();
@@ -66,9 +69,9 @@ it('carte illisible : on peut reprendre les photos', async () => {
   await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
   await photographierLesDeuxFaces();
 
-  expect(await screen.findByText('Carte difficile à lire')).toBeTruthy();
+  expect(await screen.findByText('Photo pas claire')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('reprendre'));
-  expect(await screen.findByText('Prenez en photo le devant')).toBeTruthy();
+  expect(await screen.findByText('Le devant')).toBeTruthy();
 });
 
 it('« Refaire » reprend la photo du devant', async () => {
@@ -76,8 +79,17 @@ it('« Refaire » reprend la photo du devant', async () => {
   await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
   await fireEvent.press(await screen.findByTestId('photo-recto'));
   await fireEvent.press(await screen.findByTestId('face-recto-refaire'));
-  expect(await screen.findByText('Prenez en photo le devant')).toBeTruthy();
-  expect(screen.queryByTestId('devant-enregistre')).toBeNull();
+  expect(await screen.findByText('Le devant')).toBeTruthy();
+  expect(screen.queryByTestId('photo-verso')).toBeNull();
+});
+
+it('« Remplir à la main » depuis l’écran du dos ouvre le véhicule, sans lecture', async () => {
+  const { fetchFn, appels } = fauxServeur(base);
+  const r = await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
+  await fireEvent.press(await screen.findByTestId('photo-recto'));
+  await fireEvent.press(await screen.findByTestId('saisir-main'));
+  await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
+  expect(appels.some((a) => a.chemin.includes('carte-grise'))).toBe(false);
 });
 
 it('« Saisir à la main » ouvre le véhicule vide', async () => {
