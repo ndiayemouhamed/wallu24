@@ -18,6 +18,7 @@ export const TRACES = {
   exclamation: 'M12 7v6M12 16.5v.01',
   simulations: 'M12 3l2.5 2.5L12 8 9.5 5.5zM5.5 9.5 8 12l-2.5 2.5L3 12zM18.5 9.5 21 12l-2.5 2.5L16 12zM12 16l2.5 2.5L12 21l-2.5-2.5z',
   sinistres: 'M5 16V11l2-5h10l2 5v5M5 16h14M5 16v2M19 16v2M5 11h14M12 1.5v2.5M4 4l1.8 1.8M20 4l-1.8 1.8',
+  mallette: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16M11 13v2h2v-2',
   contrats: 'M7 4l-3 3 3 3M4 7h10a3 3 0 0 1 3 3M17 20l3-3-3-3M20 17H10a3 3 0 0 1-3-3',
   objets: 'M4 8h16v12H4zM3 4h18v4H3zM10 12h4',
   personne: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4.5 20.5c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5',

@@ -256,11 +256,11 @@ export function reponsesDepuisVehicule(v: Contrat['vehicule']): Partial<Reponses
     valeurNeuve: formaterMontant(v.valeurNeuve),
     valeurDeclaree: formaterMontant(v.valeurDeclaree),
     remorque: v.remorque,
+    usage: v.usage === 'PROFESSIONNEL' ? 'PROFESSIONNEL' as const : 'PERSONNEL' as const,
     // Moto : engin et cylindrée reprennent le contrat ; la valeur 0 (non déclarée) reste vide.
     ...(v.categorie === 5 ? {
       engin: v.engin === 'TRIPORTEUR' ? 'TRIPORTEUR' as const : 'MOTO' as const,
       cylindree: v.cylindreeCm3 ? String(v.cylindreeCm3) : '',
-      usage: v.usage === 'PROFESSIONNEL' ? 'PROFESSIONNEL' as const : 'PERSONNEL' as const,
       valeurNeuve: v.valeurNeuve ? formaterMontant(v.valeurNeuve) : '',
       valeurDeclaree: v.valeurDeclaree ? formaterMontant(v.valeurDeclaree) : '',
     } : {}),
