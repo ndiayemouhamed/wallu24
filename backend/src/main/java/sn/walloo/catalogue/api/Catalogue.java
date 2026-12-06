@@ -17,6 +17,18 @@ public interface Catalogue {
      */
     record FicheCompagnie(String code, String nom, String adresse, String telephone, String email, byte[] logo) {}
 
+    /**
+     * Catégorie de véhicule (sous-branche) telle que l'application l'affiche.
+     * @param categorie code « CAT1 » à « CAT5 »
+     * @param libelle nom officiel
+     * @param titre titre court de l'application, le libellé à défaut
+     * @param sousTitre facultatif
+     */
+    record CategorieVue(String categorie, String libelle, String titre, String sousTitre) {}
+
+    /** Catégories actives de la branche de ce type (ex. « AUTO »), dans l'ordre du catalogue ; réglées au back office. */
+    List<CategorieVue> categoriesActives(String typeBranche);
+
     /** Fiche de la compagnie (même inactive : un contrat déjà émis reste imprimable). */
     Optional<FicheCompagnie> fiche(String code);
 

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { aVerifier } from '../../simulation/carteGrise';
-import { CATEGORIES } from '../../simulation/categories';
+import { categorie as categorieConnue } from '../../simulation/categories';
 import { useSimulation } from '../../simulation/ContexteSimulation';
 import {
   bornerCv, bornerPlaces, CARBURANTS, CATEGORIE_MOTO, CV_MAX, CV_MIN, ENGINS, formaterSaisie, nombreErreurs, PLACES_MAX, PLACES_MIN,
@@ -103,7 +103,7 @@ function VehiculeVoiture() {
   useEffect(() => { noter('simulation_commencee', { categorie: r.categorie, prerempli: r.carburant !== null }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [identifiant, setIdentifiant] = useState(() => typeIdentifiant(r.immatriculation));
   const defilement = useRef<ScrollViewInstance>(null);
-  const categorie = CATEGORIES.find((c) => c.numero === r.categorie) ?? CATEGORIES[0];
+  const categorie = categorieConnue(r.categorie);
   const n = nombreErreurs(erreurs);
 
   const changer = (c: Partial<Reponses>) => {

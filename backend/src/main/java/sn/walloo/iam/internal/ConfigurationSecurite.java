@@ -53,7 +53,7 @@ class ConfigurationSecurite {
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.GET, "/branches", "/branches/**", "/compagnies").permitAll()
                         .requestMatchers(HttpMethod.POST, "/simulations/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/simulations/auto/prix-minimum").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/simulations/auto/prix-minimum", "/simulations/auto/categories").permitAll()
                         // Prestataires de paiement : authentifiés par la signature HMAC du corps (L2-T4).
                         .requestMatchers(HttpMethod.POST, "/paiements/notifications/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/moyens-paiement").permitAll()

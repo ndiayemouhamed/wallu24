@@ -290,6 +290,38 @@ class SimulationIT {
         assertErreur(prixMinimum("categorie=9&puissanceCv=5"), 400, "VALIDATION_ECHOUEE", "categorie");
     }
 
+    @Test
+    void categoriesDuBackOfficeEtCategorieDesactiveeRefusee() throws Exception {
+        var r = categories();
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        assertThat(r.headers().firstValue("Cache-Control")).hasValueSatisfying(v -> assertThat(v).contains("max-age=300").contains("public"));
+        var liste = lire(r);
+        assertThat(liste.size()).isEqualTo(5);
+        var voiture = liste.get(0);
+        assertThat(voiture.get("numero").asInt()).isEqualTo(1);
+        assertThat(voiture.get("titre").asString()).isEqualTo("Voiture");
+        assertThat(voiture.get("sousTitre").asString()).isEqualTo("Particulier, tourisme, professionnel");
+        assertThat(voiture.get("disponible").asBoolean()).isTrue();
+        assertThat(liste.get(1).get("disponible").asBoolean()).as("CAT2 : pas de barème").isFalse();
+        assertThat(liste.get(4).get("disponible").asBoolean()).as("CAT5 : barème moto").isTrue();
+
+        // Désactivée au back office : retirée de la liste et plus simulée.
+        jdbc.sql("UPDATE catalogue.sous_branche SET actif = false WHERE categorie = 'CAT1'").update();
+        try {
+            assertThat(lire(categories()).findValues("categorie").stream().map(JsonNode::asString)).doesNotContain("CAT1");
+            assertErreur(simuler(requete()), 422, "CATEGORIE_NON_SUPPORTEE", "vehicule.categorie");
+            assertErreur(prixMinimum("puissanceCv=5"), 422, "CATEGORIE_NON_SUPPORTEE", "categorie");
+        } finally {
+            jdbc.sql("UPDATE catalogue.sous_branche SET actif = true WHERE categorie = 'CAT1'").update();
+        }
+        assertThat(simuler(requete()).statusCode()).isEqualTo(200);
+    }
+
+    private HttpResponse<String> categories() throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/simulations/auto/categories")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> prixMinimum(String requete) throws Exception {
         return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/simulations/auto/prix-minimum?" + requete)).GET().build(),
                 HttpResponse.BodyHandlers.ofString());

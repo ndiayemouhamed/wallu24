@@ -17,6 +17,7 @@ import sn.walloo.catalogue.internal.MessagesCatalogue.GarantieModification;
 import sn.walloo.catalogue.internal.MessagesCatalogue.LibellesModification;
 import sn.walloo.catalogue.internal.MessagesCatalogue.ProduitResume;
 import sn.walloo.catalogue.internal.MessagesCatalogue.SousBrancheAdmin;
+import sn.walloo.catalogue.internal.MessagesCatalogue.SousBrancheModification;
 
 /**
  * Lecture et écriture du catalogue par le back office (BO-T2). Les modifications portent la
@@ -123,11 +124,12 @@ class AdministrationCatalogueJdbc {
 
     List<SousBrancheAdmin> sousBranches(int brancheId) {
         return jdbc.sql("""
-                SELECT id, code, categorie, libelle, description, slogan, actif, version FROM catalogue.sous_branche
-                WHERE branche_id = :b ORDER BY code
+                SELECT id, code, categorie, libelle, description, slogan, actif, version, titre_application, sous_titre_application
+                FROM catalogue.sous_branche WHERE branche_id = :b ORDER BY code
                 """).param("b", brancheId).query((rs, n) -> new SousBrancheAdmin(rs.getInt("id"), rs.getInt("code"),
                         rs.getString("categorie"), rs.getString("libelle"), rs.getString("description"),
-                        rs.getString("slogan"), rs.getBoolean("actif"), rs.getInt("version"))).list();
+                        rs.getString("slogan"), rs.getBoolean("actif"), rs.getInt("version"),
+                        rs.getString("titre_application"), rs.getString("sous_titre_application"))).list();
     }
 
     List<GarantieAdmin> garanties(int brancheId) {
@@ -156,11 +158,13 @@ class AdministrationCatalogueJdbc {
                 .param("a", s.actif()).param("v", s.version()).update();
     }
 
-    int modifierSousBranche(int id, LibellesModification s) {
+    int modifierSousBranche(int id, SousBrancheModification s) {
         return jdbc.sql("""
-                UPDATE catalogue.sous_branche SET libelle = :l, description = :d, slogan = :s, actif = :a, version = version + 1
+                UPDATE catalogue.sous_branche SET libelle = :l, description = :d, slogan = :s, titre_application = :ta,
+                       sous_titre_application = :sta, actif = :a, version = version + 1
                 WHERE id = :i AND version = :v
                 """).param("i", id).param("l", s.libelle()).param("d", s.description()).param("s", s.slogan())
+                .param("ta", s.titreApplication()).param("sta", s.sousTitreApplication())
                 .param("a", s.actif()).param("v", s.version()).update();
     }
 

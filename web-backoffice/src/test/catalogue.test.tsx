@@ -132,4 +132,25 @@ describe('Catalogue générique', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(appels.find((a) => a.methode === 'PUT')?.corps).toEqual({ libelle: 'Vol du véhicule', description: null, actif: true, version: 5 }));
   });
+
+  it('modifie le titre et le sous-titre d’une catégorie dans l’application', async () => {
+    const branches = [{ id: 1, code: 100, type: 'AUTO', libelle: 'Automobile', description: null, slogan: null, actif: true, version: 0,
+      sousBranches: [{ id: 1, code: 110, categorie: 'CAT1', libelle: 'Véhicules particuliers et de Tourisme', description: null,
+        slogan: null, actif: true, version: 2, titreApplication: 'Voiture', sousTitreApplication: 'Particulier, tourisme, professionnel' }],
+      garanties: [] }];
+    const { fetchFn, appels } = connecte({
+      'GET /catalogue/branches': () => json(branches),
+      'PUT /catalogue/sous-branches/1': () => new Response(null, { status: 204 }),
+    }, GESTIONNAIRE);
+    rendreApp(fetchFn, '/catalogue');
+    expect(await screen.findByText(/Application : Voiture — Particulier, tourisme, professionnel/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Modifier catégorie/ }));
+    const titre = screen.getByLabelText("Titre dans l'application");
+    await userEvent.clear(titre);
+    await userEvent.type(titre, 'Auto');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(appels.find((a) => a.methode === 'PUT')?.corps).toEqual({
+      libelle: 'Véhicules particuliers et de Tourisme', description: null, slogan: null, actif: true, version: 2,
+      titreApplication: 'Auto', sousTitreApplication: 'Particulier, tourisme, professionnel' }));
+  });
 });

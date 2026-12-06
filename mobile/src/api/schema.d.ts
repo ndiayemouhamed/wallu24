@@ -755,6 +755,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/simulations/auto/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catégories de véhicule (écran « Catégorie » de l'application)
+         * @description Public, mis en cache 5 minutes (`Cache-Control: public, max-age=300`). Catégories actives au
+         *     back office, dans l'ordre du catalogue, avec leur titre et sous-titre pour l'application.
+         *     `disponible` : un barème RC existe (sinon l'application affiche « Bientôt »).
+         */
+        get: operations["categoriesAuto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/simulations/auto/prix-minimum": {
         parameters: {
             query?: never;
@@ -1484,7 +1506,8 @@ export interface paths {
         get?: never;
         /**
          * Modifier une sous-branche (catégorie)
-         * @description Permission 38mca.
+         * @description Permission 38mca. Le titre et le sous-titre de l'application sont ceux de l'écran « Catégorie »
+         *     du mobile ; une catégorie désactivée disparaît de l'application et n'est plus simulée.
          */
         put: operations["modifierSousBranche"];
         post?: never;
@@ -3260,6 +3283,10 @@ export interface components {
             slogan?: string | null;
             actif: boolean;
             version: number;
+            /** @description Titre de la catégorie dans l'application mobile (le libellé à défaut). */
+            titreApplication?: string | null;
+            /** @description Sous-titre de la catégorie dans l'application mobile. */
+            sousTitreApplication?: string | null;
         };
         GarantieAdmin: {
             code: string;
@@ -3280,6 +3307,15 @@ export interface components {
             version: number;
             sousBranches: components["schemas"]["SousBrancheAdmin"][];
             garanties: components["schemas"]["GarantieAdmin"][];
+        };
+        SousBrancheModification: {
+            libelle: string;
+            description?: string | null;
+            slogan?: string | null;
+            titreApplication?: string | null;
+            sousTitreApplication?: string | null;
+            actif: boolean;
+            version: number;
         };
         LibellesModification: {
             libelle: string;
@@ -3809,6 +3845,26 @@ export interface components {
             plateforme: "ios" | "android" | "web";
             versionApp?: string;
             evenements: components["schemas"]["EvenementApp"][];
+        };
+        CategorieVehicule: {
+            /** @example 1 */
+            numero: number;
+            /** @example CAT1 */
+            categorie: string;
+            /**
+             * @description Titre court de l'application (le libellé à défaut).
+             * @example Voiture
+             */
+            titre: string;
+            /** @example Particulier, tourisme, professionnel */
+            sousTitre?: string;
+            /**
+             * @description Nom officiel de la catégorie.
+             * @example Véhicules particuliers et de Tourisme
+             */
+            libelle: string;
+            /** @description Un barème RC existe pour cette catégorie. */
+            disponible: boolean;
         };
         PrixMinimumAuto: {
             /** @example 1 */
@@ -5355,6 +5411,28 @@ export interface operations {
             default: components["responses"]["ErreurInterne"];
         };
     };
+    categoriesAuto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Catégories */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorieVehicule"][];
+                };
+            };
+            404: components["responses"]["Introuvable"];
+            default: components["responses"]["ErreurInterne"];
+        };
+    };
     prixMinimumAuto: {
         parameters: {
             query: {
@@ -6538,7 +6616,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LibellesModification"];
+                "application/json": components["schemas"]["SousBrancheModification"];
             };
         };
         responses: {

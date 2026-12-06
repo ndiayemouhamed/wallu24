@@ -23,6 +23,7 @@ import sn.walloo.catalogue.internal.MessagesCatalogue.Produit;
 import sn.walloo.catalogue.internal.MessagesCatalogue.ProduitCreation;
 import sn.walloo.catalogue.internal.MessagesCatalogue.ProduitModification;
 import sn.walloo.catalogue.internal.MessagesCatalogue.ProduitResume;
+import sn.walloo.catalogue.internal.MessagesCatalogue.SousBrancheModification;
 import sn.walloo.common.api.CodeErreur;
 import sn.walloo.common.api.ErreurChamp;
 import sn.walloo.common.api.ErreurMetier;
@@ -206,12 +207,14 @@ class ServiceAdministrationCatalogue {
     }
 
     @Transactional
-    void modifierSousBranche(int id, LibellesModification saisie) {
+    void modifierSousBranche(int id, SousBrancheModification saisie) {
         var u = exiger(PERMISSION_GENERIQUE, "Votre compte ne peut pas modifier le catalogue générique.");
         if (!jdbc.sousBrancheExiste(id)) {
             throw introuvable("Sous-branche introuvable.");
         }
-        if (jdbc.modifierSousBranche(id, libelles(saisie)) == 0) {
+        var s = new SousBrancheModification(t(saisie.libelle()), vide(saisie.description()), vide(saisie.slogan()),
+                vide(saisie.titreApplication()), vide(saisie.sousTitreApplication()), saisie.actif(), saisie.version());
+        if (jdbc.modifierSousBranche(id, s) == 0) {
             throw conflitVersion();
         }
         auditer(u, "CATALOGUE.SOUS_BRANCHE_MODIFIEE", "sous-branche", String.valueOf(id), Map.of("actif", saisie.actif()));

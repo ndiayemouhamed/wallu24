@@ -60,5 +60,12 @@ final class MessagesSimulation {
     /** Prix le plus bas pour une puissance : responsabilité civile seule (obligatoire), 12 mois, taxes et frais compris. */
     record PrixMinimum(int puissanceFiscaleCv, long montant) {}
 
+    /**
+     * Catégorie de véhicule affichée par l'application (titre et sous-titre réglés au back office).
+     * @param libelle nom officiel (back office, documents)
+     */
+    record Categorie(int numero, String categorie, String titre,
+                     @JsonInclude(JsonInclude.Include.NON_NULL) String sousTitre, String libelle, boolean disponible) {}
+
     record PrixMinimums(int categorie, int dureeMois, String devise, List<PrixMinimum> prix) {}
 }
