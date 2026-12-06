@@ -23,7 +23,7 @@ function energie(v: unknown): Energie | null {
 
 function entier(v: unknown): number | null {
   if (typeof v === 'number') return Number.isInteger(v) ? v : null;
-  const t = String(v ?? '').replace(/[\s  ]/g, '');
+  const t = String(v ?? '').replace(/[\s\u00a0\u202f]/g, '');
   return /^\d+$/.test(t) ? Number(t) : null;
 }
 

@@ -1,3 +1,4 @@
+import { Linking } from 'react-native';
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { codeTropSimple } from '../compte/outils';
 import { numeroLisible } from '../session/telephone';
@@ -96,7 +97,7 @@ it("appareils : liste, déconnexion d'un appareil et des autres", async () => {
 });
 
 it('service client : appel, WhatsApp et rappel avec les coordonnées du back office', async () => {
-  const ouvrir = jest.spyOn(require('react-native').Linking, 'openURL').mockResolvedValue(true);
+  const ouvrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   await connecte('/compte/service-client', { 'GET /assistance': () => json({ telephone: '+221338001020', whatsapp: '+221771234567', horaires: 'du lundi au samedi, de 8 h à 20 h' }) });
   expect(await screen.findByText('33 800 10 20')).toBeTruthy();
   expect(screen.getByTestId('horaires')).toHaveTextContent('Ouvert du lundi au samedi, de 8 h à 20 h');

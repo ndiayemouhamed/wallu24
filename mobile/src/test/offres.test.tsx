@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { screen } from 'expo-router/testing-library';
 import { BRANCHES, COMPAGNIES, fauxCalcul, fauxServeur, json, rendreApp, VOITURE } from './outils';
 
 // Un fichier par écran, le test qui navigue en dernier (le routeur garde son état après une navigation).

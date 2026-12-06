@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/montserrat": "^0.4.2",
     "@expo/ui": "~58.0.30",
+    "eslint-config-expo": "~58.0.4",
     "expo": "~58.1.0",
     "expo-application": "~58.1.2",
     "expo-clipboard": "~58.0.4",
@@ -46,6 +47,7 @@
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.7",
     "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
     "jest": "^30.5.2",
     "jest-expo": "~58.0.16",
     "openapi-typescript": "^7.13.0",
@@ -59,6 +61,7 @@
     "api": "openapi-typescript ../api/openapi.yaml -o src/api/schema.d.ts",
     "api:verifier": "openapi-typescript ../api/openapi.yaml -o /tmp/walloo24-mobile-schema.d.ts && diff -q src/api/schema.d.ts /tmp/walloo24-mobile-schema.d.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
+    "lint": "eslint .",
     "test": "jest",
     "test:couverture": "jest --coverage",
     "bundle": "expo export --platform android --output-dir dist",

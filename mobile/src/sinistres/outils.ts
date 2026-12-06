@@ -2,6 +2,7 @@ import { referenceCourte, type Api, type Contrat, type Panne } from '../api/clie
 import type { components } from '../api/schema';
 import { lireDate } from '../objets/outils';
 import { ajouterJours } from '../simulation/offres';
+import type { NomIcone } from '../ui/Icone';
 
 /**
  * Plaque de l'autre véhicule : format libre (véhicule étranger, ancienne plaque), contrairement au
@@ -9,7 +10,6 @@ import { ajouterJours } from '../simulation/offres';
  */
 const normaliserPlaqueTiers = (saisie: string) => saisie.toUpperCase().replace(/[^A-Z0-9 -]/g, '').replace(/\s+/g, ' ').trim();
 const plaqueTiersValide = (saisie: string) => /^[A-Z0-9][A-Z0-9 -]{1,29}$/.test(normaliserPlaqueTiers(saisie));
-import type { NomIcone } from '../ui/Icone';
 
 export type Sinistre = components['schemas']['Sinistre'];
 export type SinistreDemande = components['schemas']['SinistreDemande'];
