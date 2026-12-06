@@ -36,7 +36,7 @@ jobs:
         # java-kotlin sans compilation (build-mode none) : pas besoin de Maven ni de Docker.
         langage: [java-kotlin, javascript-typescript, actions]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.langage }}
@@ -61,7 +61,7 @@ jobs:
           - { nom: mobile-web, contexte: mobile, dockerfile: mobile/Dockerfile }
           - { nom: site, contexte: site-vitrine, dockerfile: site-vitrine/Dockerfile }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Construction de l'image
         run: docker build -q -f ${{ matrix.image.dockerfile }} -t walloo24-${{ matrix.image.nom }}:scan ${{ matrix.image.contexte }}
       - name: Analyse (failles critiques et graves ayant un correctif)
@@ -87,7 +87,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Analyse du dépôt (mauvaises configurations et secrets)
         # Sans réseau pour les dépendances : sinon Trivy lit pom.xml et interroge Maven Central
         # (erreurs 429). Les failles des dépendances sont l'affaire de Dependabot.
