@@ -9,6 +9,8 @@ import { useChargement } from '../commun/useListe';
 type Branche = components['schemas']['BrancheAdmin'];
 type Ligne = { cle?: string; libelle: string; description?: string | null; actif: boolean; version: number; verrouille?: boolean };
 type Cible = { nature: 'branche' | 'sous-branche' | 'garantie'; id: string; slogan?: string | null };
+/** Titre et sous-titre d'une catégorie dans l'application mobile (écran « Catégorie »). */
+type TextesApplication = { titre: string; sousTitre: string };
 
 /** Catalogue générique (BO-T2) : libellés et activation des branches, catégories et garanties. */
 export function Generique() {
@@ -17,13 +19,16 @@ export function Generique() {
   const modifiable = etat.statut === 'connecte' && peut(etat.moi, PERMISSIONS_CATALOGUE.generique);
   const [message, setMessage] = useState<{ type: 'erreur' | 'succes'; texte: string } | null>(null);
 
-  async function enregistrer(cible: Cible, l: Ligne, libelle: string, actif: boolean) {
+  async function enregistrer(cible: Cible, l: Ligne, libelle: string, actif: boolean, app?: TextesApplication) {
     setMessage(null);
     const commun = { libelle: libelle.trim(), description: l.description ?? null, actif, version: l.version };
     const { error } = cible.nature === 'branche'
       ? await api.client.PUT('/catalogue/branches/{id}', { params: { path: { id: Number(cible.id) } }, body: { ...commun, slogan: cible.slogan ?? null } })
       : cible.nature === 'sous-branche'
-        ? await api.client.PUT('/catalogue/sous-branches/{id}', { params: { path: { id: Number(cible.id) } }, body: { ...commun, slogan: cible.slogan ?? null } })
+        ? await api.client.PUT('/catalogue/sous-branches/{id}', { params: { path: { id: Number(cible.id) } }, body: {
+          ...commun, slogan: cible.slogan ?? null,
+          titreApplication: app?.titre.trim() || null, sousTitreApplication: app?.sousTitre.trim() || null,
+        } })
         : await api.client.PUT('/catalogue/garanties/{code}', { params: { path: { code: cible.id } }, body: commun });
     if (error) { setMessage({ type: 'erreur', texte: (error as Probleme).detail ?? messageErreur(error as Probleme) }); return false; }
     setMessage({ type: 'succes', texte: `« ${libelle.trim()} » enregistré.` });
@@ -36,7 +41,7 @@ export function Generique() {
       <div className="entete-page">
         <div>
           <h1 className="titre-page">Catalogue générique</h1>
-          <p className="aide">Branches, catégories de véhicule et garanties communes à toutes les compagnies. Une garantie désactivée n'est plus proposée.</p>
+          <p className="aide">Branches, catégories de véhicule et garanties communes à toutes les compagnies. Une garantie désactivée n'est plus proposée. Une catégorie désactivée disparaît de l'application ; son titre et son sous-titre sont ceux de l'écran « Catégorie » du mobile.</p>
         </div>
       </div>
       {message && <Alerte type={message.type}>{message.texte}</Alerte>}
@@ -49,7 +54,8 @@ export function Generique() {
             {b.sousBranches.length > 0 && <h3 className="sous-titre">Catégories</h3>}
             {b.sousBranches.map((s) => (
               <LigneEditable key={s.id} ligne={{ cle: `s${s.id}`, ...s }} code={s.categorie} modifiable={modifiable} nature="Catégorie"
-                surEnregistrer={(lib, act) => enregistrer({ nature: 'sous-branche', id: String(s.id), slogan: s.slogan }, s, lib, act)} />
+                application={{ titre: s.titreApplication ?? '', sousTitre: s.sousTitreApplication ?? '' }}
+                surEnregistrer={(lib, act, app) => enregistrer({ nature: 'sous-branche', id: String(s.id), slogan: s.slogan }, s, lib, act, app)} />
             ))}
             {b.garanties.length > 0 && <h3 className="sous-titre">Garanties</h3>}
             {b.garanties.map((g) => (
@@ -63,21 +69,28 @@ export function Generique() {
   );
 }
 
-function LigneEditable({ ligne, code, modifiable, nature, surEnregistrer }: {
-  ligne: Ligne; code?: string; modifiable: boolean; nature: string; surEnregistrer: (libelle: string, actif: boolean) => Promise<boolean>;
+function LigneEditable({ ligne, code, modifiable, nature, application, surEnregistrer }: {
+  ligne: Ligne; code?: string; modifiable: boolean; nature: string; application?: TextesApplication;
+  surEnregistrer: (libelle: string, actif: boolean, app?: TextesApplication) => Promise<boolean>;
 }) {
   const [edition, setEdition] = useState(false);
   const [libelle, setLibelle] = useState(ligne.libelle);
   const [actif, setActif] = useState(ligne.actif);
+  const [app, setApp] = useState<TextesApplication | undefined>(application);
   if (!edition) {
     return (
       <div className="ligne-catalogue">
         {code && <span className="code">{code}</span>}
-        <span className="ligne-libelle">{ligne.libelle}</span>
+        <span className="ligne-libelle">
+          {ligne.libelle}
+          {application && (application.titre || application.sousTitre) && (
+            <span className="aide"> · Application : {application.titre || ligne.libelle}{application.sousTitre ? ` — ${application.sousTitre}` : ''}</span>
+          )}
+        </span>
         {ligne.verrouille && <span className="aide">obligatoire</span>}
         <BadgeStatut statut={ligne.actif ? 'ACTIF' : 'INACTIF'} />
         {modifiable && <button type="button" className="bouton secondaire petit" aria-label={`Modifier ${nature.toLowerCase()} ${ligne.libelle}`}
-          onClick={() => { setLibelle(ligne.libelle); setActif(ligne.actif); setEdition(true); }}>Modifier</button>}
+          onClick={() => { setLibelle(ligne.libelle); setActif(ligne.actif); setApp(application); setEdition(true); }}>Modifier</button>}
       </div>
     );
   }
@@ -88,12 +101,24 @@ function LigneEditable({ ligne, code, modifiable, nature, surEnregistrer }: {
         <span className="visuellement-cache">Libellé</span>
         <input value={libelle} onChange={(e) => setLibelle(e.target.value)} />
       </label>
+      {app && (
+        <>
+          <label className="ligne-libelle">
+            <span className="visuellement-cache">Titre dans l'application</span>
+            <input value={app.titre} maxLength={60} placeholder="Titre dans l'application" onChange={(e) => setApp({ ...app, titre: e.target.value })} />
+          </label>
+          <label className="ligne-libelle">
+            <span className="visuellement-cache">Sous-titre dans l'application</span>
+            <input value={app.sousTitre} maxLength={100} placeholder="Sous-titre dans l'application" onChange={(e) => setApp({ ...app, sousTitre: e.target.value })} />
+          </label>
+        </>
+      )}
       <label className="case">
         <input type="checkbox" checked={actif} disabled={ligne.verrouille} onChange={(e) => setActif(e.target.checked)} />Active
       </label>
       <button type="button" className="bouton secondaire petit" onClick={() => setEdition(false)}>Annuler</button>
       <button type="button" className="bouton principal petit" disabled={libelle.trim().length < 2}
-        onClick={async () => { if (await surEnregistrer(libelle, actif)) setEdition(false); }}>Enregistrer</button>
+        onClick={async () => { if (await surEnregistrer(libelle, actif, app)) setEdition(false); }}>Enregistrer</button>
     </div>
   );
 }

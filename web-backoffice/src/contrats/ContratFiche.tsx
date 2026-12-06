@@ -11,6 +11,8 @@ import { Annulation, ouvrePieces, Paiements, Pieces } from './SuiviContrat';
 const ENERGIES: Record<string, string> = {
   ESSENCE: 'Essence', DIESEL: 'Diesel', HYBRIDE_ESSENCE: 'Hybride essence', HYBRIDE_DIESEL: 'Hybride diesel', ELECTRIQUE: 'Électrique',
 };
+const USAGES: Record<string, string> = { PERSONNEL: 'Personnel', PROFESSIONNEL: 'Professionnel' };
+const ENGINS: Record<string, string> = { MOTO: 'Moto', TRIPORTEUR: 'Triporteur' };
 const LIGNES: Record<string, string> = { NON_ACCORDEE: 'Non accordée', NON_DISPONIBLE: 'Non proposée' };
 
 /** Fiche d'un contrat : assuré, véhicule, garanties, montants, paiement et documents. */
@@ -23,6 +25,13 @@ export function ContratFiche() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [categories, setCategories] = useState<Record<number, string>>({});
+
+  useEffect(() => {
+    api.client.GET('/simulations/auto/categories').then(({ data }) => {
+      if (data) setCategories(Object.fromEntries(data.map((k) => [k.numero, k.titre])));
+    }).catch(() => undefined);
+  }, [api]);
 
   useEffect(() => {
     api.client.GET('/contrats/{id}', { params: { path: { id: id! } } }).then(({ data }) => {
@@ -34,6 +43,7 @@ export function ContratFiche() {
   if (!contrat || !moi) return <p className="aide" aria-busy="true">Chargement…</p>;
   const c = contrat;
   const v = c.vehicule;
+  const moto = v.categorie === 5 && v.cylindreeCm3 != null;
   const recharger = (texte: string) => { setMessage(texte); setVersion((n) => n + 1); };
   const annulable = (c.statut === 'ACTIF' || c.statut === 'EN_ATTENTE_PAIEMENT') && peut(moi, '39m');
 
@@ -74,8 +84,12 @@ export function ContratFiche() {
             <Definitions lignes={[
               ['Immatriculation', <span className="code">{v.immatriculation}</span>],
               ...(v.marque ? [['Marque', v.marque] as [string, string]] : []),
-              ['Catégorie', String(v.categorie)], ['Énergie', ENERGIES[v.energie] ?? v.energie],
-              ['Puissance', `${v.puissanceFiscaleCv} CV`], ['Places', String(v.nombrePlaces)], ['Année', String(v.annee)],
+              ['Catégorie', categories[v.categorie] ? `${categories[v.categorie]} (cat. ${v.categorie})` : `Catégorie ${v.categorie}`],
+              ...(v.usage ? [['Usage', USAGES[v.usage] ?? v.usage] as [string, string]] : []),
+              ...(moto
+                ? [['Engin', ENGINS[v.engin ?? 'MOTO'] ?? v.engin], ['Cylindrée', `${v.cylindreeCm3} cm³`]] as [string, string][]
+                : [['Énergie', ENERGIES[v.energie] ?? v.energie], ['Puissance', `${v.puissanceFiscaleCv} CV`]] as [string, string][]),
+              ['Places', String(v.nombrePlaces)], ['Année', String(v.annee)],
               ['Valeur à neuf', fcfa(v.valeurNeuve)], ['Valeur déclarée', fcfa(v.valeurDeclaree)],
             ]} />
           </Carte>

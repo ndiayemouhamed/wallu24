@@ -82,6 +82,21 @@ describe('Contrats', () => {
     await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled());
   });
 
+  it('affiche la catégorie en clair, l’usage, et pour une moto l’engin et la cylindrée', async () => {
+    const moto = { ...C, vehicule: { ...C.vehicule, categorie: 5, cylindreeCm3: 125, engin: 'MOTO', usage: 'PROFESSIONNEL' } };
+    const { fetchFn } = connecte({
+      'GET /contrats/:id': () => json(moto),
+      'GET /simulations/auto/categories': () => json([
+        { numero: 1, categorie: 'CAT1', titre: 'Voiture', libelle: 'Véhicules particuliers', disponible: true },
+        { numero: 5, categorie: 'CAT5', titre: 'Moto (2, 3, 4 roues)', libelle: 'Véhicules Moto', disponible: true }]),
+    });
+    rendreApp(fetchFn, `/contrats/${C.id}`);
+    expect(await screen.findByText('Moto (2, 3, 4 roues) (cat. 5)')).toBeInTheDocument();
+    expect(screen.getByText('Professionnel')).toBeInTheDocument();
+    expect(screen.getByText('125 cm³')).toBeInTheDocument();
+    expect(screen.queryByText('8 CV')).not.toBeInTheDocument();
+  });
+
   it("n'ouvre le menu Contrats qu'aux comptes qui suivent la base contrats", () => {
     const ids = (moi: Parameters<typeof menuPour>[0]) => menuPour(moi).flatMap((s) => s.groupes.flatMap((g) => g.entrees.filter((e) => e.route).map((e) => e.id)));
     expect(ids(MOI_PLATEFORME)).toContain('contrats');

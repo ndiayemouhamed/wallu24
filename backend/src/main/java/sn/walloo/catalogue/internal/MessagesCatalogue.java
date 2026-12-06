@@ -45,7 +45,7 @@ final class MessagesCatalogue {
     // ---------- Catalogue générique ----------
 
     record SousBrancheAdmin(int id, int code, String categorie, String libelle, String description, String slogan,
-                            boolean actif, int version) {}
+                            boolean actif, int version, String titreApplication, String sousTitreApplication) {}
 
     record GarantieAdmin(String code, String libelle, String description, boolean obligatoire, boolean actif, int version) {}
 
@@ -57,6 +57,16 @@ final class MessagesCatalogue {
             @NotBlank @Size(min = 2, max = 200) String libelle,
             @Size(max = 500) String description,
             @Size(max = 200) String slogan,
+            @NotNull Boolean actif,
+            @NotNull @PositiveOrZero Integer version) {}
+
+    /** Catégorie (sous-branche) : libellés, plus le titre et le sous-titre affichés dans l'application mobile. */
+    record SousBrancheModification(
+            @NotBlank @Size(min = 2, max = 200) String libelle,
+            @Size(max = 500) String description,
+            @Size(max = 200) String slogan,
+            @Size(max = 60) String titreApplication,
+            @Size(max = 100) String sousTitreApplication,
             @NotNull Boolean actif,
             @NotNull @PositiveOrZero Integer version) {}
 

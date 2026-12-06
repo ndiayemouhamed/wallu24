@@ -16,6 +16,7 @@ import sn.walloo.common.api.Horloge;
 import sn.walloo.pricing.api.BaremesRc;
 import sn.walloo.pricing.api.Energie;
 import sn.walloo.pricing.api.MoteurTarification;
+import sn.walloo.simulation.internal.MessagesSimulation.Categorie;
 import sn.walloo.simulation.internal.MessagesSimulation.CompagnieRef;
 import sn.walloo.simulation.internal.MessagesSimulation.Frais;
 import sn.walloo.simulation.internal.MessagesSimulation.GarantieRef;
@@ -76,11 +77,7 @@ class ServiceSimulation {
         }
 
         var categorie = "CAT" + r.vehicule().categorie();
-        if (!baremes.categorieCouverte(categorie)) {
-            throw ErreurMetier.surChamp(CodeErreur.CATEGORIE_NON_SUPPORTEE,
-                    "Aucun barème n'existe pour cette catégorie de véhicule.", "vehicule.categorie",
-                    "valeur reçue " + r.vehicule().categorie() + ", aucun barème");
-        }
+        exigerCategorieProposee(categorie, "vehicule.categorie", r.vehicule().categorie());
         if (MoteurTarification.CATEGORIE_MOTO.equals(categorie) && r.vehicule().cylindreeCm3() == null) {
             throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE,
                     "La cylindrée est obligatoire pour une moto.", "vehicule.cylindreeCm3",
@@ -153,10 +150,7 @@ class ServiceSimulation {
         var brancheId = catalogue.brancheProposee(BRANCHE)
                 .orElseThrow(() -> new ErreurMetier(CodeErreur.GARANTIE_INCONNUE, "L'assurance Auto n'est pas proposée."));
         var code = "CAT" + categorie;
-        if (!baremes.categorieCouverte(code)) {
-            throw ErreurMetier.surChamp(CodeErreur.CATEGORIE_NON_SUPPORTEE,
-                    "Aucun barème n'existe pour cette catégorie de véhicule.", "categorie", "valeur reçue " + categorie + ", aucun barème");
-        }
+        exigerCategorieProposee(code, "categorie", categorie);
         var obligatoires = catalogue.garantiesActives(brancheId).stream()
                 .filter(Catalogue.GarantieVue::obligatoire).map(Catalogue.GarantieVue::code).toList();
         var compagnies = catalogue.compagniesProposant(BRANCHE);
@@ -181,6 +175,33 @@ class ServiceSimulation {
             }
         }
         return new PrixMinimums(categorie, 12, DEVISE, List.copyOf(prix));
+    }
+
+    /**
+     * Catégories de véhicule de l'assurance Auto pour l'application : celles actives au back office,
+     * dans l'ordre du catalogue ; disponibles si un barème RC existe (sinon « Bientôt »).
+     */
+    List<Categorie> categories() {
+        return catalogue.categoriesActives(BRANCHE).stream()
+                .map(c -> new Categorie(numero(c.categorie()), c.categorie(), c.titre(), c.sousTitre(), c.libelle(),
+                        baremes.categorieCouverte(c.categorie())))
+                .toList();
+    }
+
+    /** 422 si la catégorie est désactivée au back office ou n'a pas de barème. */
+    private void exigerCategorieProposee(String code, String champ, int valeur) {
+        if (catalogue.categoriesActives(BRANCHE).stream().noneMatch(c -> c.categorie().equals(code))) {
+            throw ErreurMetier.surChamp(CodeErreur.CATEGORIE_NON_SUPPORTEE,
+                    "Cette catégorie de véhicule n'est pas proposée.", champ, "valeur reçue " + valeur + ", catégorie inactive");
+        }
+        if (!baremes.categorieCouverte(code)) {
+            throw ErreurMetier.surChamp(CodeErreur.CATEGORIE_NON_SUPPORTEE,
+                    "Aucun barème n'existe pour cette catégorie de véhicule.", champ, "valeur reçue " + valeur + ", aucun barème");
+        }
+    }
+
+    private static int numero(String categorie) {
+        return Integer.parseInt(categorie.substring(3));
     }
 
     /** Compagnies demandées (toutes connues et actives, sinon 422) ou toutes les compagnies actives. */

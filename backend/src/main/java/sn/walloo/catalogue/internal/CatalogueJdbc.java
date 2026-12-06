@@ -57,11 +57,13 @@ class CatalogueJdbc implements Catalogue {
         }
         for (var s : ref.sousBranches()) {
             jdbc.sql("""
-                    INSERT INTO catalogue.sous_branche (id, code, categorie, branche_id, libelle, description, slogan, actif)
-                    VALUES (:id, :code, :cat, :branche, :libelle, :description, :slogan, :actif)
+                    INSERT INTO catalogue.sous_branche (id, code, categorie, branche_id, libelle, description, slogan, actif,
+                                                        titre_application, sous_titre_application)
+                    VALUES (:id, :code, :cat, :branche, :libelle, :description, :slogan, :actif, :titre, :sousTitre)
                     """).param("id", s.id()).param("code", s.code()).param("cat", s.categorie()).param("branche", s.brancheId())
                     .param("libelle", s.libelle()).param("description", s.description()).param("slogan", s.slogan())
-                    .param("actif", s.actif()).update();
+                    .param("actif", s.actif()).param("titre", s.titreApplication()).param("sousTitre", s.sousTitreApplication())
+                    .update();
         }
         for (var g : ref.garanties()) {
             jdbc.sql("""
@@ -164,6 +166,19 @@ class CatalogueJdbc implements Catalogue {
     @Override
     public Optional<Integer> brancheProposee(String type) {
         return branchesProposees().stream().filter(b -> b.type().equals(type)).map(BrancheVue::id).findFirst();
+    }
+
+    @Override
+    public List<CategorieVue> categoriesActives(String typeBranche) {
+        return jdbc.sql("""
+                SELECT s.categorie, s.libelle, s.titre_application, s.sous_titre_application
+                FROM catalogue.sous_branche s JOIN catalogue.branche b ON b.id = s.branche_id
+                WHERE s.actif AND b.type = :t ORDER BY s.code
+                """).param("t", typeBranche).query((rs, n) -> {
+                    var titre = rs.getString("titre_application");
+                    return new CategorieVue(rs.getString("categorie"), rs.getString("libelle"),
+                            titre == null || titre.isBlank() ? rs.getString("libelle") : titre, rs.getString("sous_titre_application"));
+                }).list();
     }
 
     @Override

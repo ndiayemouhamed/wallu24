@@ -25,6 +25,7 @@ import sn.walloo.catalogue.internal.MessagesCatalogue.Produit;
 import sn.walloo.catalogue.internal.MessagesCatalogue.ProduitCreation;
 import sn.walloo.catalogue.internal.MessagesCatalogue.ProduitModification;
 import sn.walloo.catalogue.internal.MessagesCatalogue.ProduitResume;
+import sn.walloo.catalogue.internal.MessagesCatalogue.SousBrancheModification;
 import sn.walloo.common.api.CodeErreur;
 import sn.walloo.common.api.ErreurMetier;
 
@@ -101,7 +102,7 @@ class ControleurAdministrationCatalogue {
     }
 
     @PutMapping("/catalogue/sous-branches/{id}")
-    ResponseEntity<Void> modifierSousBranche(@PathVariable int id, @Valid @RequestBody LibellesModification saisie) {
+    ResponseEntity<Void> modifierSousBranche(@PathVariable int id, @Valid @RequestBody SousBrancheModification saisie) {
         service.modifierSousBranche(id, saisie);
         return ResponseEntity.noContent().build();
     }

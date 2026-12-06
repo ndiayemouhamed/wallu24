@@ -1020,6 +1020,27 @@ paths:
         '429': { $ref: '#/components/responses/TropDeRequetes' }
         default: { $ref: '#/components/responses/ErreurInterne' }
 
+  /simulations/auto/categories:
+    get:
+      tags: [Simulation]
+      operationId: categoriesAuto
+      summary: Catégories de véhicule (écran « Catégorie » de l'application)
+      description: |
+        Public, mis en cache 5 minutes (`Cache-Control: public, max-age=300`). Catégories actives au
+        back office, dans l'ordre du catalogue, avec leur titre et sous-titre pour l'application.
+        `disponible` : un barème RC existe (sinon l'application affiche « Bientôt »).
+      security: []
+      responses:
+        '200':
+          description: Catégories
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CategorieVehicule' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        default: { $ref: '#/components/responses/ErreurInterne' }
+
   /simulations/auto/prix-minimum:
     get:
       tags: [Simulation]
@@ -1995,12 +2016,14 @@ paths:
       tags: [Catalogue]
       operationId: modifierSousBranche
       summary: Modifier une sous-branche (catégorie)
-      description: Permission 38mca.
+      description: |
+        Permission 38mca. Le titre et le sous-titre de l'application sont ceux de l'écran « Catégorie »
+        du mobile ; une catégorie désactivée disparaît de l'application et n'est plus simulée.
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/LibellesModification' }
+            schema: { $ref: '#/components/schemas/SousBrancheModification' }
       responses:
         '204': { description: Sous-branche modifiée }
         '400': { $ref: '#/components/responses/Validation' }
@@ -4403,6 +4426,8 @@ components:
         slogan: { type: [string, 'null'] }
         actif: { type: boolean }
         version: { type: integer, minimum: 0 }
+        titreApplication: { type: [string, 'null'], description: "Titre de la catégorie dans l'application mobile (le libellé à défaut)." }
+        sousTitreApplication: { type: [string, 'null'], description: "Sous-titre de la catégorie dans l'application mobile." }
     GarantieAdmin:
       type: object
       required: [code, libelle, obligatoire, actif, version]
@@ -4431,6 +4456,17 @@ components:
         garanties:
           type: array
           items: { $ref: '#/components/schemas/GarantieAdmin' }
+    SousBrancheModification:
+      type: object
+      required: [libelle, actif, version]
+      properties:
+        libelle: { type: string, minLength: 2, maxLength: 200 }
+        description: { type: [string, 'null'], maxLength: 500 }
+        slogan: { type: [string, 'null'], maxLength: 200 }
+        titreApplication: { type: [string, 'null'], maxLength: 60 }
+        sousTitreApplication: { type: [string, 'null'], maxLength: 100 }
+        actif: { type: boolean }
+        version: { type: integer, minimum: 0 }
     LibellesModification:
       type: object
       required: [libelle, actif, version]
@@ -5051,6 +5087,16 @@ components:
           minItems: 1
           maxItems: 50
           items: { $ref: '#/components/schemas/EvenementApp' }
+    CategorieVehicule:
+      type: object
+      required: [numero, categorie, titre, libelle, disponible]
+      properties:
+        numero: { type: integer, minimum: 1, maximum: 5, examples: [1] }
+        categorie: { type: string, examples: [CAT1] }
+        titre: { type: string, description: "Titre court de l'application (le libellé à défaut).", examples: [Voiture] }
+        sousTitre: { type: string, examples: ['Particulier, tourisme, professionnel'] }
+        libelle: { type: string, description: Nom officiel de la catégorie., examples: [Véhicules particuliers et de Tourisme] }
+        disponible: { type: boolean, description: Un barème RC existe pour cette catégorie. }
     PrixMinimumAuto:
       type: object
       required: [categorie, dureeMois, devise, prix]

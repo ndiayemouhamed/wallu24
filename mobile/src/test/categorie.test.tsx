@@ -19,3 +19,15 @@ it('propose les catégories 1 (voiture) et 5 (moto), les autres plus tard', asyn
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
   expect(await screen.findByText('Votre moto')).toBeTruthy();
 });
+
+it('affiche les catégories réglées au back office (titre, sous-titre, catégorie désactivée retirée)', async () => {
+  const fetchFn = fauxServeur({ ...routes, 'GET /simulations/auto/categories': () => json([
+    { numero: 1, categorie: 'CAT1', titre: 'Auto', sousTitre: 'Perso ou pro', libelle: 'Véhicules particuliers et de Tourisme', disponible: true },
+    { numero: 2, categorie: 'CAT2', titre: 'Camionnette', libelle: 'Transport privé', disponible: false },
+  ]) }).fetchFn;
+  await rendreApp(fetchFn, '/simulation/categorie');
+  expect(await screen.findByText('Auto')).toBeTruthy();
+  expect(screen.getByText('Perso ou pro')).toBeTruthy();
+  expect(screen.getByLabelText(/^Camionnette.*bientôt disponible/)).toBeTruthy();
+  expect(screen.queryByText(/^Moto \(/)).toBeNull();
+});
