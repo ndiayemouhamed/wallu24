@@ -1,6 +1,6 @@
 # Version web de l'application mobile (react-native-web), servie par nginx (non root, port 8080).
 # L'API est relayée sous /api : une seule origine, pas de CORS.
-FROM node:25-alpine AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
