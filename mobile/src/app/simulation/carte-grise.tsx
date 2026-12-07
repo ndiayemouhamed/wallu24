@@ -85,8 +85,8 @@ function DessinCarte({ verso }: { verso: boolean }) {
           </>
         ) : (
           <>
-            <SvgText x={28} y={46} fontSize={22} fontFamily={F.tresGras} fontWeight="800" fill="#FFFFFF" stroke="#E0473A" strokeWidth={1.6}>SN</SvgText>
-            <SvgText x={156} y={36} fontSize={10} fontFamily={F.tresGras} fontWeight="800" fill={ETIQUETTE} textAnchor="middle">RÉPUBLIQUE DU SÉNÉGAL</SvgText>
+            <SvgText x={28} y={46} fontSize={22} fontFamily={F.tresGras} fontWeight="700" fill="#E0473A">SN</SvgText>
+            <SvgText x={156} y={36} fontSize={10} fontFamily={F.tresGras} fontWeight="700" fill={ETIQUETTE} textAnchor="middle">RÉPUBLIQUE DU SÉNÉGAL</SvgText>
             <SvgText x={156} y={46} fontSize={6.2} fontFamily={F.gras} fill={VALEUR} textAnchor="middle">{'CERTIFICAT D\'IMMATRICULATION'}</SvgText>
             <Drapeau x={248} y={28} />
             <Champ x={30} y={64} etiquette="N° Immatriculation" valeur="AA-123-BB" lu largeur={56} />
