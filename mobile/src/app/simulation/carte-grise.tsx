@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useApiComplete } from '../../api/ContexteApi';
 import { accueil } from '../../session/navigation';
@@ -96,16 +96,14 @@ function Face({ numero, nom, photo, etat, surRefaire, testID }: {
   return <View testID={testID} accessible accessibilityLabel={`${numero}. ${nom} : ${libelle}`} style={style}>{contenu}</View>;
 }
 
-/** Photo : appareil photo (ou galerie) sur téléphone, choix d'un fichier sur le web ; null si annulée. */
-async function prendrePhoto(camera: boolean): Promise<Photo | null> {
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, allowsEditing: false };
-  let choix: ImagePicker.ImagePickerResult;
-  if (camera) {
-    const droit = await ImagePicker.requestCameraPermissionsAsync();
-    choix = droit.granted ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-  } else {
-    choix = await ImagePicker.launchImageLibraryAsync(options);
-  }
+/**
+ * Photo : ouvre directement l'appareil photo arrière. Sur le web, `capture` ouvre l'appareil photo
+ * du téléphone (un ordinateur propose un fichier). Appareil refusé : la galerie. null si annulée.
+ */
+async function prendrePhoto(): Promise<Photo | null> {
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, allowsEditing: false, cameraType: ImagePicker.CameraType.back };
+  const droit = await ImagePicker.requestCameraPermissionsAsync();
+  const choix = droit.granted ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   const a = choix.canceled ? null : choix.assets?.[0];
   return a ? { uri: a.uri, file: a.file ?? undefined, typeMime: a.mimeType ?? undefined } : null;
 }
@@ -143,20 +141,12 @@ export default function CarteGrise() {
     }
   };
 
-  const photographier = async (camera: boolean) => {
-    const photo = await prendrePhoto(camera);
+  // Le bouton ouvre directement l'appareil photo, comme chez Wave (plus de menu appareil / galerie).
+  const ajouter = async () => {
+    const photo = await prendrePhoto();
     if (!photo) return;
     if (etape.nom === 'recto') setEtape({ nom: 'verso', recto: photo });
     else if (etape.nom === 'verso') await lire(etape.recto, photo);
-  };
-  // Sur téléphone : appareil photo ou galerie ; sur le web : choix d'un fichier.
-  const ajouter = () => {
-    if (Platform.OS === 'web') { void photographier(false); return; }
-    Alert.alert('Photo de la carte grise', undefined, [
-      { text: 'Prendre une photo', onPress: () => void photographier(true) },
-      { text: 'Choisir dans la galerie', onPress: () => void photographier(false) },
-      { text: 'Annuler', style: 'cancel' },
-    ]);
   };
   const retour = () => {
     if (etape.nom === 'verso' || etape.nom === 'echec') setEtape({ nom: 'recto' });
@@ -202,7 +192,7 @@ export default function CarteGrise() {
   const pied = (
     <View style={{ flex: 1, gap: 10 }}>
       <View style={{ flexDirection: 'row' }}>
-        <BoutonPilule testID={verso ? 'photo-verso' : 'photo-recto'} libelle={verso ? 'PHOTO DU DOS' : 'PHOTO DU DEVANT'} icone="appareil" surAppui={ajouter} />
+        <BoutonPilule testID={verso ? 'photo-verso' : 'photo-recto'} libelle={verso ? 'PHOTO DU DOS' : 'PHOTO DU DEVANT'} icone="appareil" surAppui={() => void ajouter()} />
       </View>
       <View style={{ flexDirection: 'row' }}>
         <BoutonPilule testID="saisir-main" libelle="REMPLIR À LA MAIN" icone="crayon" ton="gris" surAppui={aLaMain} />
