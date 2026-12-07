@@ -75,6 +75,10 @@ jobs:
           sed -i 's#^SF:src/#SF:mobile/src/#' mobile/coverage/lcov.info
       - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         if: env.SONAR_TOKEN != ''
+        with:
+          # Sur une PR, le job échoue si la porte qualité (nouveau code seulement) n'est pas passée.
+          # Sur main, l'analyse alimente le tableau de bord sans bloquer.
+          args: ${{ github.event_name == 'pull_request' && '-Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300' || '' }}
 
   contrat:
     name: Contrat OpenAPI (lint)
