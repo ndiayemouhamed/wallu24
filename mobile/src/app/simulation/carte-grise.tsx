@@ -85,8 +85,8 @@ function DessinCarte({ verso }: { verso: boolean }) {
           </>
         ) : (
           <>
-            <SvgText x={28} y={46} fontSize={22} fontFamily={F.tresGras} fontWeight="800" fill="#FFFFFF" stroke="#E0473A" strokeWidth={1.6}>SN</SvgText>
-            <SvgText x={156} y={36} fontSize={10} fontFamily={F.tresGras} fontWeight="800" fill={ETIQUETTE} textAnchor="middle">RÉPUBLIQUE DU SÉNÉGAL</SvgText>
+            <SvgText x={28} y={46} fontSize={22} fontFamily={F.tresGras} fontWeight="700" fill="#E0473A">SN</SvgText>
+            <SvgText x={156} y={36} fontSize={10} fontFamily={F.tresGras} fontWeight="700" fill={ETIQUETTE} textAnchor="middle">RÉPUBLIQUE DU SÉNÉGAL</SvgText>
             <SvgText x={156} y={46} fontSize={6.2} fontFamily={F.gras} fill={VALEUR} textAnchor="middle">{'CERTIFICAT D\'IMMATRICULATION'}</SvgText>
             <Drapeau x={248} y={28} />
             <Champ x={30} y={64} etiquette="N° Immatriculation" valeur="AA-123-BB" lu largeur={56} />
@@ -101,16 +101,6 @@ function DessinCarte({ verso }: { verso: boolean }) {
           </>
         )}
       </Svg>
-    </View>
-  );
-}
-
-/** Conseil en image : grande icône, deux mots dessous. */
-function Conseil({ icone, mots }: { icone: 'viser' | 'soleil'; mots: string }) {
-  return (
-    <View style={s.conseil} accessible accessibilityLabel={mots}>
-      <View style={s.rondConseil}><Icone nom={icone} taille={30} couleur={C.vert} epaisseur={2.2} /></View>
-      <Texte style={{ fontSize: 14, lineHeight: 18, fontFamily: F.gras, textAlign: 'center' }}>{mots}</Texte>
     </View>
   );
 }
@@ -238,7 +228,7 @@ export default function CarteGrise() {
     );
   }
 
-  // Deux écrans distincts : le devant, puis le dos. Peu de texte, des images ; « à la main » à chaque écran.
+  // Deux écrans distincts : le devant, puis le dos. Une consigne claire, le dessin de la face ; « à la main » à chaque écran.
   const verso = etape.nom === 'verso';
   const pied = (
     <View style={{ flex: 1, gap: 10 }}>
@@ -252,31 +242,29 @@ export default function CarteGrise() {
   );
   return (
     <EcranCarte titre={verso ? 'Carte grise · 2 sur 2' : 'Carte grise · 1 sur 2'} surRetour={retour} surFermer={accueil} pied={pied} gap={18}>
-      <View style={s.faces}>
-        <Face numero={1} nom="Devant" testID="face-recto" photo={verso ? etape.recto : undefined} etat={verso ? 'prise' : 'maintenant'}
-          surRefaire={verso ? () => setEtape({ nom: 'recto' }) : undefined} />
-        <Face numero={2} nom="Dos" testID="face-verso" etat={verso ? 'maintenant' : 'ensuite'} />
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        {verso && <Icone nom="recharger" taille={28} couleur={C.orange} epaisseur={2.4} />}
-        <Texte accessibilityRole="header" style={{ flex: 1, minWidth: 0, fontSize: 26, lineHeight: 32, fontFamily: F.tresGras, color: V3.bleu }}>
-          {verso ? 'Retournez : le dos' : 'Le devant'}
-        </Texte>
-      </View>
+      {verso && (
+        <View testID="face-recto" accessible accessibilityLabel="Devant : photo prise" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <Icone nom="coche" taille={20} couleur={C.vert} epaisseur={3} />
+          <Texte style={{ fontSize: 16, fontFamily: F.gras, color: C.vert }}>Devant : photo prise</Texte>
+          <Pressable testID="face-recto-refaire" accessibilityRole="button" accessibilityLabel="Refaire la photo du devant" hitSlop={12}
+            onPress={() => setEtape({ nom: 'recto' })}>
+            <Texte style={{ fontSize: 16, fontFamily: F.gras, color: V3.bleu, textDecorationLine: 'underline' }}>Refaire</Texte>
+          </Pressable>
+        </View>
+      )}
+      <Texte accessibilityRole="header" style={{ fontSize: 24, lineHeight: 31, fontFamily: F.tresGras, color: V3.bleu }}>
+        {verso ? 'Retournez la carte et prenez le dos en photo' : 'Prenez en photo le devant de votre carte grise'}
+      </Texte>
       <DessinCarte verso={verso} />
-      <View style={s.conseils}>
-        <Conseil icone="viser" mots="Toute la carte" />
-        <Conseil icone="soleil" mots="Bonne lumière" />
-      </View>
+      <Texte testID="consigne" style={{ fontSize: 17, lineHeight: 24, color: C.encre }}>
+        Posez la carte à plat, dans un endroit éclairé. Toute la carte doit être visible.
+      </Texte>
     </EcranCarte>
   );
 }
 
 const s = StyleSheet.create({
   cadre: { width: '100%', aspectRatio: 1.45, maxHeight: 230, borderRadius: 20, backgroundColor: '#10153F', padding: 12, alignSelf: 'center' },
-  conseils: { flexDirection: 'row', gap: 10 },
-  conseil: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
-  rondConseil: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#F6FFF2', borderWidth: 1, borderColor: '#BFE3AE', alignItems: 'center', justifyContent: 'center' },
   faces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   face: { flexGrow: 1, flexBasis: 120, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 56, paddingHorizontal: 7, borderRadius: 16, borderWidth: 2, borderColor: V3.gris, backgroundColor: C.blanc },
   facePrise: { borderColor: C.vert, backgroundColor: '#F6FFF2' },
