@@ -26,6 +26,10 @@ updates:
     groups:
       backoffice-mineures:
         update-types: [minor, patch]
+    # TypeScript 7 : openapi-typescript et typescript-eslint ne l'acceptent pas encore.
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /mobile
@@ -56,6 +60,9 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "@react-native/*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # TypeScript : la version suit le SDK Expo.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directories:
@@ -71,6 +78,10 @@ updates:
     groups:
       images-docker:
         patterns: ["*"]
+    # Pas de version majeure automatique : Java (temurin, maven) et Node (LTS paires) changent à la main.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directories:
@@ -84,6 +95,11 @@ updates:
     groups:
       images-compose:
         patterns: ["*"]
+    # Pas de version majeure automatique : PostgreSQL ne lit pas les données d'une version
+    # majeure plus ancienne (montée = pg_dump / pg_upgrade, à la main).
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

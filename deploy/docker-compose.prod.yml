@@ -31,7 +31,7 @@ services:
       - caddy-config:/config
 
   postgres:
-    image: postgres:19-alpine
+    image: postgres:16-alpine
     restart: unless-stopped
     <<: *journaux
     environment:
