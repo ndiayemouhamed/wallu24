@@ -89,7 +89,7 @@ export class Session {
       return this.fetchFn(r);
     };
     const rep = await envoyer();
-    const chemin = new URL(requete.url, 'http://local').pathname;
+    const chemin = new URL(requete.url, 'https://local').pathname;
     if (rep.status !== 401 || chemin.includes('/auth/') || chemin.includes('/inscriptions')) return rep;
     return (await this.rafraichir()) ? envoyer() : rep;
   };

@@ -1,18 +1,21 @@
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import * as ImagePicker from 'expo-image-picker';
 import { Alert } from 'react-native';
 import { aVerifier, reponsesLues, type CarteGriseLue } from '../simulation/carteGrise';
 import { REPONSES_VIDES } from '../simulation/regles';
 import { BRANCHES, COMPAGNIES, fauxServeur, json, rendreApp } from './outils';
 
 jest.mock('expo-image-picker', () => ({
+  CameraType: { back: 'back', front: 'front' },
   requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })),
   launchCameraAsync: jest.fn(async () => ({ canceled: false, assets: [{ uri: 'file:///photo.jpg', mimeType: 'image/jpeg' }] })),
   launchImageLibraryAsync: jest.fn(async () => ({ canceled: false, assets: [{ uri: 'file:///photo.jpg', mimeType: 'image/jpeg' }] })),
 }));
 
-// Sur téléphone, un menu propose l'appareil photo ou la galerie : on choisit l'appareil photo.
+// Le bouton photo ouvre directement l'appareil photo arrière, sans menu.
 beforeEach(() => {
-  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, boutons) => { boutons?.[0]?.onPress?.(); });
+  jest.spyOn(Alert, 'alert');
+  jest.mocked(ImagePicker.launchCameraAsync).mockClear();
 });
 
 /** Carte fictive. */
@@ -43,6 +46,10 @@ it('lit le recto et le verso, puis ouvre le véhicule prérempli à vérifier', 
   const { fetchFn, appels } = fauxServeur({ ...base, 'POST /simulations/carte-grise/lecture': () => json(LUE) });
   const r = await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
   await photographierLesDeuxFaces();
+  // Appareil photo arrière ouvert directement pour chaque face, sans menu appareil / galerie.
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(ImagePicker.launchCameraAsync).toHaveBeenCalledTimes(2);
+  expect(ImagePicker.launchCameraAsync).toHaveBeenCalledWith(expect.objectContaining({ cameraType: 'back' }));
 
   await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
   expect(appels.filter((a) => a.chemin === '/simulations/carte-grise/lecture')).toHaveLength(1);
