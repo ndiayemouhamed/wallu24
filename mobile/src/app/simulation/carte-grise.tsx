@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useApiComplete } from '../../api/ContexteApi';
 import { accueil } from '../../session/navigation';
 import { lireCarteGrise, reponsesLues, type EchecLecture, type Photo } from '../../simulation/carteGrise';
@@ -15,8 +15,52 @@ import { BoutonPilule, EcranCarte, V3 } from '../../ui/v3';
 type Etape = { nom: 'recto' } | { nom: 'verso'; recto: Photo } | { nom: 'lecture'; recto: Photo; verso: Photo } | { nom: 'echec'; cause: EchecLecture };
 
 const ORANGE = C.orange;
+// Couleurs de la vraie carte grise sénégalaise (fond vert pâle, « SN » rouge, textes gris-vert).
+const FOND = '#DCEBDF';
+const BORD = '#9DBBA6';
+const SCEAU = '#B5CFBD';
+const ETIQUETTE = '#56665C';
+const VALEUR = '#1F2A24';
 
-/** Carte grise dessinée, zones lues en orange (maquettes Mobile-V6-CarteGrise-Photo et -Verso). */
+/** Étiquette (petit texte) et valeur de la carte, avec un surlignage orange pour ce qui est lu. */
+function Champ({ x, y, etiquette, valeur, lu, largeur = 70 }: { x: number; y: number; etiquette: string; valeur: string; lu?: boolean; largeur?: number }) {
+  return (
+    <>
+      <SvgText x={x} y={y} fontSize={6.5} fontFamily={F.gras} fill={ETIQUETTE}>{etiquette}</SvgText>
+      {lu && <Rect x={x - 3} y={y + 3} width={largeur} height={14} rx={3} fill={ORANGE} fillOpacity={0.28} stroke={ORANGE} strokeWidth={1.5} />}
+      <SvgText x={x} y={y + 13.5} fontSize={9.5} fontFamily={F.tresGras} fontWeight="700" fill={VALEUR}>{valeur}</SvgText>
+    </>
+  );
+}
+
+/** Fond commun : carte vert pâle et sceau (guilloche) au centre, comme l'original. */
+function FondCarte() {
+  return (
+    <>
+      <Rect x={18} y={18} width={264} height={160} rx={10} fill={FOND} stroke={BORD} strokeWidth={1.5} />
+      <Circle cx={190} cy={112} r={40} fill="none" stroke={SCEAU} strokeWidth={2} strokeDasharray="3 2" />
+      <Circle cx={190} cy={112} r={30} fill="none" stroke={SCEAU} strokeWidth={1.5} />
+      <Circle cx={190} cy={112} r={19} fill="none" stroke={SCEAU} strokeWidth={1.2} strokeDasharray="1.5 2" />
+    </>
+  );
+}
+
+/** Drapeau du Sénégal (vert, jaune étoilé, rouge). */
+function Drapeau({ x, y }: { x: number; y: number }) {
+  return (
+    <G>
+      <Rect x={x} y={y} width={8} height={16} fill="#00853F" />
+      <Rect x={x + 8} y={y} width={8} height={16} fill="#FDEF42" />
+      <Rect x={x + 16} y={y} width={8} height={16} fill="#E31B23" />
+      <Path d={`M${x + 12} ${y + 5}l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.5-2.5 1.5.6-2.8-2.1-1.9 2.8-.3z`} fill="#00853F" />
+    </G>
+  );
+}
+
+/**
+ * Carte grise dessinée d'après la vraie (vert pâle, « SN » rouge, drapeau, sceau), données fictives ;
+ * zones lues surlignées en orange (maquettes Mobile-V6-CarteGrise-Photo et -Verso).
+ */
 function DessinCarte({ verso }: { verso: boolean }) {
   return (
     <View style={s.cadre} accessible accessibilityRole="image"
@@ -24,29 +68,36 @@ function DessinCarte({ verso }: { verso: boolean }) {
       <Svg width="100%" height="100%" viewBox="0 0 300 196" preserveAspectRatio="xMidYMid meet">
         <Path d="M4 34V12a8 8 0 0 1 8-8h22M266 4h22a8 8 0 0 1 8 8v22M296 162v22a8 8 0 0 1-8 8h-22M34 192H12a8 8 0 0 1-8-8v-22"
           fill="none" stroke={ORANGE} strokeWidth={5} strokeLinecap="round" />
+        <FondCarte />
         {verso ? (
           <>
-            <Rect x={22} y={22} width={256} height={152} rx={12} fill="#ECEDEF" stroke="#9A9DA6" strokeWidth={2} />
-            {[40, 60].map((y) => <Rect key={y} x={38} y={y} width={60} height={8} rx={4} fill="#9A9DA6" />)}
-            <Rect x={110} y={40} width={70} height={8} rx={4} fill="#9A9DA6" /><Rect x={196} y={40} width={64} height={8} rx={4} fill={ORANGE} />
-            <Rect x={110} y={60} width={80} height={8} rx={4} fill="#9A9DA6" /><Rect x={196} y={60} width={50} height={8} rx={4} fill="#9A9DA6" />
-            <Rect x={38} y={80} width={60} height={8} rx={4} fill="#9A9DA6" /><Rect x={110} y={78} width={60} height={12} rx={4} fill={ORANGE} /><Rect x={196} y={78} width={50} height={12} rx={4} fill={ORANGE} />
-            <Rect x={38} y={100} width={60} height={8} rx={4} fill="#9A9DA6" /><Rect x={110} y={98} width={56} height={12} rx={4} fill={ORANGE} /><Rect x={196} y={98} width={30} height={12} rx={4} fill={ORANGE} />
-            <Rect x={38} y={122} width={60} height={8} rx={4} fill="#9A9DA6" /><Rect x={110} y={120} width={120} height={12} rx={4} fill={ORANGE} />
-            <Rect x={38} y={152} width={224} height={10} rx={3} fill="#6B6E75" />
+            <SvgText x={150} y={36} fontSize={8.5} fontFamily={F.tresGras} fontWeight="700" fill={ETIQUETTE} textAnchor="middle">CARACTÉRISTIQUES DU VÉHICULE</SvgText>
+            <Champ x={30} y={52} etiquette="Genre" valeur="VP" />
+            <Champ x={92} y={52} etiquette="Marque" valeur="TOYOTA" lu largeur={60} />
+            <Champ x={190} y={52} etiquette="Appellation commerciale" valeur="COROLLA" largeur={60} />
+            <Champ x={30} y={84} etiquette="Énergie" valeur="ESSENCE" lu largeur={52} />
+            <Champ x={92} y={84} etiquette="Puissance fiscale" valeur="8 CV" lu largeur={38} />
+            <Champ x={190} y={84} etiquette="Places assises" valeur="5" lu largeur={22} />
+            <Champ x={30} y={116} etiquette="Catégorie" valeur="Véhicule Particulier" lu largeur={110} />
+            <Champ x={190} y={116} etiquette="Cylindrée" valeur="1 600" lu largeur={38} />
+            <Rect x={26} y={150} width={248} height={18} rx={2} fill="#FFFFFF" fillOpacity={0.55} />
+            <SvgText x={32} y={162} fontSize={8} fontFamily="monospace" fill={VALEUR}>{'SN<<1000000000<<NOM<<PRENOM<<<<<'}</SvgText>
           </>
         ) : (
           <>
-            <Rect x={22} y={22} width={256} height={152} rx={12} fill="#DDE5FF" stroke="#7A88C9" strokeWidth={2} />
-            <SvgText x={38} y={52} fontSize={18} fontFamily={F.tresGras} fontWeight="800" fill={V3.bleu}>SN</SvgText>
-            <Rect x={84} y={38} width={130} height={10} rx={4} fill="#7A88C9" />
-            <Rect x={38} y={70} width={110} height={14} rx={4} fill={ORANGE} />
-            <Rect x={174} y={70} width={88} height={8} rx={4} fill="#7A88C9" />
-            <Rect x={38} y={94} width={90} height={8} rx={4} fill="#7A88C9" />
-            <Rect x={174} y={92} width={88} height={14} rx={4} fill={ORANGE} />
-            <Rect x={38} y={110} width={120} height={8} rx={4} fill="#7A88C9" />
-            <Rect x={38} y={126} width={70} height={8} rx={4} fill="#7A88C9" />
-            <Rect x={38} y={148} width={140} height={8} rx={4} fill="#7A88C9" />
+            <SvgText x={28} y={46} fontSize={22} fontFamily={F.tresGras} fontWeight="800" fill="#FFFFFF" stroke="#E0473A" strokeWidth={1.6}>SN</SvgText>
+            <SvgText x={156} y={36} fontSize={10} fontFamily={F.tresGras} fontWeight="800" fill={ETIQUETTE} textAnchor="middle">RÉPUBLIQUE DU SÉNÉGAL</SvgText>
+            <SvgText x={156} y={46} fontSize={6.2} fontFamily={F.gras} fill={VALEUR} textAnchor="middle">{'CERTIFICAT D\'IMMATRICULATION'}</SvgText>
+            <Drapeau x={248} y={28} />
+            <Champ x={30} y={64} etiquette="N° Immatriculation" valeur="AA-123-BB" lu largeur={56} />
+            <Champ x={108} y={64} etiquette="Date 1re mise en circulation" valeur="01/01/2015" />
+            <Champ x={208} y={64} etiquette="Date immatriculation" valeur="01/01/2020" />
+            <Champ x={30} y={94} etiquette="N° Titulaire" valeur="1000000000" />
+            <Champ x={108} y={94} etiquette="Titulaire" valeur="M. PRÉNOM NOM" lu largeur={90} />
+            <Champ x={30} y={124} etiquette="N° immat précédente" valeur="DK-0000" />
+            <Champ x={108} y={124} etiquette="Adresse, Commune" valeur="Dakar, Dakar" />
+            <Path d="M34 166c6-14 9 4 14-6s6-10 9 0 8-2 14-6" fill="none" stroke={VALEUR} strokeWidth={1.2} strokeLinecap="round" />
+            <Champ x={108} y={152} etiquette="Région / Département" valeur="DK/01" />
           </>
         )}
       </Svg>
