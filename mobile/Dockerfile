@@ -1,13 +1,13 @@
 # Version web de l'application mobile (react-native-web), servie par nginx (non root, port 8080).
 # L'API est relayée sous /api : une seule origine, pas de CORS.
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN EXPO_PUBLIC_API_URL=/api npx expo export --platform web --output-dir dist
 
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 # Correctifs de sécurité Alpine (openssl, brotli…) parus depuis la publication de l'image.
 USER root
 RUN apk upgrade --no-cache
