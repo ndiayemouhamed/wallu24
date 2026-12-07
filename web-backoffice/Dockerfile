@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+FROM nginxinc/nginx-unprivileged:1.30.8-alpine
 # Correctifs de sécurité Alpine (openssl, brotli…) parus depuis la publication de l'image.
 USER root
 RUN apk upgrade --no-cache
