@@ -27,18 +27,20 @@ const LUE: CarteGriseLue = {
 const VOITURE = { ...REPONSES_VIDES, brancheId: 1, categorie: 1 };
 const base = { 'GET /branches': () => json(BRANCHES), 'GET /compagnies': () => json(COMPAGNIES) };
 
+const DEVANT = 'Prenez en photo le devant de votre carte grise';
+const DOS = 'Retournez la carte et prenez le dos en photo';
+
 async function photographierLesDeuxFaces() {
   // Écran 1 : le devant, avec « Remplir à la main ».
-  expect(await screen.findByText('Le devant')).toBeTruthy();
+  expect(await screen.findByText(DEVANT)).toBeTruthy();
   expect(screen.getByTestId('saisir-main')).toBeTruthy();
-  expect(screen.getByTestId('face-recto')).toHaveProp('accessibilityLabel', '1. Devant : À prendre');
+  expect(screen.queryByTestId('face-recto')).toBeNull();
   await fireEvent.press(screen.getByTestId('photo-recto'));
-  // Écran 2 : le dos ; le devant est coché, « Remplir à la main » toujours là.
-  expect(await screen.findByText('Retournez : le dos')).toBeTruthy();
-  expect(screen.queryByText('Le devant')).toBeNull();
+  // Écran 2 : le dos ; « Devant : photo prise », « Remplir à la main » toujours là.
+  expect(await screen.findByText(DOS)).toBeTruthy();
+  expect(screen.queryByText(DEVANT)).toBeNull();
   expect(screen.getByTestId('saisir-main')).toBeTruthy();
-  expect(screen.getByTestId('face-recto')).toHaveProp('accessibilityLabel', '1. Devant : Photo prise');
-  expect(screen.getByTestId('face-verso')).toHaveProp('accessibilityLabel', '2. Dos : À prendre');
+  expect(screen.getByTestId('face-recto')).toHaveProp('accessibilityLabel', 'Devant : photo prise');
   await fireEvent.press(screen.getByTestId('photo-verso'));
 }
 
@@ -85,7 +87,7 @@ it('carte illisible : on peut reprendre les photos', async () => {
 
   expect(await screen.findByText('Photo pas claire')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('reprendre'));
-  expect(await screen.findByText('Le devant')).toBeTruthy();
+  expect(await screen.findByText(DEVANT)).toBeTruthy();
 });
 
 it('photo trop lourde (413) : message à part, pas « pas claire »', async () => {
@@ -102,7 +104,7 @@ it('« Refaire » reprend la photo du devant', async () => {
   await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
   await fireEvent.press(await screen.findByTestId('photo-recto'));
   await fireEvent.press(await screen.findByTestId('face-recto-refaire'));
-  expect(await screen.findByText('Le devant')).toBeTruthy();
+  expect(await screen.findByText(DEVANT)).toBeTruthy();
   expect(screen.queryByTestId('photo-verso')).toBeNull();
 });
 
