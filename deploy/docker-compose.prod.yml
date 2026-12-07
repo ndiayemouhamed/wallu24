@@ -11,7 +11,7 @@ x-journaux: &journaux
 
 services:
   caddy:
-    image: caddy:2.10-alpine
+    image: caddy:2.11-alpine
     restart: unless-stopped
     <<: *journaux
     depends_on: [site, backoffice, mobile-web, backend]
@@ -31,7 +31,7 @@ services:
       - caddy-config:/config
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     <<: *journaux
     environment:
@@ -51,7 +51,7 @@ services:
 
   # Le volume nommé appartient à root : on le donne une fois à l'utilisateur non root de MinIO.
   stockage-droits:
-    image: busybox:1.37
+    image: busybox:1.38
     command: ["chown", "-R", "65532:65532", "/data"]
     volumes:
       - objets:/data

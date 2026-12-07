@@ -4,7 +4,7 @@ name: walloo24
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_DB: walloo
       POSTGRES_USER: ${WALLOO_DB_OWNER_USER:-walloo_owner}
