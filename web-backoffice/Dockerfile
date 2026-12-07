@@ -1,12 +1,12 @@
 # Construction puis service statique par nginx (utilisateur non root, port 8080).
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 # Correctifs de sécurité Alpine (openssl, brotli…) parus depuis la publication de l'image.
 USER root
 RUN apk upgrade --no-cache

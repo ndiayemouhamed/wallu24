@@ -1,5 +1,5 @@
 # Site vitrine : fichiers statiques servis par nginx (utilisateur non root, port 8080).
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 # Correctifs de sécurité Alpine (openssl, brotli…) parus depuis la publication de l'image.
 USER root
 RUN apk upgrade --no-cache
