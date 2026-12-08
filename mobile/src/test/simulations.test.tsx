@@ -41,3 +41,18 @@ it('recalcule le prix d’un vieux devis et ouvre le nouveau', async () => {
   expect(appels.find((a) => a.methode === 'POST' && a.chemin === '/souscriptions/devis')?.corps).toMatchObject({ compagnie: 'AXA', garanties: ['RC', 'VOL'] });
 });
 
+
+it('compte et filtre les devis auto et moto', async () => {
+  const liste = [...LISTE, devis({ id: 'd-moto', vehicule: { ...LISTE[0].vehicule, categorie: 5 } })];
+  const { fetchFn } = fauxServeur({ ...CONNECTE, 'GET /souscriptions/devis': () => json(liste) });
+  await rendreApp(fetchFn, '/simulations', undefined, 'r'.repeat(40));
+  expect(await screen.findByText('Tous · 4')).toBeTruthy();
+  expect(screen.getByText('Auto · 3')).toBeTruthy();
+  expect(screen.getByText('Moto · 1')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('filtre-moto'));
+  expect(screen.getByTestId('devis-d-moto')).toBeTruthy();
+  expect(screen.queryByTestId('devis-d-valide')).toBeNull();
+  await fireEvent.press(screen.getByTestId('filtre-auto'));
+  expect(screen.queryByTestId('devis-d-moto')).toBeNull();
+  expect(screen.getByTestId('devis-d-valide')).toBeTruthy();
+});
