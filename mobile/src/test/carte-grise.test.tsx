@@ -16,6 +16,7 @@ jest.mock('expo-image-picker', () => ({
 beforeEach(() => {
   jest.spyOn(Alert, 'alert');
   jest.mocked(ImagePicker.launchCameraAsync).mockClear();
+  jest.mocked(ImagePicker.launchImageLibraryAsync).mockClear();
 });
 
 /** Carte fictive. */
@@ -97,6 +98,18 @@ it('photo trop lourde (413) : message à part, pas « pas claire »', async () =
 
   expect(await screen.findByText('Photo trop lourde')).toBeTruthy();
   expect(screen.queryByText('Photo pas claire')).toBeNull();
+});
+
+it('« Choisir dans la galerie » prend les deux faces dans la galerie, sans ouvrir l’appareil photo', async () => {
+  const { fetchFn, appels } = fauxServeur({ ...base, 'POST /simulations/carte-grise/lecture': () => json(LUE) });
+  const r = await rendreApp(fetchFn, '/simulation/carte-grise', VOITURE);
+  await fireEvent.press(await screen.findByTestId('galerie-recto'));
+  expect(await screen.findByText(DOS)).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('galerie-verso'));
+  await waitFor(() => expect(r.getPathname()).toBe('/simulation/vehicule'));
+  expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledTimes(2);
+  expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
+  expect(appels.filter((a) => a.chemin === '/simulations/carte-grise/lecture')).toHaveLength(1);
 });
 
 it('« Refaire » reprend la photo du devant', async () => {
