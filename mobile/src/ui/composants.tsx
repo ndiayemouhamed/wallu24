@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type TextProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icone, Picto, type NomIcone, type NomPicto } from './Icone';
@@ -16,7 +16,13 @@ export function Morceaux({ parties, separateur = ' · ', style }: { parties: str
   return (
     <View accessible accessibilityLabel={parties.join(separateur)} style={{ flexDirection: 'row', flexWrap: 'wrap', minWidth: 0 }}>
       {parties.map((p, i) => (
-        <Texte key={i} numberOfLines={/\s/.test(p.trim()) ? undefined : 1} style={[style, { flexShrink: 1 }]}>{i < parties.length - 1 ? `${p}${separateur}` : p}</Texte>
+        // Le séparateur est un texte à part, avec une marge : iOS supprime l'espace en fin de morceau (« Accident ·AB »).
+        <Fragment key={i}>
+          <Texte numberOfLines={/\s/.test(p.trim()) ? undefined : 1} style={[style, { flexShrink: 1 }]}>{p}</Texte>
+          {i < parties.length - 1 && (
+            <Texte style={[style, separateur.trim() !== separateur && { marginHorizontal: 4 }]}>{separateur.trim() || separateur}</Texte>
+          )}
+        </Fragment>
       ))}
     </View>
   );

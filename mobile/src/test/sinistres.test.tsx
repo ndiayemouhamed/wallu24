@@ -94,14 +94,32 @@ it("montre l'appel à l'assureur et les déclarations, puis ouvre la déclaratio
   });
   const r = await rendreApp(fetchFn, '/sinistres', undefined, 'r'.repeat(40));
   expect(await screen.findByText('Un accident ? Un vol ?')).toBeTruthy();
-  expect(await screen.findByLabelText('Appeler AXA, DK-482-BC')).toBeTruthy();
-  expect(screen.getByLabelText('Accident · DK-482-BC')).toBeTruthy();
+  expect(await screen.findByLabelText('Appeler AXA, voiture DK-482-BC')).toBeTruthy();
+  expect(screen.getByLabelText('Accident · Voiture · DK-482-BC')).toBeTruthy();
   expect(screen.getByLabelText('28/11/2026 · SIN-2026-000027')).toBeTruthy();
   expect(screen.getByText('En cours')).toBeTruthy();
   expect(screen.getByText('AXA : Un expert passera mardi.')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('declarer'));
   await waitFor(() => expect(r.getPathname()).toBe('/sinistres/declarer'));
   expect(await screen.findByText("Que s'est-il passé ?")).toBeTruthy();
+});
+
+it("met la déclaration avant l'appel, un appel par assureur, et distingue la moto", async () => {
+  const moto = enCours({ id: 'contrat-2', vehicule: { ...enCours().vehicule, immatriculation: 'DK-77-MT', categorie: 5 } });
+  const { fetchFn } = fauxServeur({
+    ...CONNECTE, 'GET /contrats': () => json(page([enCours(), moto])),
+    'GET /sinistres': () => json(pageSinistres([{ ...declaration, contrat: { ...declaration.contrat, id: 'contrat-2', immatriculation: 'DK-77-MT' } }])),
+    'GET /compagnies': () => json([{ code: 'AXA', nom: 'AXA Sénégal', telephone: '+221338000000' }]),
+  });
+  await rendreApp(fetchFn, '/sinistres', undefined, 'r'.repeat(40));
+  expect(await screen.findByLabelText('Appeler AXA, voiture DK-482-BC, moto DK-77-MT')).toBeTruthy();
+  expect(screen.getAllByTestId(/^appeler-/)).toHaveLength(1);
+  expect(screen.getByLabelText('Accident · Moto · DK-77-MT')).toBeTruthy();
+  const ordre = screen.toJSON() ? JSON.stringify(screen.toJSON()) : '';
+  expect(ordre.indexOf('"declarer"')).toBeLessThan(ordre.indexOf('"appeler-AXA"'));
+  await fireEvent.press(screen.getByTestId('declarer'));
+  expect(screen.getByLabelText('Moto DK-77-MT, AXA')).toBeTruthy();
+  expect(screen.getByLabelText('Voiture DK-482-BC, AXA')).toBeTruthy();
 });
 
 describe('moto', () => {
