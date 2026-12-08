@@ -45,6 +45,11 @@ export const ZONES_TUILES: { code: Zone; libelle: string; icone: NomIcone; coule
   { code: 'DESSOUS', libelle: 'Dessous', icone: 'auto', couleur: '#5A5F73' },
   { code: 'INCONNUE', libelle: 'Je ne sais pas', icone: 'points', couleur: '#6B6F7E' },
 ];
+/** Tuiles de la moto : pas de vitres, et le pictogramme de la moto pour le dessous. */
+export function zonesTuiles(moto: boolean): typeof ZONES_TUILES {
+  if (!moto) return ZONES_TUILES;
+  return ZONES_TUILES.filter((z) => z.code !== 'VITRES').map((z) => (z.code === 'DESSOUS' ? { ...z, icone: 'moto' as NomIcone } : z));
+}
 const LIBELLES_ZONES: Record<Zone, string> = Object.fromEntries([...ZONES_DESSIN, ...ZONES_TUILES].map((z) => [z.code, z.libelle])) as Record<Zone, string>;
 
 export const PHOTOS_MAX = 6;

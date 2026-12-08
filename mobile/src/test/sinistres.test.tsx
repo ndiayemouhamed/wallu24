@@ -1,6 +1,8 @@
+import { render } from '@testing-library/react-native';
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { CarteContratSinistre, DessinVoiture } from '../sinistres/composants';
 import { ajouterJours, aujourdhui } from '../simulation/offres';
-import { construireDemande, contratsDeclarables, dernierMessage, formaterHeure, libelleZones, saisieVide, verifierEtape } from '../sinistres/outils';
+import { construireDemande, contratsDeclarables, dernierMessage, formaterHeure, libelleZones, saisieVide, verifierEtape, zonesTuiles } from '../sinistres/outils';
 import { coordonnees, formaterAdresse } from '../sinistres/position';
 import { CONNECTE, contrat, fauxServeur, json, rendreApp } from './outils';
 
@@ -100,4 +102,18 @@ it("montre l'appel à l'assureur et les déclarations, puis ouvre la déclaratio
   await fireEvent.press(screen.getByTestId('declarer'));
   await waitFor(() => expect(r.getPathname()).toBe('/sinistres/declarer'));
   expect(await screen.findByText("Que s'est-il passé ?")).toBeTruthy();
+});
+
+describe('moto', () => {
+  it('dessine une moto et retire les vitres', async () => {
+    expect(zonesTuiles(false).map((z) => z.code)).toEqual(['VITRES', 'DESSOUS', 'INCONNUE']);
+    expect(zonesTuiles(true).map((z) => [z.code, z.icone])).toEqual([['DESSOUS', 'moto'], ['INCONNUE', 'points']]);
+    const moto = await render(<DessinVoiture zones={['AVANT', 'ARRIERE', 'GAUCHE', 'DROITE']} surChoix={() => {}} moto />);
+    expect(moto.getByTestId('dessin-moto')).toBeTruthy();
+    expect(moto.queryByTestId('dessin-voiture')).toBeNull();
+    const voiture = await render(<DessinVoiture zones={[]} surChoix={() => {}} />);
+    expect(voiture.getByTestId('dessin-voiture')).toBeTruthy();
+    const carte = await render(<CarteContratSinistre contrat={contrat() as never} moto />);
+    expect(carte.getByText(/la moto/)).toBeTruthy();
+  });
 });
