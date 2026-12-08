@@ -1,5 +1,5 @@
 import {
-  ajouterJours, aujourdhui, classerOffres, construireRequete, dateCourte, dateLongue, formulesPour, garantieProposee, prixDepart, vehiculeApi,
+  ajouterJours, aujourdhui, classerOffres, construireRequete, dateAbregee, dateCourte, dateFin, dateLongue, formulesPour, garantieProposee, prixDepart, vehiculeApi,
   type Resultat,
 } from '../simulation/offres';
 import { REPONSES_VIDES } from '../simulation/regles';
@@ -36,6 +36,14 @@ describe('Offres', () => {
     expect(ajouterJours('2026-11-30', 1)).toBe('2026-12-01');
     expect(dateCourte('2026-12-01')).toBe('01/12/2026');
     expect(dateLongue('2026-12-01')).toBe('mardi 1 décembre');
+    expect(dateAbregee('2027-07-08')).toBe('8 juil. 2027');
+  });
+  it('donne la date de fin comme le serveur (veille du même jour, n mois plus tard)', () => {
+    expect(dateFin('2026-12-09', 12)).toBe('2027-12-08');
+    expect(dateFin('2026-12-09', 1)).toBe('2027-01-08');
+    expect(dateFin('2026-12-01', 3)).toBe('2027-02-28');
+    expect(dateFin('2027-01-31', 1)).toBe('2027-02-27'); // 31 janv. + 1 mois = 28 févr., moins un jour
+    expect(dateFin('2027-12-31', 2)).toBe('2028-02-28'); // année bissextile : 29 févr. - 1
   });
 });
 

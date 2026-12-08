@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { ajouterJours, aujourdhui, dateAbregee, dateFin } from '../simulation/offres';
 import { BRANCHES, COMPAGNIES, fauxCalcul, fauxServeur, json, rendreApp, VOITURE } from './outils';
 
 // Un fichier par écran, le test qui navigue en dernier (le routeur garde son état après une navigation).
@@ -21,6 +22,20 @@ describe('Formules', () => {
     await fireEvent.press(screen.getByTestId('duree-12'));
     await waitFor(() => expect(screen.getByTestId('prix-ESSENTIEL')).toHaveTextContent('12\u202f000 F'));
     expect(simulations()).toHaveLength(6); // déjà calculé : pas de nouvel appel
+  });
+
+  it('laisse choisir la date de début et la date de fin', async () => {
+    const { fetchFn, appels } = fauxServeur(routes);
+    await rendreApp(fetchFn, '/simulation/formules', VOITURE);
+    await screen.findByTestId('prix-ESSENTIEL');
+    await fireEvent.press(screen.getByTestId('changer-dates'));
+    const debut = ajouterJours(aujourdhui(), 3);
+    await fireEvent.press(screen.getByTestId(`debut-${debut}`));
+    await fireEvent.press(screen.getByTestId('fin-5'));
+    expect(screen.getByTestId('periode')).toHaveTextContent(`Du ${dateAbregee(debut)} au ${dateAbregee(dateFin(debut, 5))} ·`);
+    await waitFor(() => expect(screen.getByTestId('prix-ESSENTIEL')).toHaveTextContent('5\u202f000 F'));
+    const derniere = appels.filter((a) => a.chemin === '/simulations/auto').at(-1);
+    expect(derniere?.corps).toMatchObject({ dureeMois: 5, dateDebut: debut });
   });
 
   it('montre « Patientez un instant » quand la limite de simulations est atteinte', async () => {
