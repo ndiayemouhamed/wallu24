@@ -12,7 +12,7 @@ import {
 } from '../../sinistres/composants';
 import {
   CONSTATS, construireDemande, envoyerPhoto, formaterHeure, libelleConstat, libelleType, libelleZones, PHOTOS_MAX, saisieVide,
-  TEMOINS_MAX, TYPES, verifierEtape, ZONES_TUILES, type Erreurs, type Saisie, type Zone,
+  TEMOINS_MAX, TYPES, verifierEtape, zonesTuiles, type Erreurs, type Saisie, type Zone,
 } from '../../sinistres/outils';
 import { lieuIci } from '../../sinistres/position';
 import { EcranPanne } from '../../ui/EcranPanne';
@@ -20,7 +20,7 @@ import { Icone } from '../../ui/Icone';
 import { MessageErreur, Texte } from '../../ui/composants';
 import { Chargement } from '../../ui/souscription';
 import { C, ECHELLE_MAX, F } from '../../ui/theme';
-import { BoutonPilule, EcranCarte, Note, V3 } from '../../ui/v3';
+import { BoutonPilule, EcranCarte, estVehiculeMoto, Note, V3 } from '../../ui/v3';
 
 type Etape = 1 | 2 | 3 | 4;
 
@@ -58,6 +58,7 @@ export default function DeclarerSinistre() {
   if (panne) return <EcranPanne panne={panne} surReessayer={charger} surRevenir={retour} />;
   if (!contrat) return message ? <View style={{ flex: 1, padding: 24 }}><MessageErreur>{message}</MessageErreur></View> : <Chargement libelle="Chargement du contrat" />;
 
+  const moto = estVehiculeMoto(contrat.vehicule);
   const maj = (champ: Partial<Saisie>, efface?: keyof Erreurs) => {
     setSaisie((s) => ({ ...s, ...champ }));
     if (efface) setErreurs((e) => ({ ...e, [efface]: undefined }));
@@ -133,7 +134,7 @@ export default function DeclarerSinistre() {
 
       {etape === 1 && (
         <>
-          <CarteContratSinistre contrat={contrat} />
+          <CarteContratSinistre contrat={contrat} moto={moto} />
           <TitreQuestion>Que s'est-il passé ?</TitreQuestion>
           <Tuiles prefixe="type" choix={TYPES.map((t) => ({ ...t, code: t.code }))} valeur={saisie.type} erreur={erreurs.type}
             surChoix={(type) => maj({ type }, 'type')} />
@@ -231,9 +232,9 @@ export default function DeclarerSinistre() {
 
       {etape === 3 && (
         <>
-          <TitreQuestion sous="Touchez les endroits touchés">Où votre voiture est-elle abîmée ?</TitreQuestion>
-          <DessinVoiture zones={saisie.zones} surChoix={basculerZone} />
-          <Tuiles prefixe="zone" choix={ZONES_TUILES} valeur={saisie.zones} hauteur={76} multiple surChoix={basculerZone} />
+          <TitreQuestion sous="Touchez les endroits touchés">{`Où votre ${moto ? 'moto' : 'voiture'} est-elle abîmée ?`}</TitreQuestion>
+          <DessinVoiture zones={saisie.zones} surChoix={basculerZone} moto={moto} />
+          <Tuiles prefixe="zone" choix={zonesTuiles(moto)} valeur={saisie.zones} hauteur={76} multiple surChoix={basculerZone} />
           <TitreQuestion sous="Les dégâts, l'autre véhicule, le constat">Photos</TitreQuestion>
           <View style={s.photos}>
             {saisie.photos.map((p, i) => (
@@ -264,7 +265,7 @@ export default function DeclarerSinistre() {
 
       {etape === 4 && (
         <>
-          <CarteContratSinistre contrat={contrat} />
+          <CarteContratSinistre contrat={contrat} moto={moto} />
           <Bloc titre="Ce qui s'est passé" surModifier={() => setEtape(1)} lignes={[
             ['Type', libelleType(saisie.type!)], ['Quand', `${saisie.date} à ${saisie.heure}`], ['Où', saisie.lieu.trim()],
           ]} />

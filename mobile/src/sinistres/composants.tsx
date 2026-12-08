@@ -23,7 +23,7 @@ export function EtapesSinistre({ etape }: { etape: 1 | 2 | 3 }) {
 }
 
 /** Rappel du contrat : ce que l'application sait déjà et ne demande pas. */
-export function CarteContratSinistre({ contrat }: { contrat: Contrat }) {
+export function CarteContratSinistre({ contrat, moto = false }: { contrat: Contrat; moto?: boolean }) {
   return (
     <View style={s.contrat}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -36,7 +36,7 @@ export function CarteContratSinistre({ contrat }: { contrat: Contrat }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Icone nom="coche" taille={16} couleur={C.vert} epaisseur={2.6} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Morceaux parties={['Déjà rempli : vous, la voiture, le contrat', contrat.numero]} separateur=" " style={{ fontSize: 12, fontFamily: F.gras, color: C.vert }} />
+          <Morceaux parties={[`Déjà rempli : vous, ${moto ? 'la moto' : 'la voiture'}, le contrat`, contrat.numero]} separateur=" " style={{ fontSize: 12, fontFamily: F.gras, color: C.vert }} />
         </View>
       </View>
     </View>
@@ -120,8 +120,8 @@ export function Deux({ children }: { children: ReactNode }) {
   );
 }
 
-/** Vue de dessus de la voiture ; les côtés choisis passent en orange. */
-export function DessinVoiture({ zones, surChoix }: { zones: Zone[]; surChoix: (z: Zone) => void }) {
+/** Vue de dessus de la voiture, ou de la moto si `moto` ; les côtés choisis passent en orange. */
+export function DessinVoiture({ zones, surChoix, moto = false }: { zones: Zone[]; surChoix: (z: Zone) => void; moto?: boolean }) {
   const a = (z: Zone) => zones.includes(z);
   const position: Record<string, object> = {
     AVANT: { top: 0, alignSelf: 'center' }, ARRIERE: { bottom: 0, alignSelf: 'center' },
@@ -129,16 +129,32 @@ export function DessinVoiture({ zones, surChoix }: { zones: Zone[]; surChoix: (z
   };
   return (
     <View style={{ height: 250, marginHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={96} height={170} viewBox="0 0 96 170">
-        <Rect x={8} y={6} width={80} height={158} rx={30} fill={C.blanc} stroke={V3.bleu} strokeWidth={3} />
-        <Rect x={20} y={42} width={56} height={30} rx={8} fill="#DCE9F5" stroke={V3.bleu} strokeWidth={2} />
-        <Rect x={22} y={80} width={52} height={40} rx={6} fill={C.blanc} stroke={V3.bleu} strokeWidth={2} />
-        <Rect x={20} y={126} width={56} height={22} rx={7} fill="#DCE9F5" stroke={V3.bleu} strokeWidth={2} />
-        {a('AVANT') && <Path d="M8 22 Q48 0 88 22 L88 34 Q48 22 8 34Z" fill="#FFE1D2" stroke={C.orange} strokeWidth={2} />}
-        {a('ARRIERE') && <Path d="M8 148 Q48 170 88 148 L88 136 Q48 148 8 136Z" fill="#FFE1D2" stroke={C.orange} strokeWidth={2} />}
-        {a('GAUCHE') && <Path d="M8 50 L8 120" stroke={C.orange} strokeWidth={6} strokeLinecap="round" />}
-        {a('DROITE') && <Path d="M88 50 L88 120" stroke={C.orange} strokeWidth={6} strokeLinecap="round" />}
-      </Svg>
+      {moto ? (
+        <Svg testID="dessin-moto" width={96} height={170} viewBox="0 0 96 170">
+          <Rect x={39} y={6} width={18} height={40} rx={9} fill="#3A3F55" stroke={V3.bleu} strokeWidth={2} />
+          <Rect x={39} y={124} width={18} height={40} rx={9} fill="#3A3F55" stroke={V3.bleu} strokeWidth={2} />
+          <Path d="M14 40 Q48 30 82 40" fill="none" stroke={V3.bleu} strokeWidth={4} strokeLinecap="round" />
+          <Rect x={8} y={34} width={12} height={8} rx={4} fill="#DCE9F5" stroke={V3.bleu} strokeWidth={2} />
+          <Rect x={76} y={34} width={12} height={8} rx={4} fill="#DCE9F5" stroke={V3.bleu} strokeWidth={2} />
+          <Rect x={29} y={48} width={38} height={38} rx={17} fill="#DCE9F5" stroke={V3.bleu} strokeWidth={2.5} />
+          <Rect x={33} y={84} width={30} height={46} rx={13} fill={C.blanc} stroke={V3.bleu} strokeWidth={2.5} />
+          {a('AVANT') && <Path d="M30 22 Q48 -2 66 22" fill="none" stroke={C.orange} strokeWidth={6} strokeLinecap="round" />}
+          {a('ARRIERE') && <Path d="M30 148 Q48 172 66 148" fill="none" stroke={C.orange} strokeWidth={6} strokeLinecap="round" />}
+          {a('GAUCHE') && <Path d="M22 56 L22 122" stroke={C.orange} strokeWidth={6} strokeLinecap="round" />}
+          {a('DROITE') && <Path d="M74 56 L74 122" stroke={C.orange} strokeWidth={6} strokeLinecap="round" />}
+        </Svg>
+      ) : (
+        <Svg testID="dessin-voiture" width={96} height={170} viewBox="0 0 96 170">
+          <Rect x={8} y={6} width={80} height={158} rx={30} fill={C.blanc} stroke={V3.bleu} strokeWidth={3} />
+          <Rect x={20} y={42} width={56} height={30} rx={8} fill="#DCE9F5" stroke={V3.bleu} strokeWidth={2} />
+          <Rect x={22} y={80} width={52} height={40} rx={6} fill={C.blanc} stroke={V3.bleu} strokeWidth={2} />
+          <Rect x={20} y={126} width={56} height={22} rx={7} fill="#DCE9F5" stroke={V3.bleu} strokeWidth={2} />
+          {a('AVANT') && <Path d="M8 22 Q48 0 88 22 L88 34 Q48 22 8 34Z" fill="#FFE1D2" stroke={C.orange} strokeWidth={2} />}
+          {a('ARRIERE') && <Path d="M8 148 Q48 170 88 148 L88 136 Q48 148 8 136Z" fill="#FFE1D2" stroke={C.orange} strokeWidth={2} />}
+          {a('GAUCHE') && <Path d="M8 50 L8 120" stroke={C.orange} strokeWidth={6} strokeLinecap="round" />}
+          {a('DROITE') && <Path d="M88 50 L88 120" stroke={C.orange} strokeWidth={6} strokeLinecap="round" />}
+        </Svg>
+      )}
       {ZONES_DESSIN.map((z) => (
         <Pressable key={z.code} testID={`zone-${z.code}`} accessibilityRole="checkbox" accessibilityState={{ checked: a(z.code) }} accessibilityLabel={z.libelle}
           onPress={() => surChoix(z.code)} style={[s.zone, position[z.code], a(z.code) ? s.zoneActive : null]}>
