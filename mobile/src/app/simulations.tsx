@@ -25,6 +25,7 @@ export default function MesSimulations() {
   const [maintenant, setMaintenant] = useState(Date.now());
   const [occupe, setOccupe] = useState<string | null>(null);
   const [recherche, setRecherche] = useState('');
+  const [branche, setBranche] = useState<'tous' | 'auto' | 'moto'>('tous');
 
   const charger = useCallback(async () => {
     setPanne(null);
@@ -54,9 +55,15 @@ export default function MesSimulations() {
   };
 
   const filtre = recherche.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const visibles = devis.filter((d) => !filtre
+  const motos = devis.filter((d) => estVehiculeMoto(d.vehicule)).length;
+  const puces = [
+    { cle: 'tous' as const, libelle: 'Tous', nombre: devis.length, icone: null },
+    { cle: 'auto' as const, libelle: 'Auto', nombre: devis.length - motos, icone: 'auto' as const },
+    { cle: 'moto' as const, libelle: 'Moto', nombre: motos, icone: 'moto' as const },
+  ].filter((p) => p.cle === 'tous' || p.nombre > 0);
+  const visibles = devis.filter((d) => (branche === 'tous' || (branche === 'moto') === estVehiculeMoto(d.vehicule)) && (!filtre
     || d.vehicule.immatriculation.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(filtre)
-    || d.compagnie.nom.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(filtre));
+    || d.compagnie.nom.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(filtre)));
 
   const pied = <BoutonPilule testID="nouvelle-simulation" libelle="NOUVELLE SIMULATION" icone="auto" surAppui={() => { recommencer(); router.push('/simulation/branche'); }} />;
 
@@ -68,8 +75,16 @@ export default function MesSimulations() {
           placeholderTextColor="#6B6E75" autoCapitalize="characters" style={s.saisie} />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <View style={[s.puce, { backgroundColor: V3.bleu }]}><Texte style={{ fontSize: 13, fontFamily: F.gras, color: C.blanc }}>{`Tous · ${devis.length}`}</Texte></View>
-        <View style={s.puce}><Icone nom="auto" taille={18} couleur={V3.bleu} epaisseur={2} /><Texte style={{ fontSize: 13, fontFamily: F.gras }}>{`Auto · ${devis.length}`}</Texte></View>
+        {puces.map((p) => {
+          const actif = branche === p.cle;
+          return (
+            <Pressable key={p.cle} testID={`filtre-${p.cle}`} accessibilityRole="button" accessibilityState={{ selected: actif }}
+              onPress={() => setBranche(p.cle)} style={[s.puce, actif && { backgroundColor: V3.bleu }]}>
+              {p.icone && <Icone nom={p.icone} taille={18} couleur={actif ? C.blanc : V3.bleu} epaisseur={2} />}
+              <Texte style={{ fontSize: 13, fontFamily: F.gras, color: actif ? C.blanc : undefined }}>{`${p.libelle} · ${p.nombre}`}</Texte>
+            </Pressable>
+          );
+        })}
       </View>
       {panne?.type === 'saisie' && <MessageErreur>{panne.probleme.detail ?? "L'action n'a pas abouti."}</MessageErreur>}
       {devis.length === 0 && (
