@@ -2,7 +2,7 @@ import { render } from '@testing-library/react-native';
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { CarteContratSinistre, DessinVoiture } from '../sinistres/composants';
 import { ajouterJours, aujourdhui } from '../simulation/offres';
-import { construireDemande, contratsDeclarables, dernierMessage, formaterHeure, libelleZones, saisieVide, verifierEtape, zonesTuiles } from '../sinistres/outils';
+import { construireDemande, contratsDeclarables, dernierMessage, formaterHeure, libelleZones, saisieVide, typesSinistre, verifierEtape, zonesTuiles } from '../sinistres/outils';
 import { coordonnees, formaterAdresse } from '../sinistres/position';
 import { CONNECTE, contrat, fauxServeur, json, rendreApp } from './outils';
 
@@ -105,7 +105,9 @@ it("montre l'appel à l'assureur et les déclarations, puis ouvre la déclaratio
 });
 
 describe('moto', () => {
-  it('dessine une moto et retire les vitres', async () => {
+  it('dessine une moto et retire les vitres et le bris de glace', async () => {
+    expect(typesSinistre(false).map((t) => t.code)).toContain('BRIS_DE_GLACE');
+    expect(typesSinistre(true).map((t) => t.code)).toEqual(['ACCIDENT', 'VOL', 'INCENDIE', 'VANDALISME', 'AUTRE']);
     expect(zonesTuiles(false).map((z) => z.code)).toEqual(['VITRES', 'DESSOUS', 'INCONNUE']);
     expect(zonesTuiles(true).map((z) => [z.code, z.icone])).toEqual([['DESSOUS', 'moto'], ['INCONNUE', 'points']]);
     const moto = await render(<DessinVoiture zones={['AVANT', 'ARRIERE', 'GAUCHE', 'DROITE']} surChoix={() => {}} moto />);

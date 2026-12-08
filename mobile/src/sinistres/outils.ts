@@ -45,6 +45,10 @@ export const ZONES_TUILES: { code: Zone; libelle: string; icone: NomIcone; coule
   { code: 'DESSOUS', libelle: 'Dessous', icone: 'auto', couleur: '#5A5F73' },
   { code: 'INCONNUE', libelle: 'Je ne sais pas', icone: 'points', couleur: '#6B6F7E' },
 ];
+/** Types proposés : pas de bris de glace pour une moto. */
+export function typesSinistre(moto: boolean): typeof TYPES {
+  return moto ? TYPES.filter((t) => t.code !== 'BRIS_DE_GLACE') : TYPES;
+}
 /** Tuiles de la moto : pas de vitres, et le pictogramme de la moto pour le dessous. */
 export function zonesTuiles(moto: boolean): typeof ZONES_TUILES {
   if (!moto) return ZONES_TUILES;

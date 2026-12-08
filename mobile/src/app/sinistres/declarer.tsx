@@ -12,7 +12,7 @@ import {
 } from '../../sinistres/composants';
 import {
   CONSTATS, construireDemande, envoyerPhoto, formaterHeure, libelleConstat, libelleType, libelleZones, PHOTOS_MAX, saisieVide,
-  TEMOINS_MAX, TYPES, verifierEtape, zonesTuiles, type Erreurs, type Saisie, type Zone,
+  TEMOINS_MAX, typesSinistre, verifierEtape, zonesTuiles, type Erreurs, type Saisie, type Zone,
 } from '../../sinistres/outils';
 import { lieuIci } from '../../sinistres/position';
 import { EcranPanne } from '../../ui/EcranPanne';
@@ -136,7 +136,7 @@ export default function DeclarerSinistre() {
         <>
           <CarteContratSinistre contrat={contrat} moto={moto} />
           <TitreQuestion>Que s'est-il passé ?</TitreQuestion>
-          <Tuiles prefixe="type" choix={TYPES.map((t) => ({ ...t, code: t.code }))} valeur={saisie.type} erreur={erreurs.type}
+          <Tuiles prefixe="type" choix={typesSinistre(moto)} valeur={saisie.type} erreur={erreurs.type}
             surChoix={(type) => maj({ type }, 'type')} />
           <TitreQuestion>Quand ?</TitreQuestion>
           <Deux>
