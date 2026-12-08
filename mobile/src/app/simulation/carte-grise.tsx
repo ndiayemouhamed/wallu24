@@ -138,13 +138,14 @@ function Face({ numero, nom, photo, etat, surRefaire, testID }: {
 }
 
 /**
- * Photo : ouvre directement l'appareil photo arrière. Sur le web, `capture` ouvre l'appareil photo
- * du téléphone (un ordinateur propose un fichier). Appareil refusé : la galerie. null si annulée.
+ * Photo : `appareil` ouvre directement l'appareil photo arrière. Sur le web, `capture` ouvre l'appareil
+ * photo du téléphone (un ordinateur propose un fichier). Appareil refusé : la galerie.
+ * `galerie` ouvre la galerie (sur le web, le sélecteur de fichiers, sans `capture`). null si annulée.
  */
-async function prendrePhoto(): Promise<Photo | null> {
+async function prendrePhoto(source: 'appareil' | 'galerie'): Promise<Photo | null> {
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, allowsEditing: false, cameraType: ImagePicker.CameraType.back };
-  const droit = await ImagePicker.requestCameraPermissionsAsync();
-  const choix = droit.granted ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  const appareil = source === 'appareil' && (await ImagePicker.requestCameraPermissionsAsync()).granted;
+  const choix = appareil ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   const a = choix.canceled ? null : choix.assets?.[0];
   return a ? { uri: a.uri, file: a.file ?? undefined, typeMime: a.mimeType ?? undefined } : null;
 }
@@ -182,9 +183,9 @@ export default function CarteGrise() {
     }
   };
 
-  // Le bouton ouvre directement l'appareil photo, comme chez Wave (plus de menu appareil / galerie).
-  const ajouter = async () => {
-    const photo = await prendrePhoto();
+  // « Photo » ouvre directement l'appareil photo, comme chez Wave ; « Galerie » pour une photo déjà prise.
+  const ajouter = async (source: 'appareil' | 'galerie') => {
+    const photo = await prendrePhoto(source);
     if (!photo) return;
     if (etape.nom === 'recto') setEtape({ nom: 'verso', recto: photo });
     else if (etape.nom === 'verso') await lire(etape.recto, photo);
@@ -228,12 +229,15 @@ export default function CarteGrise() {
     );
   }
 
-  // Deux écrans distincts : le devant, puis le dos. Une consigne claire, le dessin de la face ; « à la main » à chaque écran.
+  // Deux écrans distincts : le devant, puis le dos. Une consigne claire, le dessin de la face ; galerie et « à la main » à chaque écran.
   const verso = etape.nom === 'verso';
   const pied = (
     <View style={{ flex: 1, gap: 10 }}>
       <View style={{ flexDirection: 'row' }}>
-        <BoutonPilule testID={verso ? 'photo-verso' : 'photo-recto'} libelle={verso ? 'PHOTO DU DOS' : 'PHOTO DU DEVANT'} icone="appareil" surAppui={() => void ajouter()} />
+        <BoutonPilule testID={verso ? 'photo-verso' : 'photo-recto'} libelle={verso ? 'PHOTO DU DOS' : 'PHOTO DU DEVANT'} icone="appareil" surAppui={() => void ajouter('appareil')} />
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        <BoutonPilule testID={verso ? 'galerie-verso' : 'galerie-recto'} libelle="CHOISIR DANS LA GALERIE" icone="image" ton="bleu" surAppui={() => void ajouter('galerie')} />
       </View>
       <View style={{ flexDirection: 'row' }}>
         <BoutonPilule testID="saisir-main" libelle="REMPLIR À LA MAIN" icone="crayon" ton="gris" surAppui={aLaMain} />
