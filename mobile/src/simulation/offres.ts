@@ -127,6 +127,17 @@ export function ajouterJours(date: string, jours: number): string {
   d.setUTCDate(d.getUTCDate() + jours);
   return d.toISOString().slice(0, 10);
 }
+/**
+ * Dernier jour couvert : veille du même jour, `mois` mois plus tard (comme le serveur :
+ * `plusMonths(mois).minusDays(1)`, le jour étant ramené au dernier du mois s'il n'existe pas).
+ */
+export function dateFin(debut: string, mois: number): string {
+  const [a, m, j] = debut.split('-').map(Number);
+  const cible = new Date(Date.UTC(a, m - 1 + mois, 1));
+  const dernier = new Date(Date.UTC(cible.getUTCFullYear(), cible.getUTCMonth() + 1, 0)).getUTCDate();
+  cible.setUTCDate(Math.min(j, dernier));
+  return ajouterJours(cible.toISOString().slice(0, 10), -1);
+}
 /** 2026-12-01 → 01/12/2026 */
 export function dateCourte(date: string): string {
   const [a, m, j] = date.split('-');
@@ -134,8 +145,14 @@ export function dateCourte(date: string): string {
 }
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 /** 2026-12-01 → « mardi 1 décembre » */
 export function dateLongue(date: string): string {
   const d = new Date(`${date}T00:00:00Z`);
   return `${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOIS[d.getUTCMonth()]}`;
+}
+/** 2027-12-08 → « 8 déc. 2027 » */
+export function dateAbregee(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  return `${d.getUTCDate()} ${MOIS_COURTS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }

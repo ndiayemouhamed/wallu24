@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSimulation } from '../../simulation/ContexteSimulation';
-import { ajouterJours, aujourdhui, construireRequete, dateLongue, DUREES, formulesPour, prixDepart, valeurRequise } from '../../simulation/offres';
+import { ajouterJours, aujourdhui, construireRequete, dateAbregee, dateFin, dateLongue, DUREES, formulesPour, prixDepart, valeurRequise } from '../../simulation/offres';
 import { estMoto, formaterMontant, libelleCarburant, libelleMoto, signatureTarif } from '../../simulation/regles';
 import { useTarifs } from '../../simulation/useTarifs';
 import { EcranPanne } from '../../ui/EcranPanne';
@@ -19,12 +19,19 @@ function Niveau({ n }: { n: number }) {
   );
 }
 
-/** Étape 2 sur 3 : durée, date de début et formule, avec le prix de départ de chaque formule. */
+/** Jours proposés pour le début, à partir d'aujourd'hui. */
+const JOURS_DEBUT = 31;
+
+/**
+ * Étape 2 sur 3 : durée (ou dates de début et de fin), formule, avec le prix de départ de chaque formule.
+ * La fin se choisit parmi les 12 échéances mensuelles : le tarif est au mois (prime annuelle × mois / 12).
+ */
 export default function Formules() {
   const { reponses: r, modifier } = useSimulation();
   const [choixDate, setChoixDate] = useState(false);
   const jour = aujourdhui();
   const dateDebut = r.dateDebut ?? ajouterJours(jour, 1);
+  const fin = dateFin(dateDebut, r.dureeMois);
   const FORMULES = formulesPour(r);
   const requetes = useMemo(() => Object.fromEntries(FORMULES.map((f) => [f.code, construireRequete(r, f.garanties, r.dureeMois, dateDebut)])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -60,26 +67,48 @@ export default function Formules() {
           })}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
-          <Texte style={{ fontSize: 14, color: C.gris }}>{`À partir du ${dateLongue(dateDebut)} · `}</Texte>
-          <Pressable accessibilityRole="button" accessibilityLabel="Changer la date de début" onPress={() => setChoixDate(!choixDate)} hitSlop={10}>
-            <Texte style={{ fontSize: 14, fontFamily: F.gras, color: C.bleu, textDecorationLine: 'underline' }}>changer</Texte>
+          <Texte testID="periode" style={{ fontSize: 14, color: C.gris }}>{`Du ${dateAbregee(dateDebut)} au ${dateAbregee(fin)} · `}</Texte>
+          <Pressable testID="changer-dates" accessibilityRole="button" accessibilityLabel={choixDate ? 'Fermer le choix des dates' : 'Changer les dates de début et de fin'}
+            accessibilityState={{ expanded: choixDate }} onPress={() => setChoixDate(!choixDate)} hitSlop={10}>
+            <Texte style={{ fontSize: 14, fontFamily: F.gras, color: C.bleu, textDecorationLine: 'underline' }}>{choixDate ? 'fermer' : 'changer'}</Texte>
           </Pressable>
         </View>
         {choixDate && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Date de début">
-            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
-              const d = ajouterJours(jour, n);
-              const choisie = d === dateDebut;
-              const [jourSemaine, num] = dateLongue(d).split(' ');
-              return (
-                <Pressable key={d} accessibilityRole="radio" accessibilityState={{ checked: choisie }} accessibilityLabel={n === 0 ? "Aujourd'hui" : dateLongue(d)}
-                  onPress={() => { modifier({ dateDebut: d }); setChoixDate(false); }} style={[s.jour, choisie && s.puceChoisie]}>
-                  <Texte style={{ fontSize: 12, color: choisie ? C.blanc : C.gris }}>{n === 0 ? "aujourd'hui" : jourSemaine.slice(0, 3)}</Texte>
-                  <Texte style={{ fontSize: 20, fontFamily: F.tresGras, color: choisie ? C.blanc : C.encre }}>{num}</Texte>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <View style={{ gap: 8 }}>
+            <Texte style={s.etiquette}>Début</Texte>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Date de début">
+              {Array.from({ length: JOURS_DEBUT }, (_, n) => {
+                const d = ajouterJours(jour, n);
+                const choisie = d === dateDebut;
+                const [jourSemaine, num] = dateLongue(d).split(' ');
+                const mois = dateAbregee(d).split(' ')[1];
+                return (
+                  <Pressable key={d} testID={`debut-${d}`} accessibilityRole="radio" accessibilityState={{ checked: choisie }} accessibilityLabel={n === 0 ? "Aujourd'hui" : dateLongue(d)}
+                    onPress={() => modifier({ dateDebut: d })} style={[s.jour, choisie && s.puceChoisie]}>
+                    <Texte style={{ fontSize: 12, color: choisie ? C.blanc : C.gris }}>{n === 0 ? "auj." : jourSemaine.slice(0, 3)}</Texte>
+                    <Texte style={{ fontSize: 20, fontFamily: F.tresGras, color: choisie ? C.blanc : C.encre }}>{num}</Texte>
+                    <Texte style={{ fontSize: 11, color: choisie ? C.blanc : C.gris }}>{mois}</Texte>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            <Texte style={s.etiquette}>Fin</Texte>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Date de fin">
+              {Array.from({ length: 12 }, (_, i) => {
+                const mois = i + 1;
+                const d = dateFin(dateDebut, mois);
+                const choisie = mois === r.dureeMois;
+                return (
+                  <Pressable key={mois} testID={`fin-${mois}`} accessibilityRole="radio" accessibilityState={{ checked: choisie }}
+                    accessibilityLabel={`Jusqu'au ${dateLongue(d)}, ${mois} mois`}
+                    onPress={() => modifier({ dureeMois: mois })} style={[s.fin, choisie && s.puceChoisie]}>
+                    <Texte style={{ fontSize: 14, fontFamily: F.tresGras, color: choisie ? C.blanc : C.encre }}>{dateAbregee(d)}</Texte>
+                    <Texte style={{ fontSize: 11, color: choisie ? C.blanc : C.gris }}>{`${mois} mois`}</Texte>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
         )}
 
         {panne?.type === 'saisie' && !nonSupportee && <MessageErreur>{panne.probleme.detail ?? 'Une réponse est à vérifier.'}</MessageErreur>}
@@ -140,7 +169,9 @@ const s = StyleSheet.create({
   sousTitre: { fontSize: 16, fontFamily: F.tresGras, color: C.bleu },
   puce: { flex: 1, height: 52, borderRadius: 14, borderWidth: 1, borderColor: C.ligne, alignItems: 'center', justifyContent: 'center' },
   puceChoisie: { backgroundColor: C.bleu, borderColor: C.bleu },
-  jour: { width: 64, height: 68, borderRadius: 14, borderWidth: 1, borderColor: C.ligne, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  etiquette: { fontSize: 13, fontFamily: F.gras, color: C.encre },
+  fin: { minWidth: 96, height: 56, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1, borderColor: C.ligne, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  jour: { width: 64, height: 76, borderRadius: 14, borderWidth: 1, borderColor: C.ligne, alignItems: 'center', justifyContent: 'center', gap: 2 },
   carte: { padding: 16, borderRadius: 20, borderWidth: 1, borderColor: C.ligne, backgroundColor: C.blanc, gap: 12 },
   carteChoisie: { borderWidth: 3, borderColor: C.bleu, backgroundColor: C.lavande },
 });
