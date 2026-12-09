@@ -110,7 +110,7 @@ class ServiceSimulation {
     }
 
     /**
-     * Durée demandée : {@code dateFin} au jour près (de 1 à 12 mois après le début), sinon
+     * Durée demandée : {@code dateFin} au jour près (de 1 jour à 12 mois ; le jour du début seul = 1 jour), sinon
      * {@code dureeMois}. Prix au prorata des jours au-delà des mois entiers (décision du 09/12/2026).
      */
     static Duree duree(Requete r) {
@@ -121,11 +121,11 @@ class ServiceSimulation {
             }
             return Duree.enMois(r.dureeMois());
         }
-        var min = Duree.finApresMois(r.dateDebut(), 1);
+        var min = r.dateDebut();
         var max = Duree.finApresMois(r.dateDebut(), Duree.MOIS_MAX);
         if (r.dateFin().isBefore(min) || r.dateFin().isAfter(max)) {
             throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE,
-                    "La garantie dure au moins un mois et au plus douze mois.", "dateFin",
+                    "La garantie dure au moins un jour et au plus douze mois.", "dateFin",
                     "entre " + min + " et " + max);
         }
         return Duree.entre(r.dateDebut(), r.dateFin());

@@ -55,6 +55,8 @@ describe('Offres', () => {
     expect(libelleDuree(12)).toBe('12 mois');
     expect(libelleDuree(3, 12)).toBe('3 mois et 12 jours');
     expect(libelleDuree(1, 1)).toBe('1 mois et 1 jour');
+    expect(libelleDuree(0, 1)).toBe('1 jour');
+    expect(decouperDuree('2026-12-09', '2026-12-09')).toEqual({ mois: 0, jours: 1 });
   });
   it('refait un devis expiré avec la même durée, jours compris', () => {
     const d = devis({ dureeMois: 3, dureeJours: 12, dateDebut: '2026-12-01', dateFin: '2027-03-12' }) as never;
@@ -65,6 +67,7 @@ describe('Offres', () => {
     const base = { dateDebut: '2026-12-09', dureeMois: 12 };
     expect(periode({ ...base, dateFin: '2027-03-20' })).toEqual({ dateDebut: '2026-12-09', dureeMois: 3, jours: 12, fin: '2027-03-20', dateFin: '2027-03-20' });
     expect(periode({ ...base, dateFin: '2027-03-08' })).toMatchObject({ dureeMois: 3, jours: 0, dateFin: null });
+    expect(periode({ ...base, dateFin: '2026-12-09' })).toMatchObject({ dureeMois: 0, jours: 1, fin: '2026-12-09', dateFin: '2026-12-09' });
     expect(periode({ ...base, dateFin: '2027-12-09' })).toMatchObject({ dureeMois: 12, jours: 0, fin: '2027-12-08', dateFin: null }); // hors limite : ignorée
     expect(periode({ dateDebut: null, dureeMois: 6 }, '2026-12-09')).toMatchObject({ dateDebut: '2026-12-10', fin: '2027-06-09' });
     expect(construireRequete(REPONSES_VIDES, ['RC'], 3, '2026-12-09', '2027-03-20')).toMatchObject({ dureeMois: 3, dateFin: '2027-03-20' });

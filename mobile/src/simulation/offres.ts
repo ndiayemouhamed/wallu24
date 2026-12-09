@@ -109,7 +109,7 @@ export type Periode = { dateDebut: string; dureeMois: number; jours: number; fin
 export function periode(r: Pick<Reponses, 'dateDebut' | 'dureeMois' | 'dateFin'>, jour = aujourdhui()): Periode {
   const dateDebut = r.dateDebut ?? ajouterJours(jour, 1);
   const choisie = r.dateFin ?? null;
-  if (choisie && choisie >= dateFin(dateDebut, 1) && choisie <= dateFin(dateDebut, 12)) {
+  if (choisie && choisie >= dateDebut && choisie <= dateFin(dateDebut, 12)) {
     const { mois, jours } = decouperDuree(dateDebut, choisie);
     return { dateDebut, dureeMois: mois, jours, fin: choisie, dateFin: jours > 0 ? choisie : null };
   }

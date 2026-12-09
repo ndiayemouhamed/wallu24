@@ -58,6 +58,20 @@ describe('Formules', () => {
     expect(appels.filter((a) => a.chemin === '/simulations/auto').at(-1)?.corps).not.toHaveProperty('dateFin');
   });
 
+  it("permet une garantie d'un seul jour", async () => {
+    const { fetchFn, appels } = fauxServeur(routes);
+    await rendreApp(fetchFn, '/simulation/formules', VOITURE);
+    await screen.findByTestId('prix-ESSENTIEL');
+    await fireEvent.press(screen.getByTestId('changer-dates'));
+    const debut = ajouterJours(aujourdhui(), 1);
+    for (let i = 0; i < 12; i++) await fireEvent.press(screen.getByTestId('calendrier-fin-avant'));
+    await fireEvent.press(screen.getByTestId(`calendrier-fin-${debut}`));
+    expect(screen.getByTestId('duree')).toHaveTextContent('Durée : 1 jour · prix au prorata des jours');
+    // 1 000 F × 12 / 365 = 33 F
+    await waitFor(() => expect(screen.getByTestId('prix-ESSENTIEL')).toHaveTextContent('33 F'));
+    expect(appels.filter((a) => a.chemin === '/simulations/auto').at(-1)?.corps).toMatchObject({ dateDebut: debut, dateFin: debut });
+  });
+
   it('montre « Patientez un instant » quand la limite de simulations est atteinte', async () => {
     const { fetchFn } = fauxServeur({ ...routes, 'POST /simulations/auto': () => json({ code: 'TROP_DE_REQUETES', status: 429 }, 429, { 'Retry-After': '42' }) });
     await rendreApp(fetchFn, '/simulation/formules', VOITURE);

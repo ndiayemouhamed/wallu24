@@ -139,6 +139,21 @@ class DevisIT {
     }
 
     @Test
+    void devisDUnJour() throws Exception {
+        var corps = demande("ALLIANZ", plaque('K'), demain, null, "RC");
+        corps.remove("dureeMois");
+        corps.put("dateFin", demain.toString());
+
+        var r = envoyer("POST", "/souscriptions/devis", client, corps);
+
+        assertThat(r.statusCode()).isEqualTo(201);
+        var d = lire(r);
+        assertThat(d.get("dureeMois").asInt()).isZero();
+        assertThat(d.get("dureeJours").asInt()).isEqualTo(1);
+        assertThat(d.get("dateFin").asString()).isEqualTo(demain.toString());
+    }
+
+    @Test
     void codeVendeurRattacheAuReseauEtTauxDeLOperateur() throws Exception {
         var operateur = lire(envoyer("POST", "/operateurs", plateforme, operateur())).get("id").asString();
         var code = "W24-" + suffixe;

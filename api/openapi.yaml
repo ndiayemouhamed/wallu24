@@ -3873,7 +3873,7 @@ components:
         dateFin:
           type: string
           format: date
-          description: "Dernier jour couvert, au jour près : de la veille du même jour un mois plus tard à la veille du même jour douze mois plus tard (`400 VALIDATION_ECHOUEE` sinon). Prime = annuelle × (mois entiers / 12 + jours restants / 365), arrondie au franc."
+          description: "Dernier jour couvert, au jour près : du jour du début (1 jour) à la veille du même jour douze mois plus tard (`400 VALIDATION_ECHOUEE` sinon). Prime = annuelle × (mois entiers / 12 + jours restants / 365), arrondie au franc."
         compagnies:
           type: array
           uniqueItems: true
@@ -3924,7 +3924,7 @@ components:
       properties:
         calculeLe: { type: string, format: date-time }
         dateDebut: { type: string, format: date }
-        dureeMois: { type: integer, description: Mois entiers. }
+        dureeMois: { type: integer, minimum: 0, maximum: 12, description: "Mois entiers (0 pour moins d'un mois)." }
         dureeJours: { type: integer, minimum: 0, description: "Jours au-delà des mois entiers (0 pour une durée en mois)." }
         dateFin: { type: string, format: date, description: Dernier jour couvert. }
         devise: { type: string, const: XOF }
@@ -3997,7 +3997,7 @@ components:
           type: array
           description: Garanties, toutes `ACCORDEE`.
           items: { $ref: '#/components/schemas/LigneGarantie' }
-        dureeMois: { type: integer, description: Mois entiers. }
+        dureeMois: { type: integer, minimum: 0, maximum: 12, description: "Mois entiers (0 pour moins d'un mois)." }
         dureeJours: { type: integer, minimum: 0, description: "Jours au-delà des mois entiers (0 pour une durée en mois)." }
         dateDebut: { type: string, format: date }
         dateFin: { type: string, format: date, description: 'Veille du même jour, `dureeMois` mois plus tard, plus `dureeJours` jours.' }

@@ -2836,7 +2836,7 @@ export interface components {
             dateDebut: string;
             /**
              * Format: date
-             * @description Dernier jour couvert, au jour près : de la veille du même jour un mois plus tard à la veille du même jour douze mois plus tard (`400 VALIDATION_ECHOUEE` sinon). Prime = annuelle × (mois entiers / 12 + jours restants / 365), arrondie au franc.
+             * @description Dernier jour couvert, au jour près : du jour du début (1 jour) à la veille du même jour douze mois plus tard (`400 VALIDATION_ECHOUEE` sinon). Prime = annuelle × (mois entiers / 12 + jours restants / 365), arrondie au franc.
              */
             dateFin?: string;
             /** @description Restreint aux compagnies listées ; toutes les compagnies actives si absent. */
@@ -2879,7 +2879,7 @@ export interface components {
             calculeLe: string;
             /** Format: date */
             dateDebut: string;
-            /** @description Mois entiers. */
+            /** @description Mois entiers (0 pour moins d'un mois). */
             dureeMois: number;
             /** @description Jours au-delà des mois entiers (0 pour une durée en mois). */
             dureeJours: number;
@@ -2941,7 +2941,7 @@ export interface components {
             vehicule: components["schemas"]["VehiculeSouscription"];
             /** @description Garanties, toutes `ACCORDEE`. */
             lignes: components["schemas"]["LigneGarantie"][];
-            /** @description Mois entiers. */
+            /** @description Mois entiers (0 pour moins d'un mois). */
             dureeMois: number;
             /** @description Jours au-delà des mois entiers (0 pour une durée en mois). */
             dureeJours: number;

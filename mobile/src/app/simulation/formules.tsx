@@ -105,7 +105,7 @@ export default function Formules() {
                 surChoix={(d) => { modifier(nouveauDebut(r, d)); setChamp('fin'); }} />
             ) : (
               <Calendrier key={`fin-${p.dateDebut}`} testID="calendrier-fin" libelle="Date de fin" valeur={p.fin}
-                min={dateFin(p.dateDebut, 1)} max={dateFin(p.dateDebut, 12)} plage={[p.dateDebut, p.fin]}
+                min={p.dateDebut} max={dateFin(p.dateDebut, 12)} plage={[p.dateDebut, p.fin]}
                 surChoix={(d) => modifier(nouvelleFin(p.dateDebut, d))} />
             )}
             <Texte testID="duree" style={{ fontSize: 13, color: C.gris }}>

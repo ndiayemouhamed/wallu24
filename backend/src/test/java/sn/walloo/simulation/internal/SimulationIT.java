@@ -134,6 +134,15 @@ class SimulationIT {
         // VOL annuel 12 600 : 12 600 × (3/12 + 10/365) = 3 495,2
         assertLigne(resultat.get("offres").get(0).get("lignes").get(1), "VOL", "ACCORDEE", 3_495L);
 
+        var unJour = requete();
+        unJour.put("compagnies", List.of("AXA"));
+        unJour.put("dateFin", aujourdhui().toString());
+        var jour = lire(simuler(unJour));
+        assertThat(jour.get("dureeMois").asInt()).isZero();
+        assertThat(jour.get("dureeJours").asInt()).isEqualTo(1);
+        // VOL annuel 12 600 : 12 600 / 365 = 34,5 → 35
+        assertLigne(jour.get("offres").get(0).get("lignes").get(1), "VOL", "ACCORDEE", 35L);
+
         var sansDuree = requete();
         sansDuree.remove("dureeMois");
         sansDuree.put("dateFin", aujourdhui().plusMonths(12).minusDays(1).toString());
@@ -143,14 +152,14 @@ class SimulationIT {
     }
 
     @Test
-    void dateDeFinHorsUnADouzeMoisRefusee() throws Exception {
+    void dateDeFinHorsUnJourADouzeMoisRefusee() throws Exception {
         var tropLoin = requete();
         tropLoin.put("dateFin", aujourdhui().plusMonths(12).toString());
         assertErreur(simuler(tropLoin), 400, "VALIDATION_ECHOUEE", "dateFin");
 
-        var tropCourt = requete();
-        tropCourt.put("dateFin", aujourdhui().plusDays(10).toString());
-        assertErreur(simuler(tropCourt), 400, "VALIDATION_ECHOUEE", "dateFin");
+        var avantLeDebut = requete();
+        avantLeDebut.put("dateFin", aujourdhui().minusDays(1).toString());
+        assertErreur(simuler(avantLeDebut), 400, "VALIDATION_ECHOUEE", "dateFin");
 
         var sansDuree = requete();
         sansDuree.remove("dureeMois");
