@@ -203,7 +203,7 @@ services:
         limits: { memory: 64m }
 
   loki:
-    image: grafana/loki:3.5.0
+    image: grafana/loki:3.5.3
     restart: unless-stopped
     <<: *journaux
     command: ["-config.file=/etc/loki/loki.yml"]
@@ -248,7 +248,7 @@ services:
       GF_SMTP_HOST: ${SMTP_HOTE:-localhost}:${SMTP_PORT:-587}
       GF_SMTP_USER: ${SMTP_UTILISATEUR:-}
       GF_SMTP_PASSWORD: ${SMTP_MOT_DE_PASSE:-}
-      GF_SMTP_FROM_ADDRESS: ${SMTP_UTILISATEUR:-walloo24@localhost}
+      GF_SMTP_FROM_ADDRESS: ${SMTP_UTILISATEUR:-supervision@${DOMAINE_SITE}}
       GF_SMTP_FROM_NAME: Walloo24 supervision
       ALERTE_EMAIL: ${ALERTE_EMAIL:?écrit par supervision.sh}
     volumes:
