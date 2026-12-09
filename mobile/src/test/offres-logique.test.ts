@@ -10,7 +10,7 @@ const offre = (code: string, total: number, complete = true) => ({
     ...(complete ? [] : [{ garantie: { code: 'BDG', libelle: 'Bris de glace' }, statut: 'NON_ACCORDEE' as const }])],
   totalPrimeGaranties: total, frais: [], totalFrais: 0, totalPrime: total, complete,
 });
-const res = (...offres: ReturnType<typeof offre>[]): Resultat => ({ calculeLe: '', dateDebut: '2026-12-01', dureeMois: 12, devise: 'XOF', offres });
+const res = (...offres: ReturnType<typeof offre>[]): Resultat => ({ calculeLe: '', dateDebut: '2026-12-01', dureeMois: 12, dureeJours: 0, dateFin: '2027-11-30', devise: 'XOF', offres });
 
 describe('Offres', () => {
   it('construit la requête : hybride, places, valeur neuve et valeur déclarée', () => {

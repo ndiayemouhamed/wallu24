@@ -41,5 +41,13 @@ public interface MoteurTarification {
      * @param garanties codes génériques (RC, VOL…), dans l'ordre voulu pour les lignes
      * @param dureeMois 1 à 12 ; prime = prime annuelle × mois / 12 (T1)
      */
-    Resultat calculer(String compagnie, Vehicule vehicule, List<String> garanties, int dureeMois);
+    default Resultat calculer(String compagnie, Vehicule vehicule, List<String> garanties, int dureeMois) {
+        return calculer(compagnie, vehicule, garanties, Duree.enMois(dureeMois));
+    }
+
+    /**
+     * @param garanties codes génériques (RC, VOL…), dans l'ordre voulu pour les lignes
+     * @param duree     prime = annuelle × mois / 12 + annuelle × jours / 365 (T1, prorata des jours)
+     */
+    Resultat calculer(String compagnie, Vehicule vehicule, List<String> garanties, Duree duree);
 }

@@ -3857,7 +3857,8 @@ components:
           items: { type: string }
     SimulationAutoRequete:
       type: object
-      required: [vehicule, garanties, dureeMois, dateDebut]
+      required: [vehicule, garanties, dateDebut]
+      description: "Durée : `dateFin` (au jour près) ou `dureeMois` ; l'un des deux est obligatoire (`400 VALIDATION_ECHOUEE` sinon), `dateFin` l'emporte."
       properties:
         vehicule: { $ref: '#/components/schemas/VehiculeSimulation' }
         garanties:
@@ -3869,6 +3870,10 @@ components:
           examples: [[RC, VOL, INC, BDG]]
         dureeMois: { type: integer, minimum: 1, maximum: 12, description: "Prime annuelle × mois / 12 (T1)." }
         dateDebut: { type: string, format: date, description: "Au plus tôt aujourd'hui, fuseau Africa/Dakar ; sinon `422 DATE_DEBUT_INVALIDE` (T9)." }
+        dateFin:
+          type: string
+          format: date
+          description: "Dernier jour couvert, au jour près : de la veille du même jour un mois plus tard à la veille du même jour douze mois plus tard (`400 VALIDATION_ECHOUEE` sinon). Prime = annuelle × (mois entiers / 12 + jours restants / 365), arrondie au franc."
         compagnies:
           type: array
           uniqueItems: true
@@ -3915,11 +3920,13 @@ components:
         complete: { type: boolean, description: Vrai si toutes les garanties demandées sont ACCORDEE. }
     SimulationAutoResultat:
       type: object
-      required: [calculeLe, dateDebut, dureeMois, devise, offres]
+      required: [calculeLe, dateDebut, dureeMois, dureeJours, dateFin, devise, offres]
       properties:
         calculeLe: { type: string, format: date-time }
         dateDebut: { type: string, format: date }
-        dureeMois: { type: integer }
+        dureeMois: { type: integer, description: Mois entiers. }
+        dureeJours: { type: integer, minimum: 0, description: "Jours au-delà des mois entiers (0 pour une durée en mois)." }
+        dateFin: { type: string, format: date, description: Dernier jour couvert. }
         devise: { type: string, const: XOF }
         offres:
           type: array
@@ -3944,7 +3951,8 @@ components:
             annee: { type: integer, minimum: 1950, description: 'Année du véhicule.' }
     DevisDemande:
       type: object
-      required: [vehicule, garanties, dureeMois, dateDebut, compagnie]
+      required: [vehicule, garanties, dateDebut, compagnie]
+      description: "Durée comme pour la simulation : `dateFin` ou `dureeMois`, `dateFin` l'emporte."
       properties:
         vehicule: { $ref: '#/components/schemas/VehiculeSouscription' }
         garanties:
@@ -3954,6 +3962,7 @@ components:
           items: { type: string }
         dureeMois: { type: integer, minimum: 1, maximum: 12 }
         dateDebut: { type: string, format: date }
+        dateFin: { type: string, format: date, description: "Dernier jour couvert, au jour près (prorata des jours)." }
         compagnie: { type: string, description: 'Code de la compagnie choisie.' }
         codeVendeur: { type: string, description: 'Facultatif ; voir PUT /souscriptions/devis/{id}/code-vendeur.' }
     StatutDevis:
@@ -3977,7 +3986,7 @@ components:
         nom: { type: string }
     Devis:
       type: object
-      required: [id, statut, compagnie, vehicule, lignes, dureeMois, dateDebut, dateFin, primeNette, frais, totalFrais,
+      required: [id, statut, compagnie, vehicule, lignes, dureeMois, dureeJours, dateDebut, dateFin, primeNette, frais, totalFrais,
         primeTtc, fraisOperation, totalAPayer, valideJusquA, piecesRequises, piecesDeposees, creeLe]
       properties:
         id: { type: string, format: uuid }
@@ -3988,9 +3997,10 @@ components:
           type: array
           description: Garanties, toutes `ACCORDEE`.
           items: { $ref: '#/components/schemas/LigneGarantie' }
-        dureeMois: { type: integer }
+        dureeMois: { type: integer, description: Mois entiers. }
+        dureeJours: { type: integer, minimum: 0, description: "Jours au-delà des mois entiers (0 pour une durée en mois)." }
         dateDebut: { type: string, format: date }
-        dateFin: { type: string, format: date, description: 'Veille du même jour, `dureeMois` mois plus tard.' }
+        dateFin: { type: string, format: date, description: 'Veille du même jour, `dureeMois` mois plus tard, plus `dureeJours` jours.' }
         primeNette: { type: integer, minimum: 0, description: 'Total des garanties.' }
         frais:
           type: array

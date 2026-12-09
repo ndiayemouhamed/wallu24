@@ -13,15 +13,19 @@ public interface SimulateurAuto {
     record Vehicule(int categorie, String energie, int puissanceFiscaleCv, boolean remorque, int nombrePlaces,
                     long valeurNeuve, long valeurDeclaree, Integer cylindreeCm3, String engin) {}
 
-    record Demande(Vehicule vehicule, List<String> garanties, int dureeMois, LocalDate dateDebut, String compagnie) {}
+    /** Durée : {@code dateFin} si non null (prorata des jours), sinon {@code dureeMois}. */
+    record Demande(Vehicule vehicule, List<String> garanties, Integer dureeMois, LocalDate dateDebut, String compagnie,
+                   LocalDate dateFin) {}
 
     /** {@code statut} : ACCORDEE, NON_ACCORDEE ou NON_DISPONIBLE ; {@code montant} seulement si ACCORDEE. */
     record LigneGarantie(String code, String libelle, String statut, Long montant) {}
 
     record LigneFrais(String code, String libelle, long montant) {}
 
+    /** {@code dureeMois} et {@code dureeJours} : la durée retenue ; {@code dateFin} : dernier jour couvert. */
     record Offre(String compagnieCode, String compagnieNom, List<LigneGarantie> lignes, long totalGaranties,
-                 List<LigneFrais> frais, long totalFrais, long total, boolean complete) {}
+                 List<LigneFrais> frais, long totalFrais, long total, boolean complete,
+                 int dureeMois, int dureeJours, LocalDate dateFin) {}
 
     /** Lève {@code ErreurMetier} comme la simulation (catégorie, date de début, garanties, compagnie inconnue). */
     Offre calculer(Demande demande);

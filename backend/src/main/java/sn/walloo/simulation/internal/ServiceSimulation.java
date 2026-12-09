@@ -14,6 +14,7 @@ import sn.walloo.common.api.CodeErreur;
 import sn.walloo.common.api.ErreurMetier;
 import sn.walloo.common.api.Horloge;
 import sn.walloo.pricing.api.BaremesRc;
+import sn.walloo.pricing.api.Duree;
 import sn.walloo.pricing.api.Energie;
 import sn.walloo.pricing.api.MoteurTarification;
 import sn.walloo.simulation.internal.MessagesSimulation.Categorie;
@@ -89,6 +90,8 @@ class ServiceSimulation {
                     "au plus tôt " + horloge.aujourdhui() + " (fuseau " + horloge.fuseau() + ")");
         }
 
+        var duree = duree(r);
+
         var compagnies = compagnies(r.compagnies());
         if (r.compagnies() == null || r.compagnies().isEmpty()) {
             // Sans liste demandée : seules les compagnies qui tarifent la catégorie (une compagnie
@@ -100,15 +103,38 @@ class ServiceSimulation {
                 v.valeurNeuve(), v.valeurDeclaree(), v.engin(), v.cylindreeCm3());
         var offres = new ArrayList<Offre>();
         for (var c : compagnies) {
-            offres.add(offre(c, vehicule, demandees, garanties, r.dureeMois()));
+            offres.add(offre(c, vehicule, demandees, garanties, duree));
         }
-        return new Resultat(horloge.maintenant(), r.dateDebut(), r.dureeMois(), DEVISE, List.copyOf(offres));
+        return new Resultat(horloge.maintenant(), r.dateDebut(), duree.mois(), DEVISE, List.copyOf(offres),
+                duree.fin(r.dateDebut()), duree.jours());
+    }
+
+    /**
+     * Durée demandée : {@code dateFin} au jour près (de 1 à 12 mois après le début), sinon
+     * {@code dureeMois}. Prix au prorata des jours au-delà des mois entiers (décision du 09/12/2026).
+     */
+    static Duree duree(Requete r) {
+        if (r.dateFin() == null) {
+            if (r.dureeMois() == null) {
+                throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE, "Indiquez la durée ou la date de fin.",
+                        "dureeMois", "obligatoire sans dateFin");
+            }
+            return Duree.enMois(r.dureeMois());
+        }
+        var min = Duree.finApresMois(r.dateDebut(), 1);
+        var max = Duree.finApresMois(r.dateDebut(), Duree.MOIS_MAX);
+        if (r.dateFin().isBefore(min) || r.dateFin().isAfter(max)) {
+            throw ErreurMetier.surChamp(CodeErreur.VALIDATION_ECHOUEE,
+                    "La garantie dure au moins un mois et au plus douze mois.", "dateFin",
+                    "entre " + min + " et " + max);
+        }
+        return Duree.entre(r.dateDebut(), r.dateFin());
     }
 
     private Offre offre(Catalogue.CompagnieVue compagnie, MoteurTarification.Vehicule vehicule, List<String> demandees,
-                        Map<String, Catalogue.GarantieVue> garanties, int dureeMois) {
+                        Map<String, Catalogue.GarantieVue> garanties, Duree duree) {
         var accordees = demandees.stream().filter(g -> catalogue.garantieAccordee(compagnie.code(), g)).toList();
-        var calcul = moteur.calculer(compagnie.code(), vehicule, accordees, dureeMois);
+        var calcul = moteur.calculer(compagnie.code(), vehicule, accordees, duree);
         Map<String, MoteurTarification.Ligne> parGarantie = calcul.lignes().stream()
                 .collect(Collectors.toMap(MoteurTarification.Ligne::garantie, Function.identity()));
 

@@ -112,6 +112,33 @@ class DevisIT {
     }
 
     @Test
+    void devisAvecDateDeFinLibreAuMemePrixQueLaSimulation() throws Exception {
+        var fin = demain.plusMonths(3).minusDays(1).plusDays(12);
+        var corps = demande("ALLIANZ", plaque('J'), demain, null, "RC", "VOL");
+        corps.remove("dureeMois");
+        corps.put("dateFin", fin.toString());
+
+        var r = envoyer("POST", "/souscriptions/devis", client, corps);
+
+        assertThat(r.statusCode()).isEqualTo(201);
+        var d = lire(r);
+        assertThat(d.get("dureeMois").asInt()).isEqualTo(3);
+        assertThat(d.get("dureeJours").asInt()).isEqualTo(12);
+        assertThat(d.get("dateFin").asString()).isEqualTo(fin.toString());
+
+        var simulation = new HashMap<>(simulation(demain, "RC", "VOL"));
+        simulation.remove("dureeMois");
+        simulation.put("dateFin", fin.toString());
+        for (var offre : lire(envoyer("POST", "/simulations/auto", null, simulation)).get("offres")) {
+            if (offre.get("compagnie").get("code").asString().equals("ALLIANZ")) {
+                assertThat(offre.get("totalPrime").asLong()).isEqualTo(d.get("primeTtc").asLong());
+            }
+        }
+        var lu = lire(envoyer("GET", "/souscriptions/devis/" + d.get("id").asString(), client, null));
+        assertThat(lu.get("dureeJours").asInt()).isEqualTo(12);
+    }
+
+    @Test
     void codeVendeurRattacheAuReseauEtTauxDeLOperateur() throws Exception {
         var operateur = lire(envoyer("POST", "/operateurs", plateforme, operateur())).get("id").asString();
         var code = "W24-" + suffixe;

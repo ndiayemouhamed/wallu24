@@ -2814,6 +2814,7 @@ export interface components {
             /** @description Noms des champs ci-dessus lus avec un doute. */
             aVerifier: string[];
         };
+        /** @description Durée : `dateFin` (au jour près) ou `dureeMois` ; l'un des deux est obligatoire (`400 VALIDATION_ECHOUEE` sinon), `dateFin` l'emporte. */
         SimulationAutoRequete: {
             vehicule: components["schemas"]["VehiculeSimulation"];
             /**
@@ -2827,12 +2828,17 @@ export interface components {
              */
             garanties: string[];
             /** @description Prime annuelle × mois / 12 (T1). */
-            dureeMois: number;
+            dureeMois?: number;
             /**
              * Format: date
              * @description Au plus tôt aujourd'hui, fuseau Africa/Dakar ; sinon `422 DATE_DEBUT_INVALIDE` (T9).
              */
             dateDebut: string;
+            /**
+             * Format: date
+             * @description Dernier jour couvert, au jour près : de la veille du même jour un mois plus tard à la veille du même jour douze mois plus tard (`400 VALIDATION_ECHOUEE` sinon). Prime = annuelle × (mois entiers / 12 + jours restants / 365), arrondie au franc.
+             */
+            dateFin?: string;
             /** @description Restreint aux compagnies listées ; toutes les compagnies actives si absent. */
             compagnies?: string[];
         };
@@ -2873,7 +2879,15 @@ export interface components {
             calculeLe: string;
             /** Format: date */
             dateDebut: string;
+            /** @description Mois entiers. */
             dureeMois: number;
+            /** @description Jours au-delà des mois entiers (0 pour une durée en mois). */
+            dureeJours: number;
+            /**
+             * Format: date
+             * @description Dernier jour couvert.
+             */
+            dateFin: string;
             /** @constant */
             devise: "XOF";
             offres: components["schemas"]["Offre"][];
@@ -2885,12 +2899,18 @@ export interface components {
             /** @description Année du véhicule. */
             annee: number;
         };
+        /** @description Durée comme pour la simulation : `dateFin` ou `dureeMois`, `dateFin` l'emporte. */
         DevisDemande: {
             vehicule: components["schemas"]["VehiculeSouscription"];
             garanties: string[];
-            dureeMois: number;
+            dureeMois?: number;
             /** Format: date */
             dateDebut: string;
+            /**
+             * Format: date
+             * @description Dernier jour couvert, au jour près (prorata des jours).
+             */
+            dateFin?: string;
             /** @description Code de la compagnie choisie. */
             compagnie: string;
             /** @description Facultatif ; voir PUT /souscriptions/devis/{id}/code-vendeur. */
@@ -2921,12 +2941,15 @@ export interface components {
             vehicule: components["schemas"]["VehiculeSouscription"];
             /** @description Garanties, toutes `ACCORDEE`. */
             lignes: components["schemas"]["LigneGarantie"][];
+            /** @description Mois entiers. */
             dureeMois: number;
+            /** @description Jours au-delà des mois entiers (0 pour une durée en mois). */
+            dureeJours: number;
             /** Format: date */
             dateDebut: string;
             /**
              * Format: date
-             * @description Veille du même jour, `dureeMois` mois plus tard.
+             * @description Veille du même jour, `dureeMois` mois plus tard, plus `dureeJours` jours.
              */
             dateFin: string;
             /** @description Total des garanties. */
