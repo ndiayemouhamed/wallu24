@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import type { Api, Contrat, Devis, MoyenPaiement, Panne, TypePiece } from '../api/client';
 import { referenceCourte } from '../api/client';
 import { formaterMontant, type Reponses } from '../simulation/regles';
-import { FORMULES, FORMULES_MOTO, formulesPour, vehiculeApi } from '../simulation/offres';
+import { finDuree, FORMULES, FORMULES_MOTO, formulesPour, vehiculeApi } from '../simulation/offres';
 
 export const PIECES: { type: TypePiece; titre: string; face: string }[] = [
   { type: 'CARTE_GRISE_RECTO', titre: 'Carte grise', face: 'devant' },
@@ -46,7 +46,8 @@ export const ATTENTE_PAIEMENT_MS = 15 * 60 * 1000;
 export const AIDE_PAIEMENT_MS = 2 * 60 * 1000;
 
 /** Demande de devis à partir de la simulation en cours. */
-export function demandeDevis(r: Reponses, garanties: readonly string[], dureeMois: number, dateDebut: string, compagnie: string, immatriculation: string) {
+export function demandeDevis(r: Reponses, garanties: readonly string[], dureeMois: number, dateDebut: string, compagnie: string, immatriculation: string,
+  dateFin: string | null = null) {
   return {
     vehicule: {
       ...vehiculeApi(r),
@@ -56,17 +57,20 @@ export function demandeDevis(r: Reponses, garanties: readonly string[], dureeMoi
     garanties: [...garanties],
     dureeMois,
     dateDebut,
+    ...(dateFin ? { dateFin } : {}),
     compagnie,
   };
 }
 
-/** Même demande refaite à partir d'un devis expiré (prix recalculé). */
+/** Même demande refaite à partir d'un devis expiré (prix recalculé) : même durée, début au plus tôt demain. */
 export function demandeDepuisDevis(d: Devis, demain: string) {
+  const dateDebut = d.dateDebut < demain ? demain : d.dateDebut;
   return {
     vehicule: d.vehicule,
     garanties: d.lignes.map((l) => l.garantie.code),
     dureeMois: d.dureeMois,
-    dateDebut: d.dateDebut < demain ? demain : d.dateDebut,
+    dateDebut,
+    ...(d.dureeJours ? { dateFin: finDuree(dateDebut, d.dureeMois, d.dureeJours) } : {}),
     compagnie: d.compagnie.code,
   };
 }

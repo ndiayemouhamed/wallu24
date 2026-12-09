@@ -90,13 +90,30 @@ export function vehiculeApi(r: Reponses): Requete['vehicule'] {
 
 export const DUREES = [1, 3, 6, 12] as const;
 
-export function construireRequete(r: Reponses, garanties: readonly string[], dureeMois: number, dateDebut: string): Requete {
+/**
+ * Requête de simulation. Avec `dateFin` (fin au jour près), le serveur calcule au prorata des jours
+ * et ignore `dureeMois` ; sans, la durée est en mois entiers.
+ */
+export function construireRequete(r: Reponses, garanties: readonly string[], dureeMois: number, dateDebut: string, dateFin: string | null = null): Requete {
   return {
     vehicule: vehiculeApi(r),
     garanties: [...garanties],
     dureeMois,
     dateDebut,
+    ...(dateFin ? { dateFin } : {}),
   };
+}
+
+/** Période de la simulation : début (demain par défaut), durée en mois et jours, dernier jour couvert. */
+export type Periode = { dateDebut: string; dureeMois: number; jours: number; fin: string; dateFin: string | null };
+export function periode(r: Pick<Reponses, 'dateDebut' | 'dureeMois' | 'dateFin'>, jour = aujourdhui()): Periode {
+  const dateDebut = r.dateDebut ?? ajouterJours(jour, 1);
+  const choisie = r.dateFin ?? null;
+  if (choisie && choisie >= dateFin(dateDebut, 1) && choisie <= dateFin(dateDebut, 12)) {
+    const { mois, jours } = decouperDuree(dateDebut, choisie);
+    return { dateDebut, dureeMois: mois, jours, fin: choisie, dateFin: jours > 0 ? choisie : null };
+  }
+  return { dateDebut, dureeMois: r.dureeMois, jours: 0, fin: dateFin(dateDebut, r.dureeMois), dateFin: null };
 }
 
 /** Prix le plus bas parmi les offres complètes (sinon parmi toutes) : « dès … F ». */
@@ -137,6 +154,23 @@ export function dateFin(debut: string, mois: number): string {
   const dernier = new Date(Date.UTC(cible.getUTCFullYear(), cible.getUTCMonth() + 1, 0)).getUTCDate();
   cible.setUTCDate(Math.min(j, dernier));
   return ajouterJours(cible.toISOString().slice(0, 10), -1);
+}
+/** Dernier jour couvert pour `mois` mois entiers puis `jours` jours. */
+export function finDuree(debut: string, mois: number, jours: number): string {
+  return ajouterJours(dateFin(debut, mois), jours);
+}
+/** Période du `debut` au `fin` inclus en mois entiers puis jours restants (comme le serveur). */
+export function decouperDuree(debut: string, fin: string): { mois: number; jours: number } {
+  let mois = 0;
+  while (mois < 12 && dateFin(debut, mois + 1) <= fin) mois++;
+  const ecart = (Date.parse(`${fin}T00:00:00Z`) - Date.parse(`${dateFin(debut, mois)}T00:00:00Z`)) / 86_400_000;
+  return { mois, jours: Math.round(ecart) };
+}
+/** « 12 mois », « 3 mois et 12 jours », « 1 mois et 1 jour ». */
+export function libelleDuree(mois: number, jours = 0): string {
+  const j = jours === 1 ? '1 jour' : `${jours} jours`;
+  if (!jours) return `${mois} mois`;
+  return mois ? `${mois} mois et ${j}` : j;
 }
 /** 2026-12-01 → 01/12/2026 */
 export function dateCourte(date: string): string {

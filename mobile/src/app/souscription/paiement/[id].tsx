@@ -7,6 +7,7 @@ import { useApi } from '../../../api/ContexteApi';
 import { useSession } from '../../../session/ContexteSession';
 import { retour } from '../../../session/navigation';
 import { formaterNumero, versE164 } from '../../../session/telephone';
+import { libelleDuree } from '../../../simulation/offres';
 import { formaterMontant } from '../../../simulation/regles';
 import { MOYENS, nomFormule, nouvelleCle } from '../../../souscription/outils';
 import { EcranPanne } from '../../../ui/EcranPanne';
@@ -101,7 +102,7 @@ export default function PaiementDevis() {
           <View style={s.carreMontant}><Icone nom="billet" taille={26} couleur={C.bleu} epaisseur={2} /></View>
           <View style={{ flex: 1 }}>
             <Texte testID="montant" accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>{`${formaterMontant(devis.totalAPayer)} F`}</Texte>
-            <Texte style={{ fontSize: 13, color: C.gris }}>{`${nomCourt(devis.compagnie.nom)} · ${nomFormule(devis.lignes.map((l) => l.garantie.code))} · ${devis.dureeMois} mois`}</Texte>
+            <Texte style={{ fontSize: 13, color: C.gris }}>{`${nomCourt(devis.compagnie.nom)} · ${nomFormule(devis.lignes.map((l) => l.garantie.code))} · ${libelleDuree(devis.dureeMois, devis.dureeJours)}`}</Texte>
           </View>
         </View>
 
