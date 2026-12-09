@@ -1,0 +1,47 @@
+name: Version publiée
+
+# Après chaque déploiement réussi en production : étiquette Git vAAAA.MM.JJ-N sur la version
+# déployée et page « Releases » avec la liste des PR depuis la version précédente.
+# Revenir à une version : Actions > Déploiement > Run workflow > version = l'étiquette.
+on:
+  workflow_run:
+    workflows: [Déploiement]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  etiquette:
+    name: Étiquette et notes de version
+    # Seulement les déploiements automatiques après la CI (un retour arrière manuel ne crée pas de version).
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_run'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Production réellement mise à jour ?
+        id: prod
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          # Sans serveur configuré, le job production réussit sans rien déployer : pas de version.
+          etape=$(gh api "repos/${{ github.repository }}/actions/runs/$RUN/jobs" \
+            --jq '.jobs[] | select(.name == "Mise à jour du serveur") | .steps[] | select(.name == "Vérification en HTTPS") | .conclusion')
+          echo "deploye=$([ "$etape" = success ] && echo oui || echo non)" >> "$GITHUB_OUTPUT"
+      - name: Étiquette et release
+        if: steps.prod.outputs.deploye == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if git tag --points-at "$SHA" | grep -q '^v'; then
+            echo "Version déjà étiquetée : $(git tag --points-at "$SHA" | grep '^v')"; exit 0
+          fi
+          jour=$(TZ=Africa/Dakar date +%Y.%m.%d)
+          n=1; while git rev-parse -q --verify "refs/tags/v$jour-$n" >/dev/null; do n=$((n+1)); done
+          etiquette="v$jour-$n"
+          gh api "repos/${{ github.repository }}/releases" -f tag_name="$etiquette" -f target_commitish="$SHA" \
+            -f name="$etiquette" -F generate_release_notes=true --jq '.html_url'
