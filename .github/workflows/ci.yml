@@ -328,7 +328,8 @@ jobs:
           D=$RUNNER_TEMP/walloo24 && mkdir -p $D/postgres-init $D/sauvegardes $D/caddy.d
           docker network create walloo24-public
           cp deploy/docker-compose.prod.yml $D/docker-compose.yml
-          cp deploy/Caddyfile deploy/sauvegarder.sh deploy/docker-compose.recette.yml deploy/recette.sh $D/
+          cp deploy/Caddyfile deploy/sauvegarder.sh deploy/supervision.sh deploy/docker-compose.recette.yml deploy/recette.sh $D/
+          cp -r deploy/supervision $D/
           cp docker/postgres/init/* $D/postgres-init/
           # Comme sur le serveur : fichiers copiés sans leurs droits (scp), dossier fermé aux autres,
           # puis les droits que pose le workflow Déploiement.
@@ -355,7 +356,10 @@ jobs:
           echo "D=$D" >> "$GITHUB_ENV"
       - name: Démarrage
         working-directory: ${{ env.D }}
-        run: docker compose up --detach --wait --wait-timeout 300
+        run: |
+          ./supervision.sh
+          grep -q '^DOMAINE_SUPERVISION=supervision.site.localhost' .env
+          docker compose up --detach --wait --wait-timeout 300
       - name: HTTPS par Caddy, back office et API publique
         run: |
           R="--resolve bo.localhost:443:127.0.0.1 --resolve api.localhost:443:127.0.0.1 --resolve app.localhost:443:127.0.0.1 --resolve site.localhost:443:127.0.0.1 --resolve www.site.localhost:443:127.0.0.1 -k -fsS"
@@ -447,6 +451,36 @@ jobs:
           docker volume ls | grep -q walloo24-recette_pgdata
           # La production répond toujours, avec son propre back office.
           curl -k -fsS --resolve bo.localhost:443:127.0.0.1 https://bo.localhost/api/actuator/health | grep -q '"status":"UP"'
+      - name: Supervision (Grafana, Prometheus, Loki, alertes)
+        run: |
+          G="curl -k -fsS --resolve supervision.site.localhost:443:127.0.0.1 -u ci.admin:Mot-de-passe-CI-42 https://supervision.site.localhost"
+          for i in $(seq 1 24); do $G/api/health >/dev/null 2>&1 && break; sleep 5; done
+          $G/api/health | grep -q '"database": *"ok"'
+          curl -k -fsSI --resolve supervision.site.localhost:443:127.0.0.1 https://supervision.site.localhost/ | grep -qi 'x-robots-tag: noindex'
+          # 7 alertes provisionnées, envoyées au contact « equipe ».
+          test "$($G/api/v1/provisioning/alert-rules | grep -o '"uid":"[a-z0-9-]*"' | wc -l)" -eq 7
+          $G/api/v1/provisioning/contact-points | grep -q '"addresses":"ci@exemple.sn"'
+          $G/api/search?query=Walloo24 | grep -q '"uid":"walloo24"'
+          # Métriques : backend lu avec son mot de passe, serveur, heure de la dernière sauvegarde.
+          attendre() {
+            for i in $(seq 1 30); do
+              $G/api/datasources/proxy/uid/prometheus/api/v1/query --get --data-urlencode "query=$1" | grep -q "$2" && return 0
+              sleep 5
+            done
+            echo "::error::Prometheus : $1 ne contient pas $2"; return 1
+          }
+          attendre 'up{job="backend"}' '"1"\]'
+          attendre 'node_memory_MemTotal_bytes' '"value"'
+          attendre 'walloo_sauvegarde_derniere_reussite_timestamp_seconds' '"value"'
+          attendre 'http_server_requests_seconds_count' '"value"'
+          # Les métriques ne sont pas publiques.
+          code=$(curl -k -s -o /dev/null -w '%{http_code}' --resolve api.localhost:443:127.0.0.1 https://api.localhost/actuator/prometheus)
+          test "$code" = 401
+          # Journaux : les conteneurs de production arrivent dans Loki.
+          for i in $(seq 1 30); do
+            $G/api/datasources/proxy/uid/loki/loki/api/v1/label/service/values | grep -q '"backend"' && break; sleep 5
+          done
+          $G/api/datasources/proxy/uid/loki/loki/api/v1/label/service/values | grep -q '"backend"'
       - name: Journaux en cas d'échec
         if: failure()
         working-directory: ${{ env.D }}

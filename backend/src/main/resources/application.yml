@@ -45,7 +45,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
@@ -56,6 +56,9 @@ management:
       enabled: false
 
 walloo:
+  # Mot de passe de /actuator/prometheus (utilisateur « prometheus ») ; vide = métriques refusées.
+  metriques:
+    mot-de-passe: ${WALLOO_METRIQUES_MOT_DE_PASSE:}
   # Paiements (L2-T4) : simulateur tant que les comptes marchands ne sont pas ouverts (P29).
   # Attestation PDF : mention « démonstration, sans valeur » tant que tarifs et paiements sont fictifs.
   attestation:

@@ -169,11 +169,12 @@ jobs:
         run: |
           ssh prod "mkdir -p /opt/walloo24/caddy.d && (docker network inspect walloo24-public >/dev/null 2>&1 || docker network create walloo24-public)"
           scp deploy/docker-compose.prod.yml prod:/opt/walloo24/docker-compose.yml
-          scp deploy/Caddyfile deploy/sauvegarder.sh deploy/docker-compose.recette.yml deploy/recette.sh prod:/opt/walloo24/
+          scp deploy/Caddyfile deploy/sauvegarder.sh deploy/supervision.sh deploy/docker-compose.recette.yml deploy/recette.sh prod:/opt/walloo24/
+          scp -r deploy/supervision prod:/opt/walloo24/
           scp docker/postgres/init/* prod:/opt/walloo24/postgres-init/
           # scp ne garde pas les droits : le conteneur PostgreSQL (utilisateur postgres) doit lire
           # les scripts d'initialisation, et le cron doit pouvoir lancer la sauvegarde.
-          ssh prod "chmod 755 /opt/walloo24/postgres-init /opt/walloo24/postgres-init/* /opt/walloo24/sauvegarder.sh /opt/walloo24/recette.sh"
+          ssh prod "chmod 755 /opt/walloo24/postgres-init /opt/walloo24/postgres-init/* /opt/walloo24/sauvegarder.sh /opt/walloo24/recette.sh /opt/walloo24/supervision.sh && chmod -R a+rX /opt/walloo24/supervision && /opt/walloo24/supervision.sh"
       - name: Mise à jour des conteneurs
         if: steps.serveur.outputs.pret == 'oui'
         env:

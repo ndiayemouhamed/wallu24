@@ -39,4 +39,11 @@ www.{$DOMAINE_SITE} {
 	reverse_proxy backend:8080
 }
 
+# Supervision (Grafana, connexion obligatoire), jamais indexée.
+{$DOMAINE_SUPERVISION} {
+	import commun
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy grafana:3000
+}
+
 import /etc/caddy/caddy.d/*.caddy

@@ -92,6 +92,25 @@ Mise en place (une fois) :
 Tant que l'environnement `recette` n'a pas ses secrets, l'étape est sautée et la production est mise à jour
 comme avant. Fichiers sur le serveur : `/opt/walloo24/recette` (`.env` généré au premier passage).
 
+## Supervision et alertes
+
+Grafana sur `https://supervision.<domaine>` (entrée DNS **A** `supervision` vers l'adresse IP du serveur),
+avec le même identifiant et mot de passe que l'administrateur du back office.
+
+- **Tableau de bord « Walloo24 — vue d'ensemble »** : sites en ligne, requêtes et temps de réponse,
+  mémoire, disque, âge de la dernière sauvegarde, certificats, erreurs dans les journaux.
+- **Journaux** de tous les conteneurs (production et recette), 14 jours : menu *Explore* > Loki,
+  par exemple `{projet="walloo24", service="backend"}`.
+- **Alertes par e-mail** à `ALERTE_EMAIL` (par défaut l'adresse `ACME_EMAIL`), par le SMTP du `.env` :
+  site injoignable 5 min, certificat à moins de 14 jours, backend muet, erreurs 5xx, disque > 85 %,
+  mémoire < 10 %, aucune sauvegarde réussie depuis 26 h. Règles dans `deploy/supervision/grafana/alerting`.
+- Sans SMTP configuré (section « Par e-mail » ci-dessous), les alertes s'affichent dans Grafana mais
+  ne partent pas.
+
+`supervision.sh` (lancé à chaque déploiement) complète `.env` : `WALLOO_METRIQUES_MOT_DE_PASSE`
+(accès de Prometheus à `/actuator/prometheus`, refusé à tout autre), `DOMAINE_SUPERVISION`, `ALERTE_EMAIL`.
+Pour changer le destinataire : modifier `ALERTE_EMAIL` dans `.env`, puis `docker compose up -d grafana`.
+
 ## Au quotidien
 
 - **Mettre à jour** : fusionner sur `main`. Le workflow Déploiement suit la CI et s'arrête si elle échoue :

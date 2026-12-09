@@ -93,4 +93,10 @@ if [ -n "${SAUVEGARDE_S3_SEAU:-}" ]; then
   echo "Copie chiffrée envoyée et relue : $SAUVEGARDE_S3_SEAU/walloo24."
 fi
 
+# Heure de la dernière réussite, lue par la supervision (alerte au-delà de 26 heures).
+if [ -d supervision/textfile ]; then
+  printf '# HELP walloo_sauvegarde_derniere_reussite_timestamp_seconds Dernière sauvegarde réussie.\n# TYPE walloo_sauvegarde_derniere_reussite_timestamp_seconds gauge\nwalloo_sauvegarde_derniere_reussite_timestamp_seconds %s\n' \
+    "$(date +%s)" > supervision/textfile/sauvegarde.prom.tmp
+  mv supervision/textfile/sauvegarde.prom.tmp supervision/textfile/sauvegarde.prom
+fi
 echo "Sauvegarde $horodatage terminée."
