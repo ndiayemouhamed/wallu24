@@ -29,7 +29,6 @@ class ConfigurationSecuriteMetriques {
     SecurityFilterChain chaineMetriques(HttpSecurity http,
             @Value("${walloo.metriques.mot-de-passe:}") String motDePasse) throws Exception {
         http.securityMatcher("/actuator/prometheus")
-                .csrf(c -> c.disable())
                 .formLogin(f -> f.disable())
                 .logout(l -> l.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

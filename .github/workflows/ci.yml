@@ -357,7 +357,7 @@ jobs:
       - name: Démarrage
         working-directory: ${{ env.D }}
         run: |
-          ./supervision.sh
+          WALLOO_DOSSIER=$D ./supervision.sh
           grep -q '^DOMAINE_SUPERVISION=supervision.site.localhost' .env
           docker compose up --detach --wait --wait-timeout 300
       - name: HTTPS par Caddy, back office et API publique
