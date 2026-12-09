@@ -72,9 +72,30 @@ Dans cet environnement, **Add environment secret**, trois fois, avec les valeurs
 GitHub > **Actions** > **Déploiement** > **Run workflow**. Environ 5 minutes plus tard, le back office répond
 sur `https://bo.<domaine>` et l'application sur `https://app.<domaine>`. Les déploiements suivants sont automatiques.
 
+## Préproduction (recette)
+
+Chaque merge sur `main` passe d'abord par la **préproduction**, sur le même serveur : back office
+`https://recette-bo.<domaine>`, application `https://recette-app.<domaine>`, API `https://recette-api.<domaine>`.
+Base, stockage et secrets séparés de la production ; codes d'inscription affichés à l'écran, paiements
+simulés, attestations « démonstration ». Même compte administrateur que la production. Pages non indexées.
+
+Mise en place (une fois) :
+
+1. **DNS** : trois enregistrements **A** vers l'adresse IP du serveur : `recette-bo`, `recette-app`, `recette-api`.
+2. **GitHub** > Settings > Environments > **New environment** : `recette`, avec les **mêmes 3 secrets** que
+   `production` (`SERVEUR_HOTE`, `SERVEUR_EMPREINTE`, `SERVEUR_CLE_SSH`).
+3. **Validation avant production** : Environments > `production` > **Required reviewers** > soi-même.
+   La production (serveur et mise à jour silencieuse de l'application) attend alors un clic sur
+   **Review deployments** > **Approve** dans Actions > Déploiement, après avoir vérifié la recette.
+   Sans relecteur, la production suit la recette sans attendre.
+
+Tant que l'environnement `recette` n'a pas ses secrets, l'étape est sautée et la production est mise à jour
+comme avant. Fichiers sur le serveur : `/opt/walloo24/recette` (`.env` généré au premier passage).
+
 ## Au quotidien
 
-- **Mettre à jour** : fusionner sur `main`. Le workflow Déploiement suit la CI et s'arrête si elle échoue.
+- **Mettre à jour** : fusionner sur `main`. Le workflow Déploiement suit la CI et s'arrête si elle échoue :
+  préproduction d'abord, puis production (après approbation si un relecteur est défini).
 - **Revenir à une version** : Actions > Déploiement > relancer l'exécution d'une version précédente
   (*Re-run all jobs*).
 - **Sauvegardes** : chaque nuit à 2 h 17, base et logos dans `/opt/walloo24/sauvegardes` (14 jours), plus la

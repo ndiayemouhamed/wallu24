@@ -3,6 +3,7 @@
 #  - DOMAINE_BO  : back office (nginx sert l'application et relaie /api vers le backend) ;
 #  - DOMAINE_APP : version web de l'application mobile (nginx relaie /api vers le backend) ;
 #  - DOMAINE_API : API publique, appelée par l'application mobile installée.
+# Préproduction : sites de caddy.d/*.caddy (écrits par recette.sh), absents si pas de recette.
 {
 	email {$ACME_EMAIL}
 }
@@ -37,3 +38,5 @@ www.{$DOMAINE_SITE} {
 	import commun
 	reverse_proxy backend:8080
 }
+
+import /etc/caddy/caddy.d/*.caddy

@@ -1,8 +1,10 @@
 name: Déploiement
 
 # Après chaque CI verte sur main (ou à la demande) : construit les images, les publie sur
-# ghcr.io, puis met à jour le serveur de production par SSH. Tant que les secrets de
-# l'environnement « production » ne sont pas renseignés, seules les images sont publiées.
+# ghcr.io, met à jour la préproduction (recette-bo / recette-app / recette-api.<domaine>), puis la
+# production. La production attend l'approbation demandée par l'environnement « production »
+# (Settings > Environments > production > Required reviewers) ; sans relecteur, elle suit seule.
+# Tant que les secrets SERVEUR_* d'un environnement manquent, son étape est sautée.
 # Mise en place : docs/deploiement.md.
 on:
   workflow_run:
@@ -73,9 +75,68 @@ jobs:
           tags: ${{ env.REGISTRE }}/wallu24-site:${{ env.VERSION }},${{ env.REGISTRE }}/wallu24-site:main
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
 
+  recette:
+    name: Préproduction (recette)
+    needs: images
+    runs-on: ubuntu-latest
+    environment: recette
+    permissions:
+      contents: read
+      packages: read
+    env:
+      HOTE: ${{ secrets.SERVEUR_HOTE }}
+    steps:
+      - name: Serveur configuré ?
+        id: serveur
+        run: |
+          if [ -z "$HOTE" ]; then
+            echo "::notice::Secrets SERVEUR_* absents de l'environnement « recette » : pas de préproduction (voir docs/deploiement.md)."
+            echo "pret=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "pret=oui" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.serveur.outputs.pret == 'oui'
+        with:
+          ref: ${{ env.VERSION }}
+      - uses: ./.github/actions/acces-serveur
+        if: steps.serveur.outputs.pret == 'oui'
+        with:
+          hote: ${{ secrets.SERVEUR_HOTE }}
+          cle: ${{ secrets.SERVEUR_CLE_SSH }}
+          empreinte: ${{ secrets.SERVEUR_EMPREINTE }}
+      - name: Mise à jour de la préproduction
+        if: steps.serveur.outputs.pret == 'oui'
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          scp deploy/docker-compose.recette.yml deploy/recette.sh prod:/opt/walloo24/
+          ssh prod "chmod 755 /opt/walloo24/recette.sh"
+          printf '%s' "$JETON" | ssh prod "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+          trap 'ssh prod "docker logout ghcr.io"' EXIT
+          ssh prod "/opt/walloo24/recette.sh $VERSION"
+      - name: Vérification en HTTPS
+        if: steps.serveur.outputs.pret == 'oui'
+        run: |
+          BO=$(ssh prod "sed -n 's/^DOMAINE_BO=//p' /opt/walloo24/recette/.env")
+          APP=$(ssh prod "sed -n 's/^DOMAINE_APP=//p' /opt/walloo24/recette/.env")
+          ok=non
+          for i in $(seq 1 24); do curl -fsS "https://$BO/api/actuator/health" | grep -q '"status":"UP"' && ok=oui && break; sleep 5; done
+          if [ "$ok" = oui ]; then
+            curl -fsS "https://$APP/api/branches" | grep -q '"AUTO"'
+            echo "Préproduction $VERSION en ligne : https://$BO et https://$APP"
+          else
+            # Sans entrées DNS recette-*, pas de certificat : la recette tourne (compose --wait l'a vérifié)
+            # mais n'est pas joignable de l'extérieur.
+            echo "::warning::https://$BO ne répond pas : vérifier les entrées DNS recette-bo, recette-app et recette-api (docs/deploiement.md)."
+          fi
+      - name: Journaux en cas d'échec
+        if: failure() && steps.serveur.outputs.pret == 'oui'
+        run: ssh prod "cd /opt/walloo24/recette && docker compose ps && docker compose logs --tail 200"
+
   production:
     name: Mise à jour du serveur
-    needs: images
+    needs: [images, recette]
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -97,34 +158,22 @@ jobs:
         if: steps.serveur.outputs.pret == 'oui'
         with:
           ref: ${{ env.VERSION }}
-      - name: Accès SSH (empreinte du serveur vérifiée)
+      - uses: ./.github/actions/acces-serveur
         if: steps.serveur.outputs.pret == 'oui'
-        env:
-          CLE: ${{ secrets.SERVEUR_CLE_SSH }}
-          EMPREINTE: ${{ secrets.SERVEUR_EMPREINTE }}
-        run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$CLE" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$EMPREINTE" > ~/.ssh/known_hosts
-          printf 'Host prod\n  HostName %s\n  User deploiement\n  StrictHostKeyChecking yes\n  ConnectTimeout 20\n  ConnectionAttempts 3\n  ServerAliveInterval 15\n' "$HOTE" > ~/.ssh/config
-          # Le port 22 peut être injoignable quelques minutes (coupure réseau, ou adresse partagée du
-          # runner GitHub bannie un moment par fail2ban) : on réessaie jusqu'à 12 minutes.
-          for i in $(seq 1 12); do
-            ssh prod true && exit 0
-            echo "Serveur injoignable en SSH (essai $i sur 12), nouvel essai dans 60 s."
-            sleep 60
-          done
-          echo "::error::Serveur injoignable en SSH depuis 12 minutes."
-          exit 1
+        with:
+          hote: ${{ secrets.SERVEUR_HOTE }}
+          cle: ${{ secrets.SERVEUR_CLE_SSH }}
+          empreinte: ${{ secrets.SERVEUR_EMPREINTE }}
       - name: Fichiers de déploiement
         if: steps.serveur.outputs.pret == 'oui'
         run: |
+          ssh prod "mkdir -p /opt/walloo24/caddy.d && (docker network inspect walloo24-public >/dev/null 2>&1 || docker network create walloo24-public)"
           scp deploy/docker-compose.prod.yml prod:/opt/walloo24/docker-compose.yml
-          scp deploy/Caddyfile deploy/sauvegarder.sh prod:/opt/walloo24/
+          scp deploy/Caddyfile deploy/sauvegarder.sh deploy/docker-compose.recette.yml deploy/recette.sh prod:/opt/walloo24/
           scp docker/postgres/init/* prod:/opt/walloo24/postgres-init/
           # scp ne garde pas les droits : le conteneur PostgreSQL (utilisateur postgres) doit lire
           # les scripts d'initialisation, et le cron doit pouvoir lancer la sauvegarde.
-          ssh prod "chmod 755 /opt/walloo24/postgres-init /opt/walloo24/postgres-init/* /opt/walloo24/sauvegarder.sh"
+          ssh prod "chmod 755 /opt/walloo24/postgres-init /opt/walloo24/postgres-init/* /opt/walloo24/sauvegarder.sh /opt/walloo24/recette.sh"
       - name: Mise à jour des conteneurs
         if: steps.serveur.outputs.pret == 'oui'
         env:

@@ -325,9 +325,10 @@ jobs:
           docker build -q -t ghcr.io/ndiayemouhamed/wallu24-site:ci site-vitrine
       - name: Dossier serveur simulé (/opt/walloo24)
         run: |
-          D=$RUNNER_TEMP/walloo24 && mkdir -p $D/postgres-init $D/sauvegardes
+          D=$RUNNER_TEMP/walloo24 && mkdir -p $D/postgres-init $D/sauvegardes $D/caddy.d
+          docker network create walloo24-public
           cp deploy/docker-compose.prod.yml $D/docker-compose.yml
-          cp deploy/Caddyfile deploy/sauvegarder.sh $D/
+          cp deploy/Caddyfile deploy/sauvegarder.sh deploy/docker-compose.recette.yml deploy/recette.sh $D/
           cp docker/postgres/init/* $D/postgres-init/
           # Comme sur le serveur : fichiers copiés sans leurs droits (scp), dossier fermé aux autres,
           # puis les droits que pose le workflow Déploiement.
@@ -425,10 +426,35 @@ jobs:
           for i in $(seq 1 10); do curl -fsS http://127.0.0.1:8025/api/v1/messages | grep -q 'Sauvegarde en' && break; sleep 1; done
           curl -fsS http://127.0.0.1:8025/api/v1/messages | grep -q 'Sauvegarde en'
           mv .env.local .env
+      - name: Préproduction (recette) derrière le Caddy de la production
+        working-directory: ${{ env.D }}
+        run: |
+          WALLOO_DOSSIER=$D WALLOO_PULL=non ./recette.sh ci
+          grep -q '^DOMAINE_BO=recette-bo.site.localhost' recette/.env
+          R="-k -fsS --resolve recette-bo.site.localhost:443:127.0.0.1 --resolve recette-app.site.localhost:443:127.0.0.1 --resolve recette-api.site.localhost:443:127.0.0.1"
+          for h in recette-bo recette-app recette-api; do
+            for i in $(seq 1 24); do curl -ks --resolve $h.site.localhost:443:127.0.0.1 -o /dev/null https://$h.site.localhost/ && break; sleep 5; done
+          done
+          curl $R https://recette-bo.site.localhost/ | grep -q '<div id="racine">'
+          curl $R -I https://recette-bo.site.localhost/ | grep -qi 'x-robots-tag: noindex'
+          curl $R https://recette-api.site.localhost/actuator/health | grep -q '"status":"UP"'
+          curl $R https://recette-app.site.localhost/api/branches | grep -q '"AUTO"'
+          # Bases séparées : l'opérateur créé en recette n'existe pas en production.
+          JETON=$(curl $R -X POST https://recette-api.site.localhost/auth/login -H 'Content-Type: application/json' \
+            -d '{"type":"LOGIN_MOT_DE_PASSE","login":"ci.admin","motDePasse":"Mot-de-passe-CI-42"}' \
+            | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+          curl $R https://recette-api.site.localhost/me -H "Authorization: Bearer $JETON" | grep -q '"ADMIN_PLATEFORME"'
+          docker volume ls | grep -q walloo24-recette_pgdata
+          # La production répond toujours, avec son propre back office.
+          curl -k -fsS --resolve bo.localhost:443:127.0.0.1 https://bo.localhost/api/actuator/health | grep -q '"status":"UP"'
       - name: Journaux en cas d'échec
         if: failure()
         working-directory: ${{ env.D }}
-        run: docker compose ps -a && docker compose logs
+        run: |
+          docker compose ps -a && docker compose logs
+          if [ -d recette ]; then cd recette && docker compose ps -a && docker compose logs; fi
       - if: always()
         working-directory: ${{ env.D }}
-        run: docker compose down --volumes || true
+        run: |
+          if [ -d recette ]; then (cd recette && docker compose down --volumes) || true; fi
+          docker compose down --volumes || true
