@@ -56,9 +56,13 @@ export type Reponses = {
   engin: Engin;
   cylindree: string;
   usage: Usage;
-  /** Étape 2 : durée en mois, date de début (AAAA-MM-JJ, null = demain), formule ou garanties choisies. */
+  /**
+   * Étape 2 : durée en mois, date de début (AAAA-MM-JJ, null = demain), formule ou garanties choisies.
+   * `dateFin` : fin au jour près, au-delà des mois entiers (prorata des jours) ; null = fin après `dureeMois` mois.
+   */
   dureeMois: number;
   dateDebut: string | null;
+  dateFin?: string | null;
   formule: 'ESSENTIEL' | 'CONFORT' | 'SERENITE' | 'PERSO';
   garantiesPerso: string[];
 };
@@ -67,7 +71,7 @@ export const REPONSES_VIDES: Reponses = {
   immatriculation: '', annee: '', marque: '', places: PLACES_DEFAUT, carburant: null, moteurHybride: null, cv: CV_DEFAUT,
   valeurNeuve: '', valeurDeclaree: '', remorque: false,
   engin: 'MOTO', cylindree: '', usage: 'PERSONNEL',
-  dureeMois: 12, dateDebut: null, formule: 'CONFORT', garantiesPerso: ['RC'],
+  dureeMois: 12, dateDebut: null, dateFin: null, formule: 'CONFORT', garantiesPerso: ['RC'],
 };
 
 /** Énergie envoyée à l'API : « Hybride » + moteur essence → HYBRIDE_ESSENCE. */

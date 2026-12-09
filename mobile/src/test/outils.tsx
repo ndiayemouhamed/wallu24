@@ -17,6 +17,7 @@ import AucuneOffre from '../app/simulation/aucune-offre';
 import ChoixGaranties from '../app/simulation/garanties';
 import Valeur from '../app/simulation/valeur';
 import { REPONSES_VIDES, type Reponses } from '../simulation/regles';
+import { decouperDuree, finDuree } from '../simulation/offres';
 import { memoireTest, type Memoire } from '../application/stockage';
 import Inscription from '../app/compte/inscription';
 import CodeRecu from '../app/compte/code';
@@ -112,10 +113,13 @@ export const VOITURE: Reponses = {
 const LIB: Record<string, string> = { RC: 'Responsabilité civile', VOL: 'Vol', BDG: 'Bris de glace', INC: 'Incendie', PJ: 'Défense et recours', IA: 'Individuelle accident' };
 /**
  * Faux calcul : prime = 1 000 F par garantie et par mois × coefficient de la compagnie ;
- * NSIA n'accorde pas le bris de glace (offre incomplète).
+ * NSIA n'accorde pas le bris de glace (offre incomplète). Avec `dateFin`, les jours au-delà des
+ * mois entiers comptent 12 000 / 365 F chacun (prorata des jours).
  */
 export function fauxCalcul(r: Request): Promise<Response> {
-  return r.clone().json().then((q: { garanties: string[]; dureeMois: number; dateDebut: string }) => {
+  return r.clone().json().then((corps: { garanties: string[]; dureeMois: number; dateDebut: string; dateFin?: string }) => {
+    const { mois, jours } = corps.dateFin ? decouperDuree(corps.dateDebut, corps.dateFin) : { mois: corps.dureeMois, jours: 0 };
+    const q = { ...corps, dureeMois: mois + (jours * 12) / 365 };
     const coef: Record<string, number> = { ALLIANZ: 1, AXA: 1.1, NSIA: 1.2 };
     const offres = Object.entries(coef).map(([code, k]) => {
       const lignes = q.garanties.map((g) => (code === 'NSIA' && g === 'BDG'
@@ -124,7 +128,8 @@ export function fauxCalcul(r: Request): Promise<Response> {
       const total = lignes.reduce((t, l) => t + (l.montant ?? 0), 0);
       return { compagnie: { code, nom: code === 'ALLIANZ' ? 'Allianz' : code }, lignes, totalPrimeGaranties: total, frais: [], totalFrais: 0, totalPrime: total, complete: lignes.every((l) => l.statut === 'ACCORDEE') };
     });
-    return json({ calculeLe: '2026-11-30T10:00:00Z', dateDebut: q.dateDebut, dureeMois: q.dureeMois, devise: 'XOF', offres });
+    return json({ calculeLe: '2026-11-30T10:00:00Z', dateDebut: q.dateDebut, dureeMois: mois, dureeJours: jours,
+      dateFin: finDuree(q.dateDebut, mois, jours), devise: 'XOF', offres });
   });
 }
 
@@ -143,7 +148,7 @@ export const VEHICULE_DEVIS = {
 export function devis(changement: Record<string, unknown> = {}) {
   return {
     id: 'devis-1', statut: 'VALIDE', compagnie: { code: 'AXA', nom: 'AXA Sénégal' }, vehicule: VEHICULE_DEVIS, lignes: [RC, VOL],
-    dureeMois: 12, dateDebut: '2026-12-01', dateFin: '2027-11-30', primeNette: 73894, frais: [], totalFrais: 0, primeTtc: 73894,
+    dureeMois: 12, dureeJours: 0, dateDebut: '2026-12-01', dateFin: '2027-11-30', primeNette: 73894, frais: [], totalFrais: 0, primeTtc: 73894,
     fraisOperation: { taux: 5, montant: 3695 }, totalAPayer: 77589, valideJusquA: new Date(Date.now() + 25 * 60_000).toISOString(),
     piecesRequises: ['CARTE_GRISE_RECTO', 'CARTE_GRISE_VERSO', 'PIECE_IDENTITE_RECTO', 'PIECE_IDENTITE_VERSO'], piecesDeposees: [],
     reseau: null, contratId: null, creeLe: new Date().toISOString(), ...changement,

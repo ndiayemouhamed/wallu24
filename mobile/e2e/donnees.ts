@@ -37,7 +37,7 @@ const MOI = { id: '00000000-0000-4000-8000-000000000001', telephone: '+221774120
 
 const devis = (c: Record<string, unknown> = {}) => ({
   id: 'devis-1', statut: 'VALIDE', compagnie: COMPAGNIES[0], vehicule: VEHICULE, lignes: LIGNES,
-  dureeMois: 12, dateDebut: iso(1), dateFin: iso(365), primeNette: 108612, frais: [{ code: 'ACC', libelle: 'Accessoires', montant: 3000 }],
+  dureeMois: 12, dureeJours: 0, dateDebut: iso(1), dateFin: iso(365), primeNette: 108612, frais: [{ code: 'ACC', libelle: 'Accessoires', montant: 3000 }],
   totalFrais: 3000, primeTtc: 136547, fraisOperation: { taux: 5, montant: 6827 }, totalAPayer: 142009,
   remise: { code: 'BIENVENUE-TABASKI', pourcentage: 20, montant: 1365 },
   valideJusquA: new Date(Date.now() + 25 * 60_000).toISOString(),
@@ -71,7 +71,7 @@ const sinistre = {
 function offres(corps: { garanties: string[]; dureeMois: number; dateDebut: string }) {
   const coef: Record<string, number> = { ALLIANZ: 1, AXA: 1.1, NSIA: 1.2 };
   return {
-    calculeLe: new Date().toISOString(), dateDebut: corps.dateDebut, dureeMois: corps.dureeMois, devise: 'XOF',
+    calculeLe: new Date().toISOString(), dateDebut: corps.dateDebut, dureeMois: corps.dureeMois, dureeJours: 0, dateFin: corps.dateDebut, devise: 'XOF',
     offres: COMPAGNIES.map((c) => {
       const lignes = corps.garanties.map((g) => (c.code === 'NSIA' && g === 'BDG'
         ? { garantie: { code: g, libelle: libelle(g) }, statut: 'NON_ACCORDEE' }

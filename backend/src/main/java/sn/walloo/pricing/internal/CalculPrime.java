@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import sn.walloo.pricing.api.Duree;
 import sn.walloo.pricing.api.MoteurTarification.Frais;
 import sn.walloo.pricing.api.MoteurTarification.Vehicule;
 
@@ -16,6 +17,7 @@ import sn.walloo.pricing.api.MoteurTarification.Vehicule;
 final class CalculPrime {
 
     private static final BigDecimal DOUZE = BigDecimal.valueOf(12);
+    private static final int JOURS_AN = 365;
     private static final BigDecimal CENT = BigDecimal.valueOf(100);
 
     private CalculPrime() {}
@@ -76,7 +78,17 @@ final class CalculPrime {
         if (mois < 1 || mois > 12) {
             throw new IllegalArgumentException("Durée hors 1 à 12 mois : " + mois);
         }
-        return annuelle.multiply(BigDecimal.valueOf(mois)).divide(DOUZE, 0, RoundingMode.HALF_UP).longValueExact();
+        return prorata(annuelle, Duree.enMois(mois));
+    }
+
+    /**
+     * Prime pour la durée : annuelle × (mois / 12 + jours / 365), arrondie une seule fois à
+     * l'entier (T1, T6 ; prorata des jours, décision du 09/12/2026). Sans jours, identique au
+     * prorata au mois.
+     */
+    static long prorata(BigDecimal annuelle, Duree duree) {
+        var parts = BigDecimal.valueOf((long) duree.mois() * JOURS_AN + (long) duree.jours() * 12);
+        return annuelle.multiply(parts).divide(DOUZE.multiply(BigDecimal.valueOf(JOURS_AN)), 0, RoundingMode.HALF_UP).longValueExact();
     }
 
     // ---------- Taxes et frais (T5) ----------

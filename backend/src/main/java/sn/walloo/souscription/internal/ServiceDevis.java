@@ -16,6 +16,7 @@ import sn.walloo.iam.api.Utilisateur;
 import sn.walloo.iam.api.UtilisateurCourant;
 import sn.walloo.organisation.api.FraisOperation;
 import sn.walloo.organisation.api.Reseaux;
+import sn.walloo.pricing.api.Duree;
 import sn.walloo.simulation.api.SimulateurAuto;
 import sn.walloo.souscription.internal.MessagesSouscription.Compagnie;
 import sn.walloo.souscription.internal.MessagesSouscription.Devis;
@@ -90,7 +91,7 @@ class ServiceDevis {
         var offre = simulateur.calculer(new SimulateurAuto.Demande(
                 new SimulateurAuto.Vehicule(v.categorie(), v.energie(), v.puissanceFiscaleCv(), v.remorque(), v.nombrePlaces(),
                         v.valeurNeuve(), v.valeurDeclaree(), v.cylindreeCm3(), v.engin()),
-                d.garanties(), d.dureeMois(), d.dateDebut(), d.compagnie().strip()));
+                d.garanties(), d.dureeMois(), d.dateDebut(), d.compagnie().strip(), d.dateFin()));
         if (!offre.complete()) {
             var manquantes = offre.lignes().stream().filter(l -> !"ACCORDEE".equals(l.statut()))
                     .map(SimulateurAuto.LigneGarantie::libelle).toList();
@@ -98,7 +99,7 @@ class ServiceDevis {
                     + String.join(", ", manquantes) + ".", "garanties", "garanties non couvertes : " + String.join(", ", manquantes));
         }
 
-        var dateFin = d.dateDebut().plusMonths(d.dureeMois()).minusDays(1);
+        var dateFin = offre.dateFin();
         var cle = cleImmatriculation(v.immatriculation());
         if (jdbc.vehiculeDejaAssure(cle, d.dateDebut(), dateFin)) {
             throw ErreurMetier.surChamp(CodeErreur.VEHICULE_DEJA_ASSURE,
@@ -120,7 +121,7 @@ class ServiceDevis {
         }).toList();
         var ligne = new DevisJdbc.Ligne(UUID.randomUUID(), client.compteId(), offre.compagnieCode(), offre.compagnieNom(),
                 json.writeValueAsString(v), cle, json.writeValueAsString(lignes), json.writeValueAsString(offre.frais()),
-                d.dureeMois(), d.dateDebut(), dateFin, offre.totalGaranties(), offre.totalFrais(), offre.total(),
+                offre.dureeMois(), d.dateDebut(), dateFin, offre.totalGaranties(), offre.totalFrais(), offre.total(),
                 taux, montantFrais, offre.total() + montantFrais - montantRemise,
                 reseau == null ? null : reseau.id(), reseau == null ? null : reseau.code(), reseau == null ? null : reseau.nom(),
                 reseau == null ? null : reseau.operateurId(), maintenant.plus(validite()), null, maintenant,
@@ -197,7 +198,8 @@ class ServiceDevis {
         var statut = l.contratId() != null ? StatutDevis.PAYE
                 : l.valideJusquA().isAfter(horloge.maintenant()) ? StatutDevis.VALIDE : StatutDevis.EXPIRE;
         return new Devis(l.id(), statut, new Compagnie(l.compagnieCode(), l.compagnieNom()), json.readTree(l.vehicule()),
-                json.readTree(l.lignes()), l.dureeMois(), l.dateDebut(), l.dateFin(), l.primeNette(), json.readTree(l.frais()),
+                json.readTree(l.lignes()), l.dureeMois(), Duree.entre(l.dateDebut(), l.dateFin()).jours(), l.dateDebut(), l.dateFin(),
+                l.primeNette(), json.readTree(l.frais()),
                 l.totalFrais(), l.primeTtc(), new FraisOperationDevis(l.tauxFraisOperation(), l.fraisOperation()),
                 l.totalAPayer(), l.valideJusquA(), piecesRequises(l.compagnieCode()), piecesDeposees(l.id()),
                 l.reseauCode() == null ? null : new ReseauVendeur(l.reseauCode(), l.reseauNom()), l.contratId(), l.creeLe(),

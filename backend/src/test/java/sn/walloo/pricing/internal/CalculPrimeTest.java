@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import sn.walloo.common.api.ChargeurJsonc;
+import sn.walloo.pricing.api.Duree;
 import sn.walloo.pricing.api.Energie;
 import sn.walloo.pricing.api.MoteurTarification.Frais;
 import sn.walloo.pricing.api.MoteurTarification.Vehicule;
@@ -80,6 +82,30 @@ class CalculPrimeTest {
         assertThat(CalculPrime.prorata(new BigDecimal("18"), 1)).isEqualTo(2);           // 1,5 → 2
         assertThatThrownBy(() -> CalculPrime.prorata(annuelle, 13)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> CalculPrime.prorata(annuelle, 0)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void prorataDesJoursAuDelaDesMoisEntiers() {
+        var annuelle = new BigDecimal("36500");
+        assertThat(CalculPrime.prorata(annuelle, new Duree(12, 0))).isEqualTo(36_500);
+        assertThat(CalculPrime.prorata(annuelle, new Duree(1, 0))).isEqualTo(3_042);       // 3 041,67
+        assertThat(CalculPrime.prorata(annuelle, new Duree(3, 10))).isEqualTo(10_125);     // 9 125 + 1 000
+        assertThat(CalculPrime.prorata(new BigDecimal("12600"), new Duree(3, 10))).isEqualTo(3_495); // 3 495,2
+        assertThat(CalculPrime.prorata(annuelle, new Duree(0, 1))).isEqualTo(100);
+    }
+
+    @Test
+    void dureeEntreDeuxDates() {
+        var debut = LocalDate.of(2026, 12, 9);
+        assertThat(Duree.entre(debut, LocalDate.of(2027, 12, 8))).isEqualTo(new Duree(12, 0));
+        assertThat(Duree.entre(debut, LocalDate.of(2027, 3, 8))).isEqualTo(new Duree(3, 0));
+        assertThat(Duree.entre(debut, LocalDate.of(2027, 3, 20))).isEqualTo(new Duree(3, 12));
+        assertThat(Duree.entre(debut, LocalDate.of(2027, 1, 7))).isEqualTo(new Duree(0, 30));
+        assertThat(new Duree(3, 12).fin(debut)).isEqualTo(LocalDate.of(2027, 3, 20));
+        // 31 janvier + 1 mois = 28 février : fin du mois entier le 27, puis jours
+        assertThat(Duree.entre(LocalDate.of(2027, 1, 31), LocalDate.of(2027, 2, 28))).isEqualTo(new Duree(1, 1));
+        assertThatThrownBy(() -> Duree.entre(debut, LocalDate.of(2027, 12, 9))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Duree.entre(debut, LocalDate.of(2026, 12, 8))).isInstanceOf(IllegalArgumentException.class);
     }
 
     /**

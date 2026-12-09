@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSession } from '../../session/ContexteSession';
 import { useSimulation } from '../../simulation/ContexteSimulation';
-import { ajouterJours, aujourdhui, classerOffres, construireRequete, formulesPour, valeurRequise, type OffreClassee, type Requete } from '../../simulation/offres';
+import { classerOffres, construireRequete, formulesPour, libelleDuree, periode, valeurRequise, type OffreClassee, type Requete } from '../../simulation/offres';
 import { estMoto, formaterMontant, libelleMoto, signatureTarif } from '../../simulation/regles';
 import { useTarifs } from '../../simulation/useTarifs';
 import { EcranPanne } from '../../ui/EcranPanne';
@@ -64,7 +64,7 @@ function CarteOffre({ o, connecte }: { o: OffreClassee; connecte: boolean }) {
 export default function Offres() {
   const { reponses: r } = useSimulation();
   const { etat } = useSession();
-  const dateDebut = r.dateDebut ?? ajouterJours(aujourdhui(), 1);
+  const p = periode(r);
   const formule = formulesPour(r).find((f) => f.code === r.formule);
   const moto = estMoto(r);
   const vehicule = moto ? libelleMoto(r) : `${r.cv} CV`;
@@ -72,9 +72,9 @@ export default function Offres() {
   // Voiture : sans sa valeur, vol et incendie ne seraient comptés qu'au minimum (reprise, retour arrière).
   const sansValeur = valeurRequise(r, garanties);
   useEffect(() => { if (sansValeur) router.replace('/simulation/valeur'); }, [sansValeur]);
-  const requetes = useMemo((): Record<string, Requete> => (sansValeur ? {} : { offres: construireRequete(r, garanties, r.dureeMois, dateDebut) }),
+  const requetes = useMemo((): Record<string, Requete> => (sansValeur ? {} : { offres: construireRequete(r, garanties, p.dureeMois, p.dateDebut, p.dateFin) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sansValeur, signatureTarif(r), r.dureeMois, dateDebut, garanties.join()]);
+    [sansValeur, signatureTarif(r), p.dureeMois, p.dateDebut, p.dateFin, garanties.join()]);
   const { resultats, panne, chargement, recharger } = useTarifs(requetes);
   const resultat = resultats.offres;
   const classees = useMemo(() => (resultat ? classerOffres(resultat) : []), [resultat]);
@@ -88,10 +88,10 @@ export default function Offres() {
       <BarreEtapes etape={3} libelle="Étape 3 sur 3 : les offres" surRetour={() => router.back()} />
       <ScrollView contentContainerStyle={s.contenu}>
         <Texte accessibilityRole="header" style={{ fontSize: 24, fontFamily: F.tresGras, color: C.bleu }}>Les prix des assureurs</Texte>
-        <View style={s.resume} accessible accessibilityLabel={`${moto ? vehicule : `${r.cv} chevaux`}, ${r.dureeMois} mois, ${formule?.nom ?? 'garanties choisies'}`}>
+        <View style={s.resume} accessible accessibilityLabel={`${moto ? vehicule : `${r.cv} chevaux`}, ${libelleDuree(p.dureeMois, p.jours)}, ${formule?.nom ?? 'garanties choisies'}`}>
           <Icone nom={moto ? 'moto' : 'auto'} taille={22} couleur={C.bleu} epaisseur={2} /><Texte style={s.resumeTexte}>{vehicule}</Texte>
           <Texte style={{ color: '#C9CCD8' }}>|</Texte>
-          <Icone nom="calendrier" taille={20} couleur={C.bleu} epaisseur={2} /><Texte style={s.resumeTexte}>{`${r.dureeMois} mois`}</Texte>
+          <Icone nom="calendrier" taille={20} couleur={C.bleu} epaisseur={2} /><Texte style={s.resumeTexte}>{libelleDuree(p.dureeMois, p.jours)}</Texte>
           <Texte style={{ color: '#C9CCD8' }}>|</Texte>
           <Texte style={s.resumeTexte}>{formule?.nom ?? 'Sur mesure'}</Texte>
         </View>

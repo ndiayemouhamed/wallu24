@@ -35,12 +35,17 @@ final class MessagesSimulation {
             Integer cylindreeCm3,
             Engin engin) {}
 
+    /**
+     * Durée : {@code dateFin} (au jour près, prorata des jours) ou, à défaut, {@code dureeMois}.
+     * Si les deux sont présents, {@code dateFin} l'emporte.
+     */
     record Requete(
             @NotNull @Valid Vehicule vehicule,
             @NotEmpty @Size(max = 20) List<@NotNull String> garanties,
-            @NotNull @Min(1) @Max(12) Integer dureeMois,
+            @Min(1) @Max(12) Integer dureeMois,
             @NotNull LocalDate dateDebut,
-            @Size(max = 20) List<@NotNull String> compagnies) {}
+            @Size(max = 20) List<@NotNull String> compagnies,
+            LocalDate dateFin) {}
 
     enum StatutLigne { ACCORDEE, NON_ACCORDEE, NON_DISPONIBLE }
 
@@ -55,7 +60,9 @@ final class MessagesSimulation {
     record Offre(CompagnieRef compagnie, List<Ligne> lignes, long totalPrimeGaranties, List<Frais> frais,
                  long totalFrais, long totalPrime, boolean complete) {}
 
-    record Resultat(Instant calculeLe, LocalDate dateDebut, int dureeMois, String devise, List<Offre> offres) {}
+    /** {@code dureeMois} : mois entiers ; {@code dureeJours} : jours au-delà (0 pour une durée en mois). */
+    record Resultat(Instant calculeLe, LocalDate dateDebut, int dureeMois, String devise, List<Offre> offres,
+                    LocalDate dateFin, int dureeJours) {}
 
     /** Prix le plus bas pour une puissance : responsabilité civile seule (obligatoire), 12 mois, taxes et frais compris. */
     record PrixMinimum(int puissanceFiscaleCv, long montant) {}

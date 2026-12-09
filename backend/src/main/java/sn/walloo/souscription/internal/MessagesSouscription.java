@@ -55,10 +55,13 @@ final class MessagesSouscription {
     record DevisDemande(
             @NotNull @Valid VehiculeSouscription vehicule,
             @NotEmpty @Size(max = 20) List<@NotNull String> garanties,
-            @NotNull @Min(1) @Max(12) Integer dureeMois,
+            /** Obligatoire sans {@code dateFin}. */
+            @Min(1) @Max(12) Integer dureeMois,
             @NotNull LocalDate dateDebut,
             @NotBlank @Size(max = 20) String compagnie,
-            @Size(max = 30) String codeVendeur) {}
+            @Size(max = 30) String codeVendeur,
+            /** Dernier jour couvert, au jour près (prorata des jours) ; l'emporte sur {@code dureeMois}. */
+            LocalDate dateFin) {}
 
     record Compagnie(String code, String nom) {}
 
@@ -68,6 +71,8 @@ final class MessagesSouscription {
 
     record Devis(
             UUID id, StatutDevis statut, Compagnie compagnie, JsonNode vehicule, JsonNode lignes, int dureeMois,
+            /** Jours au-delà des mois entiers (0 pour une durée en mois). */
+            int dureeJours,
             LocalDate dateDebut, LocalDate dateFin, long primeNette, JsonNode frais, long totalFrais, long primeTtc,
             FraisOperationDevis fraisOperation, long totalAPayer, Instant valideJusquA, List<TypePiece> piecesRequises,
             List<TypePiece> piecesDeposees, @JsonInclude(JsonInclude.Include.ALWAYS) ReseauVendeur reseau,

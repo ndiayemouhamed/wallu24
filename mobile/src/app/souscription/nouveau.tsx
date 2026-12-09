@@ -5,7 +5,7 @@ import { TextInput, View } from 'react-native';
 import { appeler, type Panne } from '../../api/client';
 import { useApi } from '../../api/ContexteApi';
 import { useSimulation } from '../../simulation/ContexteSimulation';
-import { ajouterJours, aujourdhui } from '../../simulation/offres';
+import { periode } from '../../simulation/offres';
 import { demandeDevis, erreurIdentifiant, garantiesChoisies, identifiantRepris, immatriculationValide, normaliserImmatriculation, typeIdentifiant } from '../../souscription/outils';
 import { ChoixIdentifiant, formaterIdentifiant, IDENTIFIANT } from '../../ui/Identifiant';
 import { EcranPanne } from '../../ui/EcranPanne';
@@ -34,9 +34,9 @@ export default function NouveauDevis() {
   const creer = useCallback(async (plaque: string) => {
     setEnvoi(true);
     setErreur(null);
-    const dateDebut = r.dateDebut ?? ajouterJours(aujourdhui(), 1);
+    const p = periode(r);
     const res = await appeler(() => api.POST('/souscriptions/devis', {
-      body: demandeDevis(r, garantiesChoisies(r), r.dureeMois, dateDebut, compagnie, plaque),
+      body: demandeDevis(r, garantiesChoisies(r), p.dureeMois, p.dateDebut, compagnie, plaque, p.dateFin),
     }));
     setEnvoi(false);
     if (res.ok) {

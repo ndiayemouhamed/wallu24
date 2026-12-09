@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { appeler, type Devis, type Panne } from '../../../api/client';
 import { useApi } from '../../../api/ContexteApi';
 import { accueil, retour } from '../../../session/navigation';
-import { ajouterJours, aujourdhui, dateCourte } from '../../../simulation/offres';
+import { ajouterJours, aujourdhui, dateCourte, libelleDuree } from '../../../simulation/offres';
 import { formaterMontant } from '../../../simulation/regles';
 import { demandeDepuisDevis, minutesSecondes, nomBranche, nomFormule } from '../../../souscription/outils';
 import { EcranPanne } from '../../../ui/EcranPanne';
@@ -78,7 +78,7 @@ export default function DetailDevis() {
           <Texte accessibilityRole="header" style={{ fontSize: 17, fontFamily: F.tresGras }}>
             {`${nomCourt(devis.compagnie.nom)} ${nomBranche(devis.vehicule)} · ${nomFormule(devis.lignes.map((l) => l.garantie.code))}`}
           </Texte>
-          <Texte style={{ fontSize: 12, color: C.gris }}>{`Devis du ${dateCourte(devis.creeLe.slice(0, 10))} · ${devis.dureeMois} mois`}</Texte>
+          <Texte style={{ fontSize: 12, color: C.gris }}>{`Devis du ${dateCourte(devis.creeLe.slice(0, 10))} · ${libelleDuree(devis.dureeMois, devis.dureeJours)}`}</Texte>
         </View>
       </View>
 

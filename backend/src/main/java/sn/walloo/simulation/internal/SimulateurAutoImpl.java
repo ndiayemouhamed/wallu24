@@ -25,12 +25,14 @@ class SimulateurAutoImpl implements SimulateurAuto {
                 new MessagesSimulation.Vehicule(v.categorie(), Energie.valueOf(v.energie()), v.puissanceFiscaleCv(), v.remorque(),
                         v.nombrePlaces(), v.valeurNeuve(), v.valeurDeclaree(), v.cylindreeCm3(),
                         v.engin() == null ? null : Engin.valueOf(v.engin())),
-                d.garanties(), d.dureeMois(), d.dateDebut(), List.of(d.compagnie()));
-        var o = simulation.simuler(requete).offres().getFirst();
+                d.garanties(), d.dureeMois(), d.dateDebut(), List.of(d.compagnie()), d.dateFin());
+        var resultat = simulation.simuler(requete);
+        var o = resultat.offres().getFirst();
         return new Offre(o.compagnie().code(), o.compagnie().nom(),
                 o.lignes().stream().map(l -> new LigneGarantie(l.garantie().code(), l.garantie().libelle(), l.statut().name(), l.montant())).toList(),
                 o.totalPrimeGaranties(),
                 o.frais().stream().map(f -> new LigneFrais(f.code(), f.libelle(), f.montant())).toList(),
-                o.totalFrais(), o.totalPrime(), o.complete());
+                o.totalFrais(), o.totalPrime(), o.complete(),
+                resultat.dureeMois(), resultat.dureeJours(), resultat.dateFin());
     }
 }

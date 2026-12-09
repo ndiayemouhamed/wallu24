@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import sn.walloo.common.api.ChargeurJsonc;
 import sn.walloo.pricing.api.BaremesRc;
+import sn.walloo.pricing.api.Duree;
 import sn.walloo.pricing.api.MoteurTarification;
 import sn.walloo.pricing.internal.CalculPrime.BaseFrais;
 import sn.walloo.pricing.internal.CalculPrime.ParametreFrais;
@@ -54,7 +55,7 @@ class MoteurTarificationImpl implements MoteurTarification {
     }
 
     @Override
-    public Resultat calculer(String compagnie, Vehicule v, List<String> garanties, int dureeMois) {
+    public Resultat calculer(String compagnie, Vehicule v, List<String> garanties, Duree duree) {
         var regles = regles(compagnie);
         var lignes = new ArrayList<Ligne>();
         long total = 0;
@@ -64,13 +65,13 @@ class MoteurTarificationImpl implements MoteurTarification {
             if (garantie.equals("RC")) {
                 var annuelle = primeRcAnnuelle(compagnie, v);
                 if (annuelle.isPresent()) {
-                    montant = CalculPrime.prorata(java.math.BigDecimal.valueOf(annuelle.getAsInt()), dureeMois);
+                    montant = CalculPrime.prorata(java.math.BigDecimal.valueOf(annuelle.getAsInt()), duree);
                     primeRc = montant;
                 }
             } else {
                 var regle = regles.get(v.categorie() + "/" + garantie);
                 if (regle != null) {
-                    montant = CalculPrime.primeAnnuelle(regle, v).map(a -> CalculPrime.prorata(a, dureeMois)).orElse(null);
+                    montant = CalculPrime.primeAnnuelle(regle, v).map(a -> CalculPrime.prorata(a, duree)).orElse(null);
                 }
             }
             if (montant == null) {
