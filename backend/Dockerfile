@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Contexte de build : racine du dépôt (docker-compose.yml), pour embarquer les référentiels de docs/.
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /src/backend
 COPY backend/pom.xml .
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp dependency:go-offline
