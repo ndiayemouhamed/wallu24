@@ -1,0 +1,133 @@
+# Préproduction (recette) sur le même serveur que la production : copié en
+# /opt/walloo24-recette/docker-compose.yml et lancé par deploy/recette.sh (workflow « Déploiement »).
+# Base, stockage et secrets séparés de la production. Pas de Caddy ici : celui de la production
+# relaie recette-bo.<domaine>, recette-app.<domaine> et recette-api.<domaine> par le réseau
+# « walloo24-public », créé par la production.
+# Les services exposés portent un nom préfixé « recette- » : sur le réseau partagé, Caddy ne doit
+# jamais confondre « backoffice » (production) et celui de la recette.
+name: walloo24-recette
+
+x-journaux: &journaux
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    <<: *journaux
+    environment:
+      POSTGRES_DB: walloo
+      POSTGRES_USER: ${WALLOO_DB_OWNER_USER:?à définir dans .env}
+      POSTGRES_PASSWORD: ${WALLOO_DB_OWNER_PASSWORD:?à définir dans .env}
+      WALLOO_DB_APP_USER: ${WALLOO_DB_APP_USER:?à définir dans .env}
+      WALLOO_DB_APP_PASSWORD: ${WALLOO_DB_APP_PASSWORD:?à définir dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d walloo"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  stockage-droits:
+    image: busybox:1.38
+    command: ["chown", "-R", "65532:65532", "/data"]
+    volumes:
+      - objets:/data
+
+  stockage:
+    image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
+    <<: *journaux
+    command: ["server", "/data"]
+    depends_on:
+      stockage-droits:
+        condition: service_completed_successfully
+    environment:
+      MINIO_ROOT_USER: ${WALLOO_S3_CLE_ACCES:?à définir dans .env}
+      MINIO_ROOT_PASSWORD: ${WALLOO_S3_CLE_SECRETE:?à définir dans .env}
+    volumes:
+      - objets:/data
+    deploy:
+      resources:
+        limits: { memory: 256m }
+
+  recette-backend:
+    image: ghcr.io/ndiayemouhamed/wallu24-backend:${WALLOO_VERSION:?fixée par le déploiement}
+    restart: unless-stopped
+    <<: *journaux
+    depends_on:
+      postgres:
+        condition: service_healthy
+      stockage:
+        condition: service_started
+    networks:
+      default:
+        aliases: [backend]   # nom attendu par le nginx du back office et de l'application web
+      public: {}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      WALLOO_DB_URL: jdbc:postgresql://postgres:5432/walloo
+      WALLOO_DB_APP_USER: ${WALLOO_DB_APP_USER}
+      WALLOO_DB_APP_PASSWORD: ${WALLOO_DB_APP_PASSWORD}
+      SPRING_FLYWAY_USER: ${WALLOO_DB_OWNER_USER}
+      SPRING_FLYWAY_PASSWORD: ${WALLOO_DB_OWNER_PASSWORD}
+      WALLOO_JWT_SECRET: ${WALLOO_JWT_SECRET:?à définir dans .env}
+      WALLOO_ADMIN_LOGIN: ${WALLOO_ADMIN_LOGIN:-}
+      WALLOO_ADMIN_MOT_DE_PASSE: ${WALLOO_ADMIN_MOT_DE_PASSE:-}
+      WALLOO_STOCKAGE_TYPE: s3
+      WALLOO_S3_ENDPOINT: http://stockage:9000
+      WALLOO_S3_CLE_ACCES: ${WALLOO_S3_CLE_ACCES}
+      WALLOO_S3_CLE_SECRETE: ${WALLOO_S3_CLE_SECRETE}
+      WALLOO_S3_BUCKET: walloo24
+      # Recette : codes affichés à l'écran, paiements simulés, attestations « démonstration ».
+      WALLOO_CODES_CANAL: ${WALLOO_CODES_CANAL:-demo}
+      WALLOO_CODES_EMAIL_TEST: ${WALLOO_CODES_EMAIL_TEST:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      WALLOO_LECTURE_CARTE_GRISE_FOURNISSEUR: ${WALLOO_LECTURE_CARTE_GRISE_FOURNISSEUR:-claude}
+      WALLOO_LECTURE_CARTE_GRISE_MODELE: ${WALLOO_LECTURE_CARTE_GRISE_MODELE:-}
+      WALLOO_OLLAMA_URL: ${WALLOO_OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
+      WALLOO_PAIEMENT_MODE: simulateur
+      WALLOO_PAIEMENT_SECRET_SIMULATEUR: ${WALLOO_PAIEMENT_SECRET_SIMULATEUR:-}
+      WALLOO_ATTESTATION_DEMONSTRATION: "true"
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    deploy:
+      resources:
+        limits: { memory: 1g }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 6
+
+  recette-backoffice:
+    image: ghcr.io/ndiayemouhamed/wallu24-backoffice:${WALLOO_VERSION}
+    restart: unless-stopped
+    <<: *journaux
+    depends_on: [recette-backend]
+    networks: [default, public]
+
+  recette-mobile-web:
+    image: ghcr.io/ndiayemouhamed/wallu24-mobile-web:${WALLOO_VERSION}
+    restart: unless-stopped
+    <<: *journaux
+    depends_on: [recette-backend]
+    networks: [default, public]
+
+networks:
+  public:
+    external: true
+    name: walloo24-public
+
+volumes:
+  pgdata:
+  objets:
