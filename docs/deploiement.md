@@ -78,7 +78,8 @@ sur `https://bo.<domaine>` et l'application sur `https://app.<domaine>`. Les dé
 - **Revenir à une version** : Actions > Déploiement > relancer l'exécution d'une version précédente
   (*Re-run all jobs*).
 - **Sauvegardes** : chaque nuit à 2 h 17, base et logos dans `/opt/walloo24/sauvegardes` (14 jours), plus la
-  sauvegarde du disque entier faite par OVH.
+  sauvegarde du disque entier faite par OVH, plus une copie chiffrée hors du serveur si elle est configurée
+  (voir [Copie des sauvegardes hors du serveur](#copie-des-sauvegardes-hors-du-serveur)).
 - **Restaurer la base** :
   ```bash
   cd /opt/walloo24
@@ -114,6 +115,48 @@ Par défaut, les codes d'inscription sont écrits dans le journal du serveur
 Le code part à l'adresse du client s'il l'a donnée, sinon à `WALLOO_CODES_EMAIL_TEST`. Si Gmail refuse
 l'envoi, le code est écrit dans le journal et l'essai continue. Avant l'ouverture au public : WhatsApp et
 SMS (questions-ouvertes I4).
+
+## Copie des sauvegardes hors du serveur
+
+Si le serveur est perdu, les sauvegardes locales le sont aussi. Chaque nuit, `sauvegarder.sh` peut en envoyer
+une copie **chiffrée** (rclone crypt : contenu et noms de fichiers illisibles sans la phrase de chiffrement)
+vers un stockage compatible S3 chez un autre fournisseur, la **relire** pour vérifier qu'elle se restaure,
+et garder 90 jours. En cas d'échec, un e-mail part à `ALERTE_EMAIL`.
+
+1. Créer un seau (bucket) privé chez un fournisseur S3 hors OVH (Backblaze B2, Scaleway, Cloudflare R2…),
+   puis une clé d'accès limitée à ce seau (lecture, écriture, suppression).
+2. Ajouter à `/opt/walloo24/.env` (en remplaçant les valeurs) :
+   ```
+   SAUVEGARDE_S3_ADRESSE=https://s3.eu-central-003.backblazeb2.com
+   SAUVEGARDE_S3_REGION=eu-central-003
+   SAUVEGARDE_S3_SEAU=walloo24-sauvegardes
+   SAUVEGARDE_S3_CLE_ACCES=identifiant de la clé
+   SAUVEGARDE_S3_CLE_SECRETE=clé secrète
+   SAUVEGARDE_PHRASE_CHIFFREMENT=une longue phrase, à garder aussi hors du serveur (gestionnaire de mots de passe)
+   SAUVEGARDE_S3_JOURS=90
+   ALERTE_EMAIL=equipe@exemple.com
+   ```
+   L'alerte utilise le SMTP déjà décrit plus haut (`SMTP_*`).
+3. Essayer tout de suite : `sudo -u deploiement /opt/walloo24/sauvegarder.sh`. La fin affiche
+   « Copie chiffrée envoyée et relue ».
+
+**Sans la phrase de chiffrement, la copie distante est inutilisable.** La noter hors du serveur.
+
+Restaurer depuis le stockage S3 (serveur neuf, après `installer-serveur.sh` et le `.env` ci-dessus) :
+```bash
+cd /opt/walloo24 && set -a && . ./.env && set +a
+export RCLONE_CONFIG_DISTANT_TYPE=s3 RCLONE_CONFIG_DISTANT_PROVIDER=Other \
+  RCLONE_CONFIG_DISTANT_ENDPOINT="$SAUVEGARDE_S3_ADRESSE" RCLONE_CONFIG_DISTANT_REGION="$SAUVEGARDE_S3_REGION" \
+  RCLONE_CONFIG_DISTANT_ACCESS_KEY_ID="$SAUVEGARDE_S3_CLE_ACCES" RCLONE_CONFIG_DISTANT_SECRET_ACCESS_KEY="$SAUVEGARDE_S3_CLE_SECRETE" \
+  RCLONE_CONFIG_CHIFFRE_TYPE=crypt RCLONE_CONFIG_CHIFFRE_REMOTE="distant:$SAUVEGARDE_S3_SEAU/walloo24"
+export RCLONE_CONFIG_CHIFFRE_PASSWORD=$(printf '%s' "$SAUVEGARDE_PHRASE_CHIFFREMENT" | docker run --rm -i rclone/rclone:1.71 obscure -)
+R="docker run --rm -v $PWD/sauvegardes:/data -e RCLONE_CONFIG_DISTANT_TYPE -e RCLONE_CONFIG_DISTANT_PROVIDER \
+  -e RCLONE_CONFIG_DISTANT_ENDPOINT -e RCLONE_CONFIG_DISTANT_REGION -e RCLONE_CONFIG_DISTANT_ACCESS_KEY_ID \
+  -e RCLONE_CONFIG_DISTANT_SECRET_ACCESS_KEY -e RCLONE_CONFIG_CHIFFRE_TYPE -e RCLONE_CONFIG_CHIFFRE_REMOTE \
+  -e RCLONE_CONFIG_CHIFFRE_PASSWORD rclone/rclone:1.71"
+$R lsf chiffre:                                   # liste des sauvegardes, noms en clair
+$R copy chiffre:base-AAAA-MM-JJ-HHMM.dump /data   # puis « Restaurer la base » ci-dessus
+```
 
 ## Sécurité
 

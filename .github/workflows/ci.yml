@@ -384,6 +384,47 @@ jobs:
           ls -l sauvegardes
           test -s sauvegardes/base-*.dump
           test -s sauvegardes/objets-*.tgz
+      - name: Copie chiffrée hors serveur (S3) et alerte e-mail en cas d'échec
+        working-directory: ${{ env.D }}
+        run: |
+          # Stockage S3 « externe » et boîte e-mail de test, joignables depuis l'hôte.
+          docker run -d --name s3-externe --network host -e MINIO_ROOT_USER=externe \
+            -e MINIO_ROOT_PASSWORD=externe-ci-0123456789 -e MINIO_ADDRESS=:9100 -e MINIO_CONSOLE_ADDRESS=:9101 \
+            cgr.dev/chainguard/minio:latest server /data
+          docker run -d --name mailpit --network host axllent/mailpit:v1.27
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:9100/minio/health/live && break; sleep 2; done
+          docker run --rm --network host -e RCLONE_CONFIG_X_TYPE=s3 -e RCLONE_CONFIG_X_PROVIDER=Other \
+            -e RCLONE_CONFIG_X_ENDPOINT=http://127.0.0.1:9100 -e RCLONE_CONFIG_X_ACCESS_KEY_ID=externe \
+            -e RCLONE_CONFIG_X_SECRET_ACCESS_KEY=externe-ci-0123456789 rclone/rclone:1.71 mkdir x:walloo-sauvegardes
+          cp .env .env.local
+          cat >> .env <<FIN
+          SAUVEGARDE_RESEAU=host
+          SAUVEGARDE_S3_ADRESSE=http://127.0.0.1:9100
+          SAUVEGARDE_S3_SEAU=walloo-sauvegardes
+          SAUVEGARDE_S3_CLE_ACCES=externe
+          SAUVEGARDE_S3_CLE_SECRETE=externe-ci-0123456789
+          SAUVEGARDE_PHRASE_CHIFFREMENT=phrase-de-chiffrement-ci
+          ALERTE_EMAIL=equipe@exemple.sn
+          SMTP_HOTE=127.0.0.1
+          SMTP_PORT=1025
+          SMTP_TLS=non
+          FIN
+          sed -i 's/^ *//' .env
+          WALLOO_DOSSIER=$D ./sauvegarder.sh
+          # Côté S3 : fichiers présents, noms et contenu chiffrés (aucun « base- » lisible).
+          docker run --rm --network host -e RCLONE_CONFIG_X_TYPE=s3 -e RCLONE_CONFIG_X_PROVIDER=Other \
+            -e RCLONE_CONFIG_X_ENDPOINT=http://127.0.0.1:9100 -e RCLONE_CONFIG_X_ACCESS_KEY_ID=externe \
+            -e RCLONE_CONFIG_X_SECRET_ACCESS_KEY=externe-ci-0123456789 rclone/rclone:1.71 \
+            lsf -R x:walloo-sauvegardes > distant.txt
+          cat distant.txt
+          test "$(grep -vc '/$' distant.txt)" -ge 2
+          if grep -q 'base-' distant.txt; then echo "::error::Noms de fichiers lisibles sur S3."; exit 1; fi
+          # Échec simulé (mauvaise clé S3) : le script échoue et un e-mail d'alerte part.
+          sed -i 's/^SAUVEGARDE_S3_CLE_SECRETE=.*/SAUVEGARDE_S3_CLE_SECRETE=mauvaise-cle-0123456789/' .env
+          if WALLOO_DOSSIER=$D ./sauvegarder.sh; then echo "::error::La sauvegarde aurait dû échouer."; exit 1; fi
+          for i in $(seq 1 10); do curl -fsS http://127.0.0.1:8025/api/v1/messages | grep -q 'Sauvegarde en' && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8025/api/v1/messages | grep -q 'Sauvegarde en'
+          mv .env.local .env
       - name: Journaux en cas d'échec
         if: failure()
         working-directory: ${{ env.D }}
