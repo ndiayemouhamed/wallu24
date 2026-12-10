@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: Walloo24
+    folder: Walloo24
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards
