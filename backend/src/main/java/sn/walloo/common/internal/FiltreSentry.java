@@ -82,8 +82,9 @@ class FiltreSentry implements SentryOptions.BeforeSendCallback, SentryOptions.Be
         if (message != null) {
             message.setFormatted(masquer(message.getFormatted()));
             message.setMessage(masquer(message.getMessage()));
-            if (message.getParams() != null) {
-                message.setParams(message.getParams().stream().map(FiltreSentry::masquer).toList());
+            List<String> parametres = message.getParams();
+            if (parametres != null) {
+                message.setParams(parametres.stream().map(FiltreSentry::masquer).toList());
             }
         }
         List<SentryException> exceptions = evenement.getExceptions();
@@ -111,7 +112,10 @@ class FiltreSentry implements SentryOptions.BeforeSendCallback, SentryOptions.Be
     @Override
     public Breadcrumb execute(Breadcrumb miette, Hint indice) {
         miette.setMessage(masquer(miette.getMessage()));
-        masquerValeurs(Map.copyOf(miette.getData())).forEach(miette::setData);
+        Map<String, Object> donnees = miette.getData();
+        if (donnees != null) {
+            masquerValeurs(Map.copyOf(donnees)).forEach(miette::setData);
+        }
         return miette;
     }
 }
