@@ -111,6 +111,43 @@ avec le même identifiant et mot de passe que l'administrateur du back office.
 (accès de Prometheus à `/actuator/prometheus`, refusé à tout autre), `DOMAINE_SUPERVISION`, `ALERTE_EMAIL`.
 Pour changer le destinataire : modifier `ALERTE_EMAIL` dans `.env`, puis `docker compose up -d grafana`.
 
+## Sentry (erreurs des applications)
+
+Les erreurs du backend, du back office et de l'application (installée et web) partent vers Sentry,
+avec l'environnement (`production` ou `recette`) et la version déployée. **Tant qu'aucun DSN n'est
+renseigné, rien n'est envoyé** (c'est le cas en développement, dans les tests et en CI).
+Aucune donnée personnelle : ni utilisateur ni adresse IP, ni cookies, en-têtes, corps ou paramètres
+des requêtes ; numéros de téléphone, plaques, châssis, pièces, e-mails et jetons sont masqués
+(`FiltreSentry` côté backend, `sentry.ts` côté back office et application). Côté backend, seuls les
+journaux de niveau ERROR et les erreurs inattendues remontent.
+
+À faire une fois, après la fusion :
+
+1. Sur [sentry.io](https://sentry.io), créer l'organisation (région **EU** conseillée), puis **3 projets** :
+   `walloo24-backend` (plateforme *Spring Boot*), `walloo24-backoffice` (*React*) et
+   `walloo24-mobile` (*React Native*). Chacun affiche un **DSN** (`https://…@o….ingest….sentry.io/…`).
+2. Dans chaque projet, *Settings* > *Security & Privacy* : cocher **Data Scrubber**,
+   **Use Default Scrubbers** et **Prevent Storing of IP Addresses** (seconde protection).
+3. Sur le serveur, ajouter à `/opt/walloo24/.env` (la préproduction les reprend au déploiement suivant) :
+   ```
+   SENTRY_DSN_BACKEND=DSN du projet walloo24-backend
+   SENTRY_DSN_BACKOFFICE=DSN du projet walloo24-backoffice
+   SENTRY_DSN_MOBILE=DSN du projet walloo24-mobile
+   ```
+   puis `cd /opt/walloo24 && docker compose up -d backend backoffice mobile-web` (ou attendre le
+   prochain déploiement).
+4. **Application installée** (APK, mises à jour silencieuses) : sur [expo.dev](https://expo.dev), projet
+   walloo24 > *Environment variables* > *Add variable* : `EXPO_PUBLIC_SENTRY_DSN` = DSN du projet
+   `walloo24-mobile`, visibilité *Plain text*, environnements **production** et **preview**. Elle est prise
+   à la construction suivante de l'APK et à la mise à jour silencieuse suivante.
+   Le SDK Sentry étant un module natif, seuls les APK construits après cette fusion envoient les erreurs.
+5. Vérifier : `curl https://bo.<domaine>/sentry.json` affiche le DSN et `"environment":"production"`.
+   Une erreur provoquée apparaît en quelques secondes dans le projet, filtrable par environnement.
+
+Pour couper : vider la variable, puis `docker compose up -d` (serveur) ou supprimer la variable sur
+expo.dev. Les piles d'appels de l'application installée restent minifiées tant que l'envoi des
+*source maps* n'est pas configuré (option `disableAutoUpload` du plugin dans `mobile/app.json`).
+
 ## Au quotidien
 
 - **Mettre à jour** : fusionner sur `main`. Le workflow Déploiement suit la CI et s'arrête si elle échoue :

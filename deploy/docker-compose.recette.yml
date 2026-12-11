@@ -99,6 +99,10 @@ services:
       WALLOO_PAIEMENT_SECRET_SIMULATEUR: ${WALLOO_PAIEMENT_SECRET_SIMULATEUR:-}
       WALLOO_ATTESTATION_DEMONSTRATION: "true"
       SERVER_FORWARD_HEADERS_STRATEGY: native
+      # Erreurs vers Sentry (docs/deploiement.md) : DSN vide = rien n'est envoyé.
+      SENTRY_DSN: ${SENTRY_DSN_BACKEND:-}
+      SENTRY_ENVIRONMENT: recette
+      SENTRY_RELEASE: ${WALLOO_VERSION}
     deploy:
       resources:
         limits: { memory: 1g }
@@ -114,6 +118,10 @@ services:
     restart: unless-stopped
     <<: *journaux
     depends_on: [recette-backend]
+    environment:
+      SENTRY_DSN: ${SENTRY_DSN_BACKOFFICE:-}
+      SENTRY_ENVIRONMENT: recette
+      SENTRY_RELEASE: ${WALLOO_VERSION}
     networks: [default, public]
 
   recette-mobile-web:
@@ -121,6 +129,10 @@ services:
     restart: unless-stopped
     <<: *journaux
     depends_on: [recette-backend]
+    environment:
+      SENTRY_DSN: ${SENTRY_DSN_MOBILE:-}
+      SENTRY_ENVIRONMENT: recette
+      SENTRY_RELEASE: ${WALLOO_VERSION}
     networks: [default, public]
 
 networks:

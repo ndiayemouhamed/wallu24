@@ -47,6 +47,7 @@ Variables de `.env` :
 | `WALLOO_JWT_SECRET` | Clé de signature des jetons, 32 caractères minimum (`openssl rand -base64 48`) |
 | `WALLOO_ADMIN_LOGIN`, `WALLOO_ADMIN_MOT_DE_PASSE` | Premier compte `ADMIN_PLATEFORME`, créé au démarrage s'il n'existe pas (mot de passe : 12 caractères minimum) |
 | `WALLOO_S3_CLE_ACCES`, `WALLOO_S3_CLE_SECRETE` | Stockage S3 local des logos (image `cgr.dev/chainguard/minio`) |
+| `SENTRY_DSN_BACKEND`, `SENTRY_DSN_BACKOFFICE`, `SENTRY_DSN_MOBILE` | Erreurs vers Sentry ; vides par défaut : rien n'est envoyé ([docs/deploiement.md](docs/deploiement.md#sentry-erreurs-des-applications)) |
 
 Au démarrage, l'application charge les référentiels de `docs/` (droits, catalogue, barèmes RC, règles des garanties) après les avoir contrôlés ; une incohérence empêche le démarrage.
 
