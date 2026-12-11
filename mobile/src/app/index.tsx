@@ -220,7 +220,7 @@ function AccueilInvite() {
       <BarreBas onglets={[
         { libelle: 'Accueil', icone: 'accueil', actif: true },
         { simuler: true, surAppui: demarrer.toutes },
-        { libelle: 'Aide', icone: 'casque', surAppui: () => router.push({ pathname: '/bientot', params: { titre: 'Aide' } }) },
+        { libelle: 'Aide', icone: 'casque', surAppui: () => router.push('/compte/service-client') },
       ]} />
     </View>
   );
