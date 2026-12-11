@@ -1,0 +1,6 @@
+# Configuration Sentry du navigateur, lue au démarrage par l'application sur /sentry.json.
+# Recopié dans conf.d par l'image nginx (envsubst des modèles /etc/nginx/templates) avec les
+# variables du conteneur : la même image sert la recette et la production. DSN vide : rien n'est envoyé.
+map $host $sentry_dsn { default "${SENTRY_DSN}"; }
+map $host $sentry_environnement { default "${SENTRY_ENVIRONMENT}"; }
+map $host $sentry_version { default "${SENTRY_RELEASE}"; }

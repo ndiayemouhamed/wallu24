@@ -51,6 +51,12 @@
         {
           "faceIDPermission": "Walloo24 utilise Face ID pour vous connecter sans taper votre code secret."
         }
+      ],
+      [
+        "@sentry/react-native",
+        {
+          "disableAutoUpload": true
+        }
       ]
     ],
     "experiments": {
