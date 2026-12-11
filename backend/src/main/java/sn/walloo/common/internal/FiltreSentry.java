@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -33,15 +34,16 @@ class FiltreSentry implements SentryOptions.BeforeSendCallback, SentryOptions.Be
     private static final List<Regle> REGLES = List.of(
             new Regle(Pattern.compile("\\beyJ[\\w-]+\\.[\\w-]+\\.[\\w-]*"), "[jeton]"),
             new Regle(Pattern.compile("(?i)Bearer\\s+[\\w.~+/-]+=*"), "Bearer [jeton]"),
-            new Regle(Pattern.compile("[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+"), "[email]"),
+            new Regle(Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.-]+"), "[email]"),
             // Numéro de châssis (VIN) : 17 caractères, sans I, O ni Q, avec lettres et chiffres.
             new Regle(Pattern.compile("\\b(?=[A-HJ-NPR-Z0-9]*\\d)(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17}\\b"), "[chassis]"),
             // Plaques sénégalaises : DK-1234-AB, AA-123-BC, DK 1234 A…
             new Regle(Pattern.compile("\\b[A-Z]{2}[ -]?\\d{3,4}[ -]?[A-Z]{1,2}\\b"), "[plaque]"),
             // Passeport et autres pièces : une ou deux lettres puis 7 ou 8 chiffres.
-            new Regle(Pattern.compile("\\b[A-Z]{1,2}\\d{7,8}\\b"), "[piece]"),
-            // Téléphones, CNI (13 chiffres) et tout numéro d'au moins 9 chiffres.
-            new Regle(Pattern.compile("(?:\\+|\\b00)?\\d(?:[ .-]?\\d){8,}"), "[numero]"));
+            new Regle(Pattern.compile("\\b[A-Z]{1,2}\\d{7,8}\\b"), "[piece]"));
+
+    /** Suite de chiffres et de séparateurs : masquée si elle compte au moins 9 chiffres. */
+    private static final Pattern NUMERO = Pattern.compile("(?:\\+|\\b00)?\\d[\\d .-]{7,}\\d");
 
     static @Nullable String masquer(@Nullable String texte) {
         if (texte == null) {
@@ -51,7 +53,9 @@ class FiltreSentry implements SentryOptions.BeforeSendCallback, SentryOptions.Be
         for (Regle regle : REGLES) {
             resultat = regle.motif().matcher(resultat).replaceAll(regle.remplacement());
         }
-        return resultat;
+        // Téléphones, CNI (13 chiffres) et tout numéro d'au moins 9 chiffres ; les montants restent.
+        return NUMERO.matcher(resultat).replaceAll(m -> m.group().chars().filter(Character::isDigit).count() >= 9
+                ? "[numero]" : Matcher.quoteReplacement(m.group()));
     }
 
     /** Adresse sans paramètres ni fragment, masquée. */

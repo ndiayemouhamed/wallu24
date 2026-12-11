@@ -13,17 +13,17 @@ import type { Breadcrumb, ErrorEvent } from '@sentry/react';
 const REGLES: Array<{ motif: RegExp; par: string }> = [
   { motif: /\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, par: '[jeton]' },
   { motif: /Bearer\s+[\w.~+/-]+=*/gi, par: 'Bearer [jeton]' },
-  { motif: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, par: '[email]' },
+  { motif: /[\w.+-]+@[\w-]+\.[\w.-]+/g, par: '[email]' },
   { motif: /\b(?=[A-HJ-NPR-Z0-9]*\d)(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17}\b/g, par: '[chassis]' },
   { motif: /\b[A-Z]{2}[ -]?\d{3,4}[ -]?[A-Z]{1,2}\b/g, par: '[plaque]' },
   { motif: /\b[A-Z]{1,2}\d{7,8}\b/g, par: '[piece]' },
-  { motif: /(?:\+|\b00)?\d(?:[ .-]?\d){8,}/g, par: '[numero]' },
 ];
 
 export function anonymiser(texte: string): string {
   let resultat = texte;
   for (const { motif, par } of REGLES) resultat = resultat.replace(motif, par);
-  return resultat;
+  // Au moins 9 chiffres (téléphone, CNI…) : masqué ; un montant comme 9 000 000 reste lisible.
+  return resultat.replace(/(?:\+|\b00)?\d[\d .-]{7,}\d/g, (suite) => (suite.replace(/\D/g, '').length > 8 ? '[numero]' : suite));
 }
 
 const sansParametres = (url: string) => anonymiser(url.replace(/[?#].*$/, ''));
