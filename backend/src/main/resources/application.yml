@@ -55,6 +55,19 @@ management:
     mail:
       enabled: false
 
+# Erreurs vers Sentry (docs/deploiement.md, section « Sentry ») : variables SENTRY_DSN,
+# SENTRY_ENVIRONMENT et SENTRY_RELEASE (sentry.dsn… par Spring). DSN vide (défaut) : SDK désactivé,
+# rien n'est envoyé (dev, tests, CI). Aucune donnée personnelle : sendDefaultPii à false, et
+# FiltreSentry masque téléphones, plaques, pièces, e-mails et jetons. Seuls les journaux ERROR
+# partent, sans fil d'Ariane des journaux INFO/WARN (le canal « journal » y écrit des numéros de
+# téléphone). Pas de traces de performance.
+sentry:
+  dsn: ${SENTRY_DSN:}
+  send-default-pii: false
+  logging:
+    minimum-event-level: error
+    minimum-breadcrumb-level: error
+
 walloo:
   # Mot de passe de /actuator/prometheus (utilisateur « prometheus ») ; vide = métriques refusées.
   metriques:
