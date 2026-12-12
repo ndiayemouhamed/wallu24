@@ -118,8 +118,11 @@ avec l'environnement (`production` ou `recette`) et la version déployée. **Tan
 renseigné, rien n'est envoyé** (c'est le cas en développement, dans les tests et en CI).
 Aucune donnée personnelle : ni utilisateur ni adresse IP, ni cookies, en-têtes, corps ou paramètres
 des requêtes ; numéros de téléphone, plaques, châssis, pièces, e-mails et jetons sont masqués
-(`FiltreSentry` côté backend, `sentry.ts` côté back office et application). Côté backend, seuls les
-journaux de niveau ERROR et les erreurs inattendues remontent.
+(`FiltreSentry` côté backend, `sentry.ts` côté back office, `filtreSentry.ts` côté application) ;
+UUID, dates et heures restent lisibles. Les textes sont coupés à 8 000 caractères avant masquage
+(« … [tronqué] »). Les trois filtres sont testés sur le même jeu de cas,
+[`docs/sentry/cas-masquage.json`](sentry/cas-masquage.json) : toute nouvelle règle s'y ajoute.
+Côté backend, seuls les journaux de niveau ERROR et les erreurs inattendues remontent.
 
 À faire une fois, après la fusion :
 

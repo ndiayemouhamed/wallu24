@@ -4,38 +4,81 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.sentry.Breadcrumb;
 import io.sentry.Hint;
+import io.sentry.ITransportFactory;
+import io.sentry.NoOpTransportFactory;
+import io.sentry.Sentry;
 import io.sentry.SentryEvent;
+import io.sentry.SentryOptions;
 import io.sentry.protocol.Message;
 import io.sentry.protocol.Request;
 import io.sentry.protocol.SentryException;
 import io.sentry.protocol.User;
+import io.sentry.spring.boot4.SentryAutoConfiguration;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Aucune donnée personnelle vers Sentry. */
 class FiltreSentryTest {
 
     private final FiltreSentry filtre = new FiltreSentry();
 
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', textBlock = """
-            Client +221 77 123 45 67 introuvable | Client [numero] introuvable
-            appel 771234567                      | appel [numero]
-            CNI 1234567890123                    | CNI [numero]
-            plaque DK-1234-AB refusée            | plaque [plaque] refusée
-            plaque AA 123 BC                     | plaque [plaque]
-            passeport A01234567                  | passeport [piece]
-            châssis VF1RFB00X56789012            | châssis [chassis]
-            écrire à awa.diop@exemple.sn         | écrire à [email]
-            Authorization: Bearer abc.def-ghi    | Authorization: Bearer [jeton]
-            jeton eyJhbGciOi.eyJzdWIi.c2ln       | jeton [jeton]
-            Prime 6 000 000 XOF, code 404        | Prime 6 000 000 XOF, code 404
-            """)
+    /** Jeu de cas commun au back office et à l'application mobile (règles identiques partout). */
+    static Stream<Arguments> casCommuns() throws IOException {
+        // Tests lancés depuis backend/ (Maven) : le fichier est à la racine du dépôt.
+        JsonNode racine = JsonMapper.builder().build()
+                .readTree(Files.readString(Path.of("..", "docs", "sentry", "cas-masquage.json")));
+        List<Arguments> cas = new ArrayList<>();
+        racine.get("cas").forEach(c -> cas.add(Arguments.of(c.get("entree").asString(), c.get("attendu").asString())));
+        assertThat(cas).hasSizeGreaterThan(20);
+        return cas.stream();
+    }
+
+    @ParameterizedTest(name = "« {0} » → « {1} »")
+    @MethodSource("casCommuns")
     void masque(String entree, String attendu) {
         assertThat(FiltreSentry.masquer(entree)).isEqualTo(attendu);
+    }
+
+    @Test
+    void coupeLesTextesTropLongsSansNumeroPartiel() {
+        String coupe = FiltreSentry.masquer("x".repeat(FiltreSentry.LONGUEUR_MAX - 5) + " 771234567 suite");
+        assertThat(coupe).endsWith(FiltreSentry.MARQUE_TRONQUE).doesNotContainPattern("\\d")
+                .hasSizeLessThanOrEqualTo(FiltreSentry.LONGUEUR_MAX + FiltreSentry.MARQUE_TRONQUE.length());
+        assertThat(FiltreSentry.masquer("court")).isEqualTo("court");
+    }
+
+    static Stream<String> textesLongs() {
+        return Stream.of("a".repeat(100_000), "awa.diop-".repeat(11_000), "1".repeat(100_000), "1 ".repeat(50_000),
+                "A1".repeat(50_000), "3f2a9c10-1234-4567-8901-abcdef123456 2026-12-11 10:15:30 ".repeat(1_800));
+    }
+
+    /** Avant : 50 000 caractères sans « @ » → ~10 s (expression quadratique). */
+    @ParameterizedTest
+    @MethodSource("textesLongs")
+    void tempsLineaireSurCentMilleCaracteres(String texte) {
+        FiltreSentry.masquerSansTronquer(texte.substring(0, 1_000));
+        long debut = System.nanoTime();
+        FiltreSentry.masquer(texte);
+        assertThat(Duration.ofNanos(System.nanoTime() - debut)).isLessThan(Duration.ofMillis(100));
+        // Même sans la coupe à LONGUEUR_MAX, les expressions restent linéaires (quadratique : plusieurs secondes).
+        debut = System.nanoTime();
+        FiltreSentry.masquerSansTronquer(texte);
+        assertThat(Duration.ofNanos(System.nanoTime() - debut)).isLessThan(Duration.ofMillis(500));
     }
 
     @Test
@@ -97,5 +140,28 @@ class FiltreSentryTest {
         var evenement = new SentryEvent();
         assertThat(filtre.execute(evenement, new Hint())).isSameAs(evenement);
         assertThat(filtre.execute(new Breadcrumb(), new Hint()).getMessage()).isNull();
+    }
+
+    @AfterEach
+    void fermerSentry() {
+        Sentry.close();
+    }
+
+    /** Avec un DSN, l'autoconfiguration Sentry branche ce filtre sur beforeSend et beforeBreadcrumb. */
+    @Test
+    void estBrancheSurLesOptionsSentry() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(SentryAutoConfiguration.class))
+                .withPropertyValues("sentry.dsn=http://cle@localhost/1", "sentry.shutdown-timeout-millis=0",
+                        "sentry.flush-timeout-millis=0")
+                .withBean(ITransportFactory.class, NoOpTransportFactory::getInstance)
+                .withBean(FiltreSentry.class, FiltreSentry::new)
+                .run(contexte -> {
+                    assertThat(contexte).hasNotFailed();
+                    SentryOptions options = contexte.getBean(SentryOptions.class);
+                    assertThat(options.getBeforeSend()).isInstanceOf(FiltreSentry.class);
+                    assertThat(options.getBeforeBreadcrumb()).isInstanceOf(FiltreSentry.class);
+                    assertThat(options.isSendDefaultPii()).isFalse();
+                });
     }
 }

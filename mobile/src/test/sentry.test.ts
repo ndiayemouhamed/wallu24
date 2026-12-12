@@ -1,28 +1,53 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { ErrorEvent } from '@sentry/react-native';
-import { filtrerEvenement, filtrerFilAriane, masquer, masquerUrl } from '../application/filtreSentry';
+import {
+  filtrerEvenement, filtrerFilAriane, LONGUEUR_MAX, MARQUE_TRONQUE, masquer, masquerSansTronquer, masquerUrl,
+} from '../application/filtreSentry';
 import { demarrerSentry, lireConfigurationSentry } from '../application/sentry';
 
 const mockInit = jest.fn();
 jest.mock('@sentry/react-native', () => ({ init: (...args: unknown[]) => mockInit(...args) }));
 
 describe('filtre Sentry (aucune donnée personnelle)', () => {
-  it.each([
-    ['Client +221 77 123 45 67 introuvable', 'Client [numero] introuvable'],
-    ['appel 771234567', 'appel [numero]'],
-    ['CNI 1234567890123', 'CNI [numero]'],
-    ['plaque DK-1234-AB refusée', 'plaque [plaque] refusée'],
-    ['plaque AA 123 BC', 'plaque [plaque]'],
-    ['passeport A01234567', 'passeport [piece]'],
-    ['châssis VF1RFB00X56789012', 'châssis [chassis]'],
-    ['écrire à awa.diop@exemple.sn', 'écrire à [email]'],
-    ['Authorization: Bearer abc.def-ghi', 'Authorization: Bearer [jeton]'],
-    ['jeton eyJhbGciOi.eyJzdWIi.c2ln', 'jeton [jeton]'],
-  ])('masque « %s »', (entree, attendu) => {
+  // Jeu de cas commun au backend, au back office et à l'application (règles identiques partout).
+  const { cas } = JSON.parse(readFileSync(join(__dirname, '../../../docs/sentry/cas-masquage.json'), 'utf8')) as {
+    cas: { entree: string; attendu: string }[];
+  };
+
+  it('lit le jeu de cas commun', () => {
+    expect(cas.length).toBeGreaterThan(20);
+  });
+
+  it.each(cas.map((c) => [c.entree, c.attendu]))('« %s » → « %s »', (entree, attendu) => {
     expect(masquer(entree)).toBe(attendu);
   });
 
-  it('garde les montants et les messages ordinaires', () => {
-    expect(masquer('Prime 6 000 000 XOF, code 404')).toBe('Prime 6 000 000 XOF, code 404');
+  it('coupe les textes trop longs sans laisser de numéro partiel', () => {
+    const long = `${'x'.repeat(LONGUEUR_MAX - 5)} 771234567 suite`;
+    const coupe = masquer(long);
+    expect(coupe.endsWith(MARQUE_TRONQUE)).toBe(true);
+    expect(coupe.length).toBeLessThanOrEqual(LONGUEUR_MAX + MARQUE_TRONQUE.length);
+    expect(coupe).not.toMatch(/\d/);
+    expect(masquer('court')).toBe('court');
+  });
+
+  it.each([
+    ['sans « @ »', 'a'.repeat(100_000)],
+    ['mots et points', 'awa.diop-'.repeat(11_000)],
+    ['chiffres', '1'.repeat(100_000)],
+    ['chiffres et espaces', '1 '.repeat(50_000)],
+    ['lettres et chiffres', 'A1'.repeat(50_000)],
+    ['UUID et dates', '3f2a9c10-1234-4567-8901-abcdef123456 2026-12-11 10:15:30 '.repeat(1_800)],
+  ])('temps linéaire sur 100 000 caractères (%s)', (_cas, texte) => {
+    masquerSansTronquer(texte.slice(0, 1_000));
+    let debut = performance.now();
+    masquer(texte);
+    expect(performance.now() - debut).toBeLessThan(100);
+    // Même sans la coupe à LONGUEUR_MAX, les expressions restent linéaires (quadratique : plusieurs secondes).
+    debut = performance.now();
+    masquerSansTronquer(texte);
+    expect(performance.now() - debut).toBeLessThan(500);
   });
 
   it('retire les paramètres des adresses', () => {
