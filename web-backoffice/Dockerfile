@@ -13,5 +13,8 @@ RUN apk upgrade --no-cache
 USER 101
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/securite.conf /etc/nginx/snippets/securite.conf
+# Sentry : DSN, environnement et version donnés au démarrage (docker compose) ; vides = désactivé.
+COPY docker/sentry.conf.template /etc/nginx/templates/sentry.conf.template
+ENV SENTRY_DSN="" SENTRY_ENVIRONMENT="" SENTRY_RELEASE=""
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080

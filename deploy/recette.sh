@@ -45,6 +45,10 @@ FIN
   echo "Préproduction créée : $RECETTE/.env"
 fi
 
+# Sentry : mêmes projets que la production (environnement « recette »), DSN recopiés à chaque passage.
+sed -i '/^SENTRY_DSN_/d' "$RECETTE/.env"
+grep '^SENTRY_DSN_' .env >> "$RECETTE/.env" || true
+
 cd "$RECETTE"
 sed -i '/^WALLOO_VERSION=/d' .env && echo "WALLOO_VERSION=$VERSION" >> .env
 [ "${WALLOO_PULL:-oui}" = non ] || docker compose pull --quiet   # non : images locales (CI)
