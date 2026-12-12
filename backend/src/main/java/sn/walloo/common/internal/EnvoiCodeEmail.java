@@ -13,7 +13,8 @@ import sn.walloo.common.api.EnvoiCode;
 /**
  * Essais (questions-ouvertes I5) : le code part à l'adresse du client s'il en a donné une, sinon à
  * la boîte de test ({@code walloo.codes.email-test}). Si l'envoi échoue, le code est écrit dans le
- * journal pour que l'essai puisse continuer.
+ * journal au niveau WARN, comme le canal « journal », pour que l'essai puisse continuer. Le journal
+ * ERROR de l'échec (envoyé à Sentry) ne contient ni le code ni le numéro complet.
  *
  * <p>Ne vérifie pas le téléphone : à remplacer par WhatsApp et SMS avant l'ouverture au public.
  */
@@ -53,9 +54,31 @@ class EnvoiCodeEmail implements EnvoiCode {
         try {
             mail.send(message);
         } catch (MailException e) {
-            LOG.error("Envoi du code par e-mail impossible ({}), destinataire {} : {}", e.getMessage(), telephone, code);
+            // Niveau ERROR : part vers Sentry. Ni code ni numéro complet (deux derniers chiffres seulement).
+            var cause = sansCodeNiNumero(e.getMessage(), telephone, code);
+            LOG.error("Envoi du code par e-mail impossible ({} : {}), canal e-mail ({}), téléphone se terminant par {}",
+                    e.getClass().getSimpleName(), cause, client ? "adresse du client" : "boîte de test",
+                    finTelephone(telephone));
+            LOG.warn("Code non envoyé (échec de l'envoi par e-mail), destinataire {} : {}", telephone, code);
             return new Envoi(Canal.JOURNAL, EnvoiCode.masquerTelephone(telephone));
         }
         return new Envoi(Canal.EMAIL, client ? EnvoiCode.masquerEmail(destinataire) : "boîte de test");
+    }
+
+    /** {@code +221774120815} → {@code ••15} : assez pour recouper, rien de plus. */
+    static String finTelephone(String telephone) {
+        return telephone == null || telephone.length() < 2 ? "••" : "••" + telephone.substring(telephone.length() - 2);
+    }
+
+    /** La cause d'un échec SMTP peut reprendre l'objet du message (code et numéro) : retirés. */
+    private static String sansCodeNiNumero(String cause, String telephone, String code) {
+        var texte = String.valueOf(cause);
+        if (telephone != null && !telephone.isEmpty()) {
+            texte = texte.replace(telephone, finTelephone(telephone));
+        }
+        if (code != null && !code.isEmpty()) {
+            texte = texte.replace(code, "[code]");
+        }
+        return texte;
     }
 }
