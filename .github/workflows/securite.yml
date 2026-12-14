@@ -37,12 +37,12 @@ jobs:
         langage: [java-kotlin, javascript-typescript, actions]
     steps:
       - uses: actions/checkout@v7
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: ${{ matrix.langage }}
           build-mode: none
           queries: security-and-quality
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: /langage:${{ matrix.langage }}
 
@@ -84,7 +84,7 @@ jobs:
           format: sarif
           output: trivy-${{ matrix.image.nom }}.sarif
           exit-code: "0"
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         if: ${{ !cancelled() }}
         with:
           sarif_file: trivy-${{ matrix.image.nom }}.sarif
@@ -114,7 +114,7 @@ jobs:
           format: sarif
           output: trivy-config.sarif
           exit-code: "0"
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         if: ${{ !cancelled() }}
         with:
           sarif_file: trivy-config.sarif
