@@ -160,7 +160,7 @@ services:
   # HTTPS, Grafana (tableaux de bord et alertes par e-mail) sur DOMAINE_SUPERVISION.
   # Fichiers préparés par supervision.sh. Environ 1 Go de mémoire au total.
   prometheus:
-    image: prom/prometheus:v3.5.0
+    image: prom/prometheus:v3.16.0
     restart: unless-stopped
     <<: *journaux
     command:
@@ -177,7 +177,7 @@ services:
         limits: { memory: 384m }
 
   node-exporter:
-    image: prom/node-exporter:v1.9.1
+    image: prom/node-exporter:v1.13.1
     restart: unless-stopped
     <<: *journaux
     pid: host
@@ -192,7 +192,7 @@ services:
         limits: { memory: 64m }
 
   blackbox:
-    image: prom/blackbox-exporter:v0.27.0
+    image: prom/blackbox-exporter:v0.30.0
     restart: unless-stopped
     <<: *journaux
     command: ["--config.file=/etc/blackbox/blackbox.yml"]
@@ -203,7 +203,7 @@ services:
         limits: { memory: 64m }
 
   loki:
-    image: grafana/loki:3.5.3
+    image: grafana/loki:3.7.11
     restart: unless-stopped
     <<: *journaux
     command: ["-config.file=/etc/loki/loki.yml"]
@@ -216,7 +216,7 @@ services:
 
   # Lit les journaux de tous les conteneurs (socket Docker en lecture seule) et les envoie à Loki.
   alloy:
-    image: grafana/alloy:v1.10.0
+    image: grafana/alloy:v1.22.1
     restart: unless-stopped
     <<: *journaux
     command: ["run", "--storage.path=/var/lib/alloy", "/etc/alloy/config.alloy"]
@@ -230,7 +230,7 @@ services:
         limits: { memory: 192m }
 
   grafana:
-    image: grafana/grafana:12.1.0
+    image: grafana/grafana:12.4.17
     restart: unless-stopped
     <<: *journaux
     depends_on: [prometheus, loki]
