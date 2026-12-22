@@ -12,6 +12,10 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -DskipTests package \
  && cp target/walloo24-backend-*.jar /app.jar
 
 FROM eclipse-temurin:21-jre
+# Correctifs de shadow-utils publiés après la construction de l'image de base (CVE-2026-150246).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends --only-upgrade passwd login.defs \
+ && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --uid 10001 walloo
 USER walloo
 COPY --from=build /app.jar /opt/walloo/app.jar
