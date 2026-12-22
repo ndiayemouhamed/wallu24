@@ -164,6 +164,12 @@ export function echeance(c: Contrat, aujourdhui: string): string {
   return reste <= 30 ? `Finit dans ${reste} jour${reste > 1 ? 's' : ''}` : 'En cours';
 }
 
+/** Vrai si l'assurance se termine dans 30 jours ou moins, dernier jour compris. */
+export function finitBientot(c: Contrat, aujourdhui: string): boolean {
+  const reste = joursEntre(aujourdhui, c.dateFin);
+  return reste > 0 && reste < 30;
+}
+
 /**
  * Envoie une photo ou un PDF (corps brut) ; renvoie la panne, ou null. Sur le web, le fichier
  * choisi est envoyé tel quel (la politique de sécurité de la page interdit de relire une URL blob:).
