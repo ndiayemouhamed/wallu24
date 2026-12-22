@@ -101,6 +101,7 @@ mvn verify
 | `api/codes-erreur.md` | Codes d'erreur stables et leur statut HTTP |
 | `deploy/`, `.github/workflows/deploiement.yml` | Production : compose, Caddyfile, installation du serveur, sauvegarde, déploiement automatique |
 | `.github/workflows/ci.yml` | Build Maven complet, lint du contrat, types, tests et build du back office, puis `docker compose up` et essais de bout en bout (API et back office) |
+| `.claude/agents/` | Agents Claude Code du projet : `dev`, `qa`, `devops`, `securite` (lecture seule) |
 | `docs/` | Documents de référence, plan, ADR, questions ouvertes. Les sources ne sont corrigées que sur décision du métier (C1, C4, C5) ; les autres défauts sont corrigés à la lecture et notés dans `questions-ouvertes.md` |
 
 ### Règles de modules
