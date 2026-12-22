@@ -77,6 +77,9 @@ services:
       SPRING_MAIL_PASSWORD: ${SMTP_MOT_DE_PASSE:-}
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      # Sentry (docs/deploiement.md) : vide par défaut, rien n'est envoyé.
+      SENTRY_DSN: ${SENTRY_DSN_BACKEND:-}
+      SENTRY_ENVIRONMENT: developpement
     ports:
       - "127.0.0.1:8080:8080"
 
@@ -87,6 +90,9 @@ services:
       context: web-backoffice
     depends_on:
       - backend
+    environment:
+      SENTRY_DSN: ${SENTRY_DSN_BACKOFFICE:-}
+      SENTRY_ENVIRONMENT: developpement
     ports:
       - "127.0.0.1:8081:8080"
 
@@ -96,6 +102,9 @@ services:
       context: mobile
     depends_on:
       - backend
+    environment:
+      SENTRY_DSN: ${SENTRY_DSN_MOBILE:-}
+      SENTRY_ENVIRONMENT: developpement
     ports:
       - "127.0.0.1:8082:8080"
 

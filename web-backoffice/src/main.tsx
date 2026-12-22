@@ -9,6 +9,10 @@ import { BrowserRouter } from 'react-router-dom';
 import { creerApi } from './api/client';
 import { App } from './App';
 import { FournisseurSession } from './auth/SessionContexte';
+import { lancerSentry } from './commun/sentry';
+
+// Erreurs vers Sentry : seulement l'application construite, et si nginx fournit un DSN.
+if (import.meta.env.PROD) void lancerSentry();
 
 const api = creerApi('/api');
 

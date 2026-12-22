@@ -272,9 +272,12 @@ jobs:
             -d '{"type":"LOGIN_MOT_DE_PASSE","login":"ci.admin","motDePasse":"Mot-de-passe-CI-42"}' \
             | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
           curl -fsS $BO/api/me -H "Authorization: Bearer $JETON" | grep -q '"ADMIN_PLATEFORME"'
+          # Sentry : sans DSN, configuration vide (rien n'est envoyé).
+          curl -fsS $BO/sentry.json | tee /dev/stderr | grep -q '"dsn":"","environment":"developpement"'
       - name: Application mobile (web) servie par nginx, API relayée sous /api
         run: |
           APP=http://127.0.0.1:8082
+          curl -fsS $APP/sentry.json | grep -q '"dsn":"","environment":"developpement"'
           curl -fsS $APP/ | grep -q '<html lang="fr">'
           curl -fsS $APP/simulation/branche | grep -q '<div id="root">'
           curl -fsSI $APP/ | grep -qi 'content-security-policy'
@@ -374,6 +377,8 @@ jobs:
           curl $R https://api.localhost/actuator/health | grep -q '"status":"UP"'
           curl $R https://app.localhost/ | grep -q '<div id="root">'
           curl $R https://app.localhost/api/branches | grep -q '"AUTO"'
+          curl $R https://bo.localhost/sentry.json | grep -q '"dsn":"","environment":"production","release":"ci"'
+          curl $R https://app.localhost/sentry.json | grep -q '"dsn":"","environment":"production","release":"ci"'
           curl $R https://site.localhost/ | grep -q 'La meilleure assurance du march'
           curl $R -o /dev/null -w '%{http_code} %{redirect_url}\n' https://site.localhost/connexion | grep -q '^302 https://app.localhost'
           for i in $(seq 1 24); do curl -ks --resolve www.site.localhost:443:127.0.0.1 -o /dev/null https://www.site.localhost/ && break; sleep 5; done

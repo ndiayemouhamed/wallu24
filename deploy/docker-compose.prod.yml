@@ -125,6 +125,10 @@ services:
       # Adresse réelle du client lue dans X-Forwarded-For posé par Caddy (proxys internes Docker
       # de confiance) : limite de la simulation publique et journal d'audit par visiteur.
       SERVER_FORWARD_HEADERS_STRATEGY: native
+      # Erreurs vers Sentry (docs/deploiement.md) : DSN vide = rien n'est envoyé.
+      SENTRY_DSN: ${SENTRY_DSN_BACKEND:-}
+      SENTRY_ENVIRONMENT: production
+      SENTRY_RELEASE: ${WALLOO_VERSION}
     deploy:
       resources:
         limits: { memory: 2g }
@@ -140,12 +144,20 @@ services:
     restart: unless-stopped
     <<: *journaux
     depends_on: [backend]
+    environment:
+      SENTRY_DSN: ${SENTRY_DSN_BACKOFFICE:-}
+      SENTRY_ENVIRONMENT: production
+      SENTRY_RELEASE: ${WALLOO_VERSION}
 
   mobile-web:
     image: ghcr.io/ndiayemouhamed/wallu24-mobile-web:${WALLOO_VERSION}
     restart: unless-stopped
     <<: *journaux
     depends_on: [backend]
+    environment:
+      SENTRY_DSN: ${SENTRY_DSN_MOBILE:-}
+      SENTRY_ENVIRONMENT: production
+      SENTRY_RELEASE: ${WALLOO_VERSION}
 
   # Site vitrine (statique) ; « Se connecter » redirige vers l'application web.
   site:

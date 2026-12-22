@@ -13,8 +13,11 @@ import { FournisseurSimulation } from '../simulation/ContexteSimulation';
 import { FournisseurJournal } from '../suivi/ContexteJournal';
 import { FournisseurApplication } from '../application/ContexteApplication';
 import { BandeauReseau } from '../ui/BandeauReseau';
+import { demarrerSentry } from '../application/sentry';
 
 SplashScreen.preventAutoHideAsync();
+// Erreurs vers Sentry, seulement si un DSN est configuré (sinon : rien).
+void demarrerSentry();
 
 export default function Racine() {
   const [chargees, erreur] = useFonts({ Montserrat_500Medium, Montserrat_600SemiBold, Montserrat_700Bold, Montserrat_800ExtraBold });
