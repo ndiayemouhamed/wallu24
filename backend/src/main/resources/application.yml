@@ -8,6 +8,11 @@ spring:
     url: ${WALLOO_DB_URL:jdbc:postgresql://localhost:5432/walloo}
     username: ${WALLOO_DB_APP_USER:walloo_app}
     password: ${WALLOO_DB_APP_PASSWORD:}
+    # Le détail d'une erreur PostgreSQL recopie la ligne refusée (nom, adresse, téléphone) : jamais dans
+    # les messages d'exception, donc ni dans les journaux ni dans Sentry.
+    hikari:
+      data-source-properties:
+        logServerErrorDetail: false
 
   # Flyway se connecte avec le rôle propriétaire (SPRING_FLYWAY_USER / SPRING_FLYWAY_PASSWORD
   # dans docker-compose). Sans ces variables, il reprend la connexion de la datasource (tests).

@@ -25,6 +25,15 @@ const REGLES: Array<{ motif: RegExp; par: string }> = [
 /** Suite de chiffres et de séparateurs, entière : masquée si elle compte au moins 9 chiffres. */
 const NUMERO = /(?<![\w+])\+?\d[\d .-]{7,62}\d(?!\w)/g;
 
+/**
+ * Paramètres d'adresse dans un texte libre (?q=…&demo=…) : retirés avec leur valeur (nom cherché,
+ * téléphone, code de vérification). Nom de paramètre borné : temps linéaire.
+ */
+const PARAMETRE = /[?&][\w.%[\]-]{1,64}=[^\s&"'<>#]*/g;
+
+/** Champs qui portent une adresse : requêtes (url) et changements de page (from, to). */
+const ADRESSES = new Set(['url', 'from', 'to']);
+
 /** UUID, dates et heures ISO : utiles au diagnostic, laissés intacts (aucune règle ne s'y applique). */
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/.source;
 const HEURE = /[0-2]\d:[0-5]\d(?::[0-5]\d(?:[.,]\d{1,9})?)?(?!\d)/.source;
@@ -54,7 +63,7 @@ function anonymiserMorceau(texte: string): string {
 
 /** Anonymise sans couper (exporté pour le test de durée) ; UUID et dates aux indices impairs. */
 export function anonymiserSansTronquer(texte: string): string {
-  return texte.split(PROTEGE).map((morceau, i) => (i % 2 === 1 ? morceau : anonymiserMorceau(morceau))).join('');
+  return texte.replace(PARAMETRE, '').split(PROTEGE).map((morceau, i) => (i % 2 === 1 ? morceau : anonymiserMorceau(morceau))).join('');
 }
 
 export function anonymiser(texte: string): string {
@@ -66,7 +75,7 @@ const sansParametres = (url: string) => anonymiser(url.replace(/[?#].*$/, ''));
 function anonymiserDonnees(donnees?: Record<string, unknown>): Record<string, unknown> | undefined {
   if (donnees === undefined) return undefined;
   return Object.fromEntries(Object.entries(donnees).map(([cle, valeur]) => {
-    if (typeof valeur === 'string') return [cle, cle === 'url' ? sansParametres(valeur) : anonymiser(valeur)];
+    if (typeof valeur === 'string') return [cle, ADRESSES.has(cle) ? sansParametres(valeur) : anonymiser(valeur)];
     const simple = valeur === null || valeur === undefined || ['number', 'boolean'].includes(typeof valeur);
     return [cle, simple ? valeur : '[filtré]'];
   }));

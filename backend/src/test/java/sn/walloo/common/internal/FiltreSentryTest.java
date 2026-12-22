@@ -64,7 +64,8 @@ class FiltreSentryTest {
 
     static Stream<String> textesLongs() {
         return Stream.of("a".repeat(100_000), "awa.diop-".repeat(11_000), "1".repeat(100_000), "1 ".repeat(50_000),
-                "A1".repeat(50_000), "3f2a9c10-1234-4567-8901-abcdef123456 2026-12-11 10:15:30 ".repeat(1_800));
+                "A1".repeat(50_000), "?a&b=c".repeat(16_000), "Key (a".repeat(16_000),
+                "3f2a9c10-1234-4567-8901-abcdef123456 2026-12-11 10:15:30 ".repeat(1_800));
     }
 
     /** Avant : 50 000 caractères sans « @ » → ~10 s (expression quadratique). */
@@ -86,6 +87,24 @@ class FiltreSentryTest {
         assertThat(FiltreSentry.masquerUrl("https://api.walloo24.tech/vehicules/DK-1234-AB?telephone=771234567#x"))
                 .isEqualTo("https://api.walloo24.tech/vehicules/[plaque]");
         assertThat(FiltreSentry.masquerUrl(null)).isNull();
+    }
+
+    @Test
+    void retireLesParametresDesChangementsDePage() {
+        var miette = new Breadcrumb();
+        miette.setData("from", "/contrats");
+        miette.setData("to", "/contrats?q=Awa+Diop#haut");
+        assertThat(filtre.execute(miette, new Hint()).getData())
+                .containsEntry("from", "/contrats").containsEntry("to", "/contrats");
+    }
+
+    @Test
+    void retireLaLigneRecopieeParPostgresql() {
+        assertThat(FiltreSentry.masquer("ERROR: violates check constraint \"client_nom\"\n"
+                + "  Detail: Failing row contains (12, Diop, Awa, 1988-04-02, Rue 10 (Médina), Dakar)."))
+                .isEqualTo("ERROR: violates check constraint \"client_nom\"\n  Detail: Failing row contains ([filtré])");
+        assertThat(FiltreSentry.masquer("Detail: Key (nom, prenom)=(Diop, Awa) already exists."))
+                .isEqualTo("Detail: Key (nom, prenom)=([filtré])");
     }
 
     @Test

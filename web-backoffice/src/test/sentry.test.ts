@@ -39,6 +39,7 @@ describe('Sentry du back office : anonymisation', () => {
     ['sans « @ »', 'a'.repeat(100_000)],
     ['mots et points', 'awa.diop-'.repeat(11_000)],
     ['chiffres', '1'.repeat(100_000)],
+    ['paramètres', '?a&b=c'.repeat(16_000)],
     ['chiffres et espaces', '1 '.repeat(50_000)],
     ['lettres et chiffres', 'A1'.repeat(50_000)],
     ['UUID et dates', '3f2a9c10-1234-4567-8901-abcdef123456 2026-12-11 10:15:30 '.repeat(1_800)],
@@ -51,6 +52,14 @@ describe('Sentry du back office : anonymisation', () => {
     debut = performance.now();
     anonymiserSansTronquer(texte);
     expect(performance.now() - debut).toBeLessThan(500);
+  });
+
+  it('retire les paramètres des changements de page (from, to)', () => {
+    const miette = nettoyerMiette({
+      category: 'navigation',
+      data: { from: '/compte/inscription?suite=%2F', to: '/compte/code?demo=482915&telephone=77+412+08+15#haut' },
+    });
+    expect(miette.data).toEqual({ from: '/compte/inscription', to: '/compte/code' });
   });
 
   it('retire utilisateur, cookies, en-têtes, corps et paramètres', () => {

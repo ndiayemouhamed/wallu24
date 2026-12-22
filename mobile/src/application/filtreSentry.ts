@@ -25,6 +25,15 @@ const MASQUES: readonly [RegExp, string][] = [
  */
 const NUMERO = /(?<![\w+])\+?\d[\d .-]{7,62}\d(?!\w)/g;
 
+/**
+ * Paramètres d'adresse dans un texte libre (?q=…&demo=…) : retirés avec leur valeur (nom cherché,
+ * téléphone, code de vérification). Nom de paramètre borné : temps linéaire.
+ */
+const PARAMETRE = /[?&][\w.%[\]-]{1,64}=[^\s&"'<>#]*/g;
+
+/** Champs qui portent une adresse : requêtes (url) et changements de page (from, to). */
+const ADRESSES = new Set(['url', 'from', 'to']);
+
 /** UUID, dates et heures ISO : utiles au diagnostic, laissés intacts (aucune règle ne s'y applique). */
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/.source;
 const HEURE = /[0-2]\d:[0-5]\d(?::[0-5]\d(?:[.,]\d{1,9})?)?(?!\d)/.source;
@@ -49,6 +58,7 @@ function tronquer(texte: string): string {
 export function masquerSansTronquer(texte: string): string {
   // split avec un groupe : morceaux libres aux indices pairs, UUID / dates aux indices impairs.
   return texte
+    .replace(PARAMETRE, '')
     .split(PROTEGE)
     .map((morceau, i) => (i % 2 === 1 ? morceau : masquerMorceau(morceau)))
     .join('');
@@ -73,7 +83,7 @@ function masquerValeurs(valeurs: Record<string, unknown> | undefined): Record<st
   if (!valeurs) return valeurs;
   const resultat: Record<string, unknown> = {};
   for (const [cle, valeur] of Object.entries(valeurs)) {
-    if (typeof valeur === 'string') resultat[cle] = cle === 'url' ? masquerUrl(valeur) : masquer(valeur);
+    if (typeof valeur === 'string') resultat[cle] = ADRESSES.has(cle) ? masquerUrl(valeur) : masquer(valeur);
     else if (typeof valeur === 'number' || typeof valeur === 'boolean' || valeur == null) resultat[cle] = valeur;
     else resultat[cle] = '[filtré]';
   }

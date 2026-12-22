@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -51,6 +52,21 @@ class FiltreSentry implements SentryOptions.BeforeSendCallback, SentryOptions.Be
     /** Suite de chiffres et de séparateurs, entière : masquée si elle compte au moins 9 chiffres. */
     private static final Pattern NUMERO = Pattern.compile("(?<![\\w+])\\+?\\d[\\d .-]{7,62}\\d(?!\\w)");
 
+    /**
+     * Paramètres d'adresse dans un texte libre (?q=…&demo=…) : retirés avec leur valeur (nom cherché,
+     * téléphone, code de vérification). Nom de paramètre borné : temps linéaire.
+     */
+    private static final Pattern PARAMETRE = Pattern.compile("[?&][\\w.%\\[\\]-]{1,64}=[^\\s&\"'<>#]*");
+
+    /** Champs qui portent une adresse : requêtes (url) et changements de page (from, to). */
+    private static final Set<String> ADRESSES = Set.of("url", "from", "to");
+
+    /**
+     * Détail PostgreSQL d'une contrainte violée : il recopie la ligne ou la valeur refusée (nom, adresse,
+     * date de naissance). Seconde protection : le pilote ne le demande déjà plus (logServerErrorDetail).
+     */
+    private static final Pattern DETAIL_SQL = Pattern.compile("(Failing row contains |Key \\([^)\\n]{1,200}\\)=)\\([^\\n]*");
+
     // UUID, dates et heures ISO : utiles au diagnostic, laissés intacts (aucune règle ne s'y applique).
     private static final String UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b";
     private static final String HEURE = "[0-2]\\d:[0-5]\\d(?::[0-5]\\d(?:[.,]\\d{1,9})?)?(?!\\d)";
@@ -87,7 +103,9 @@ class FiltreSentry implements SentryOptions.BeforeSendCallback, SentryOptions.Be
     }
 
     /** Masque sans couper (visible pour le test de durée) ; UUID, dates et heures recopiés tels quels. */
-    static String masquerSansTronquer(String texte) {
+    static String masquerSansTronquer(String original) {
+        String texte = DETAIL_SQL.matcher(original).replaceAll("$1([filtré])");
+        texte = PARAMETRE.matcher(texte).replaceAll("");
         StringBuilder resultat = new StringBuilder(texte.length());
         Matcher protege = PROTEGE.matcher(texte);
         int debut = 0;
@@ -115,7 +133,7 @@ class FiltreSentry implements SentryOptions.BeforeSendCallback, SentryOptions.Be
 
     private static @Nullable Object masquerValeur(String cle, @Nullable Object valeur) {
         if (valeur instanceof String texte) {
-            return "url".equals(cle) ? masquerUrl(texte) : masquer(texte);
+            return ADRESSES.contains(cle) ? masquerUrl(texte) : masquer(texte);
         }
         if (valeur == null || valeur instanceof Number || valeur instanceof Boolean) {
             return valeur;

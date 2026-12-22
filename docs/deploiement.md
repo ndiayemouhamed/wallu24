@@ -119,6 +119,8 @@ renseigné, rien n'est envoyé** (c'est le cas en développement, dans les tests
 Aucune donnée personnelle : ni utilisateur ni adresse IP, ni cookies, en-têtes, corps ou paramètres
 des requêtes ; numéros de téléphone, plaques, châssis, pièces, e-mails et jetons sont masqués
 (`FiltreSentry` côté backend, `sentry.ts` côté back office, `filtreSentry.ts` côté application) ;
+les paramètres des adresses (`?q=…`) sont retirés, y compris des changements de page. Le détail des
+erreurs PostgreSQL, qui recopie la ligne refusée, n'est pas demandé au pilote (`logServerErrorDetail`).
 UUID, dates et heures restent lisibles. Les textes sont coupés à 8 000 caractères avant masquage
 (« … [tronqué] »). Les trois filtres sont testés sur le même jeu de cas,
 [`docs/sentry/cas-masquage.json`](sentry/cas-masquage.json) : toute nouvelle règle s'y ajoute.
