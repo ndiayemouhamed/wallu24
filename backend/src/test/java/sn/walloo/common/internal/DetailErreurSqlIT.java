@@ -31,10 +31,8 @@ class DetailErreurSqlIT {
                         () -> instruction.execute("INSERT INTO essai_detail VALUES ('Diop', 31)"));
 
                 // La contrainte reste nommée : assez pour le diagnostic.
-                assertThat(controle).hasMessageContaining("age_positif");
-                assertThat(controle.getMessage()).doesNotContain("Ndiaye");
-                assertThat(doublon).hasMessageContaining("essai_detail_nom_key");
-                assertThat(doublon.getMessage()).doesNotContain("Diop");
+                assertThat(controle.getMessage()).contains("age_positif").doesNotContain("Ndiaye");
+                assertThat(doublon.getMessage()).contains("essai_detail_nom_key").doesNotContain("Diop");
             } finally {
                 instruction.execute("DROP TABLE essai_detail");
             }
