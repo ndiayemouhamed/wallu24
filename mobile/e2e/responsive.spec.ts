@@ -102,6 +102,7 @@ const ECRANS: Ecran[] = [
   // Sans plaque : avec une plaque valide, l'écran demande le devis tout de suite et n'affiche pas le formulaire.
   { fichier: 'souscription/nouveau', url: '/souscription/nouveau?compagnie=AXA', connecte: true, simulation: true, voiture: { ...VOITURE, immatriculation: '' } },
   { fichier: 'souscription/devis/[id]', url: '/souscription/devis/devis-1', connecte: true },
+  { fichier: 'souscription/devis/[id]', url: '/souscription/devis/devis-moto', nom: 'devis moto', connecte: true },
   { fichier: 'souscription/pieces/[id]', url: '/souscription/pieces/devis-1', connecte: true },
   { fichier: 'souscription/paiement/[id]', url: '/souscription/paiement/devis-1', connecte: true },
   { fichier: 'souscription/attente/[id]', url: '/souscription/attente/paie-1', connecte: true },

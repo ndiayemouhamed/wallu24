@@ -13,7 +13,7 @@ import { Icone, type NomIcone } from '../../../ui/Icone';
 import { MessageErreur, Texte } from '../../../ui/composants';
 import { Chargement } from '../../../ui/souscription';
 import { C, F } from '../../../ui/theme';
-import { BoutonPilule, EcranCarte, LogoCompagnie, nomCourt, Note, V3 } from '../../../ui/v3';
+import { BoutonPilule, EcranCarte, estVehiculeMoto, LogoCompagnie, nomCourt, Note, V3 } from '../../../ui/v3';
 
 const ENERGIES: Record<string, string> = {
   ESSENCE: 'essence', DIESEL: 'gazole', ELECTRIQUE: 'électrique', HYBRIDE_ESSENCE: 'hybride essence', HYBRIDE_DIESEL: 'hybride gazole',
@@ -100,7 +100,7 @@ export default function DetailDevis() {
       {panne?.type === 'saisie' && <MessageErreur>{panne.probleme.detail ?? 'Une réponse est à vérifier.'}</MessageErreur>}
 
       <View style={s.trait} />
-      <Ligne icone="auto" libelle="Véhicule" valeur={`${v.immatriculation} · ${ENERGIES[v.energie] ?? v.energie} ${v.puissanceFiscaleCv} CV`} />
+      <Ligne testID="vehicule" icone={estVehiculeMoto(v) ? 'moto' : 'auto'} libelle="Véhicule" valeur={descriptionVehicule(v)} />
       <Ligne icone="calendrier" libelle="Période" valeur={`${dateCourte(devis.dateDebut)} → ${dateCourte(devis.dateFin)}`} />
       <View style={s.trait} />
       {accordees.map((l) => (
@@ -142,9 +142,15 @@ export default function DetailDevis() {
   );
 }
 
-function Ligne({ icone, libelle, valeur }: { icone?: NomIcone; libelle: string; valeur: string }) {
+/** « DK-482-BC · essence 8 CV » ; moto (catégorie 5) : « DK-482-BC · 125 cm³ », sans carburant ni puissance fiscale. */
+function descriptionVehicule(v: Devis['vehicule']): string {
+  if (!estVehiculeMoto(v)) return `${v.immatriculation} · ${ENERGIES[v.energie] ?? v.energie} ${v.puissanceFiscaleCv} CV`;
+  return v.cylindreeCm3 ? `${v.immatriculation} · ${v.cylindreeCm3}\u00a0cm³` : v.immatriculation;
+}
+
+function Ligne({ icone, libelle, valeur, testID }: { icone?: NomIcone; libelle: string; valeur: string; testID?: string }) {
   return (
-    <View style={s.ligne}>
+    <View testID={testID} style={s.ligne}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {icone && <Icone nom={icone} taille={18} couleur={V3.bleu} epaisseur={2} />}
         <Texte style={{ fontSize: 14, color: C.gris }}>{libelle}</Texte>

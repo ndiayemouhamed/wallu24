@@ -32,6 +32,11 @@ const VEHICULE = {
   valeurNeuve: 15_000_000, valeurDeclaree: 10_000_000, immatriculation: 'DK-5678-KL', annee: 2020,
 };
 
+const VEHICULE_MOTO = {
+  ...VEHICULE, categorie: 5, energie: 'ESSENCE', puissanceFiscaleCv: 1, nombrePlaces: 2, valeurNeuve: 0, valeurDeclaree: 0,
+  engin: 'MOTO', cylindreeCm3: 125, usage: 'PERSONNEL',
+};
+
 export const JETONS = { accessToken: 'acces', typeJeton: 'Bearer', expireDans: 900, refreshToken: 'r'.repeat(40), refreshExpireDans: 604800 };
 const MOI = { id: '00000000-0000-4000-8000-000000000001', telephone: '+221774120815', prenom: 'Mame Diarra', nom: 'Ndiaye Diop', profils: ['CLIENT'], permissions: [] };
 
@@ -120,6 +125,7 @@ export const ROUTES: Record<string, (corps: unknown) => Reponse> = {
   'GET /contrats/contrat-1': () => ({ corps: contrat() }),
   'GET /souscriptions/devis': () => ({ corps: [devis({ statut: 'PAYE', contratId: 'contrat-1' }), devis({ id: 'devis-2', compagnie: COMPAGNIES[2] }), devis({ id: 'devis-3', valideJusquA: iso(-1) })] }),
   'GET /souscriptions/devis/devis-1': () => ({ corps: devis() }),
+  'GET /souscriptions/devis/devis-moto': () => ({ corps: devis({ id: 'devis-moto', vehicule: VEHICULE_MOTO, lignes: [ligne('RC', 26000), ligne('PJ', 4800)] }) }),
   'GET /moyens-paiement': () => ({ corps: ['WAVE', 'ORANGE_MONEY', 'FREE_MONEY', 'CARTE'] }),
   // Attente depuis 3 minutes : l'écran affiche l'aide « Pas reçu la demande ? ».
   'GET /paiements/paie-2': () => ({
