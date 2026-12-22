@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
-import { CONNECTE, devis, fauxServeur, json, rendreApp } from './outils';
+import { TRACES } from '../ui/Icone';
+import { CONNECTE, devis, fauxServeur, json, rendreApp, VEHICULE_DEVIS } from './outils';
 
 const SESSION = 'r'.repeat(40);
 
@@ -27,4 +28,31 @@ it('détaille le prix puis envoie vers les pièces quand elles manquent', async 
   expect(screen.getByTestId('validite')).toHaveTextContent(/^2[45]:\d\d$/);
   await fireEvent.press(screen.getByTestId('payer'));
   await waitFor(() => expect(r.getPathname()).toBe('/souscription/pieces/devis-1'));
+});
+
+/** Ligne « Véhicule » du devis : son texte, et les tracés de ses icônes. */
+async function ligneVehicule(vehicule: Record<string, unknown>) {
+  const { fetchFn } = fauxServeur({ ...CONNECTE, 'GET /souscriptions/devis/devis-1': () => json(devis({ vehicule })) });
+  await rendreApp(fetchFn, '/souscription/devis/devis-1', undefined, SESSION);
+  const ligne = await screen.findByTestId('vehicule');
+  return { ligne, rendu: JSON.stringify(ligne.toJSON()) };
+}
+
+it('devis voiture : icône voiture, carburant et puissance fiscale', async () => {
+  const { ligne, rendu } = await ligneVehicule(VEHICULE_DEVIS);
+  expect(ligne).toHaveTextContent('VéhiculeDK-482-BC · essence 8 CV');
+  expect(rendu).toContain(TRACES.auto);
+  expect(rendu).not.toContain(TRACES.moto);
+});
+
+it('devis moto : icône moto et cylindrée, sans carburant ni puissance fiscale', async () => {
+  const { ligne, rendu } = await ligneVehicule({ ...VEHICULE_DEVIS, categorie: 5, puissanceFiscaleCv: 1, engin: 'MOTO', cylindreeCm3: 125 });
+  expect(ligne).toHaveTextContent('VéhiculeDK-482-BC · 125 cm³');
+  expect(rendu).toContain(TRACES.moto);
+  expect(rendu).not.toContain(TRACES.auto);
+});
+
+it('devis moto sans cylindrée enregistrée : la plaque seule', async () => {
+  const { ligne } = await ligneVehicule({ ...VEHICULE_DEVIS, categorie: 5, cylindreeCm3: null });
+  expect(ligne).toHaveTextContent('VéhiculeDK-482-BC');
 });
