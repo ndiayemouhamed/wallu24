@@ -12,8 +12,8 @@ it('annonce les parties à venir', async () => {
   expect(screen.getByText(/prochaine version/)).toBeTruthy();
 });
 
-it("« Aide » de l'accueil sans compte ouvre la page à venir", async () => {
+it("« Aide » de l'accueil sans compte ouvre le service client", async () => {
   const r = await rendreApp(serveur());
   await fireEvent.press(await screen.findByText('Aide'));
-  await waitFor(() => expect(r.getPathname()).toBe('/bientot'));
+  await waitFor(() => expect(r.getPathname()).toBe('/compte/service-client'));
 });

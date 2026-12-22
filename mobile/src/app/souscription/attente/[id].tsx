@@ -4,6 +4,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appeler, type Paiement, type Panne } from '../../../api/client';
 import { useApi } from '../../../api/ContexteApi';
+import { lienWhatsapp } from '../../../compte/outils';
 import { accueil, retour } from '../../../session/navigation';
 import { formaterNumero } from '../../../session/telephone';
 import { formaterMontant } from '../../../simulation/regles';
@@ -65,6 +66,14 @@ export default function AttentePaiement() {
   const autrement = () => router.replace(`/souscription/paiement/${paiement.devisId}`);
   // Même moyen, même numéro : une nouvelle demande part (le client n'a rien reçu ou l'a fermée).
   const renvoyer = () => router.replace({ pathname: '/souscription/paiement/[id]', params: { id: paiement.devisId, moyen: paiement.moyen } });
+  // Service client : WhatsApp prérempli avec le paiement en cours, sinon l'écran Service client (appel, rappel).
+  const contacter = async () => {
+    const r = await appeler(() => api.GET('/assistance'));
+    const wa = r.ok ? r.donnees.whatsapp : null;
+    if (!wa) { router.push('/compte/service-client'); return; }
+    const message = `Bonjour Walloo24, mon paiement ${m.nom} de ${formaterMontant(paiement.montant)} F n'aboutit pas (réf. ${paiement.id}).`;
+    await Linking.openURL(lienWhatsapp(wa, message)).catch(() => router.push('/compte/service-client'));
+  };
   const aide = maintenant - Date.parse(paiement.creeLe) >= AIDE_PAIEMENT_MS;
   const echec = paiement.statut === 'ECHOUE' || paiement.statut === 'EXPIRE' || (paiement.statut === 'EN_ATTENTE_CONFIRMATION' && reste <= 0);
   const refuse = paiement.statut === 'ECHOUE';
@@ -130,6 +139,10 @@ export default function AttentePaiement() {
                 ) : paiement.moyen !== 'CARTE' ? (
                   <BoutonSecondaire testID="renvoyer-demande" libelle="Renvoyer la demande" icone="recharger" surAppui={renvoyer} />
                 ) : null}
+                <Pressable testID="aide-service-client" accessibilityRole="button" onPress={contacter} style={s.lienAide}>
+                  <Icone nom="message" taille={18} couleur={V3.bleu} epaisseur={2} />
+                  <Texte style={{ flexShrink: 1, fontSize: 14, fontFamily: F.gras, color: V3.bleu, textAlign: 'center' }}>Écrire au service client</Texte>
+                </Pressable>
               </View>
             )}
           </>
@@ -188,5 +201,6 @@ const s = StyleSheet.create({
   etapes: { gap: 14, padding: 18, borderRadius: 20, backgroundColor: V3.doux },
   aide: { gap: 10, padding: 16, borderRadius: 18, borderWidth: 1.5, borderColor: C.ligne },
   bouton: { height: 58, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  lienAide: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   lien: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });
